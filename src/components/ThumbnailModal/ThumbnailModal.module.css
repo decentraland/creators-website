@@ -5,10 +5,11 @@
 }
 
 /* 2:1 so the preview's thumbnail boundaries (the centred half of the canvas on Unity) land on the
-   square the capture keeps. Width follows the dialog's limits: 80vw minus its padding, the viewport on mobile. */
+   square the capture keeps. Width follows the dialog's limits: 80vw minus its padding (and room for a scrollbar),
+   the viewport on mobile. */
 .previewArea {
   position: relative;
-  width: min(700px, calc(80vw - 64px));
+  width: min(700px, calc(80vw - 80px));
   aspect-ratio: 2;
   border-radius: var(--radius-card-lg);
   background: var(--color-media);
