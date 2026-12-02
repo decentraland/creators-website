@@ -178,6 +178,7 @@ export function ThumbnailModal({ type, contents, loadError = false, onSave, onCl
               blob={blob}
               unity={renderer === PreviewRenderer.UNITY}
               disableBackground
+              showThumbnailBoundaries
               disableAutoRotate
               projection={PreviewProjection.PERSPECTIVE}
               zoom={50}
@@ -194,7 +195,6 @@ export function ThumbnailModal({ type, contents, loadError = false, onSave, onCl
               onLoad={() => setLoaded(true)}
             />
           )}
-          <div className={styles.frame} aria-hidden data-testid="thumbnail-frame" />
           {isReady && (
             <>
               <ZoomControls className={styles.zoomControls} controller={controller} />

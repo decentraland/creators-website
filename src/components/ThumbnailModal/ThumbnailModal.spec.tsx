@@ -13,7 +13,7 @@ import { ThumbnailModal } from './ThumbnailModal'
 let renderer: PreviewRenderer | undefined
 vi.mock('~/hooks/usePreviewRenderer', () => ({ usePreviewRenderer: () => renderer }))
 
-type PreviewProps = { id: string; unity?: boolean; onLoad?: () => void }
+type PreviewProps = { id: string; unity?: boolean; showThumbnailBoundaries?: boolean; onLoad?: () => void }
 let previewProps: PreviewProps | null = null
 const getScreenshot = vi.fn()
 vi.mock('~/components/WearablePreview', () => ({
@@ -126,6 +126,8 @@ describe('ThumbnailModal', () => {
     const { onSave } = renderModal({ 'hat.glb': new Blob(['glb']) })
 
     expect(previewProps?.unity).toBe(true)
+    // Frames the capture and keeps Unity's floor shadow out of it.
+    expect(previewProps?.showThumbnailBoundaries).toBe(true)
     act(() => previewProps?.onLoad?.())
     await userEvent.click(screen.getByTestId('thumbnail-capture'))
 
