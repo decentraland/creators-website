@@ -38,6 +38,8 @@ export type WearablePreviewProps = {
   wheelZoom?: number
   wheelStart?: number
   disableBackground?: boolean
+  /** Frames the square a thumbnail capture keeps; Unity also leaves the floor shadow and glow out. */
+  showThumbnailBoundaries?: boolean
   disableAutoRotate?: boolean
   disableFace?: boolean
   disableDefaultWearables?: boolean
