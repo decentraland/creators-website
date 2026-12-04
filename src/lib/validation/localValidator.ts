@@ -7,7 +7,7 @@ import { captureError } from '../monitoring'
 import { THUMBNAIL_PATH } from '../itemFiles'
 import { ItemType } from '../items'
 import { computeRemovesDefaultHiding } from '../wearableCategories'
-import { AUDIO_LIKE, distinctModels, itemModels, type DistinctModel } from './models'
+import { AUDIO_LIKE, distinctModels, itemModels, type DistinctModel, type ModelLists } from './models'
 import { limited } from './queue'
 import { type RuleBookOutput } from './ruleBook'
 import { runOffMainThread } from './runner'
@@ -24,7 +24,7 @@ import {
 
 const BOTH_SHAPES = [BodyShape.MALE, BodyShape.FEMALE]
 
-type Loaded = { mainFile: string; bodyShapes: string[]; files: Map<string, Uint8Array> }
+type Loaded = { mainFile: string; bodyShapes: string[]; files: Map<string, Uint8Array>; lists?: ModelLists }
 
 async function loadStored(path: string, hash: string | undefined, signal?: AbortSignal): Promise<Uint8Array> {
   if (!hash) throw new Error(`"${path}" has no stored content to validate`)
@@ -57,17 +57,16 @@ async function load(source: ValidationSource, model: DistinctModel, signal?: Abo
       return [path, bytes] as const
     })
   )
-  return { mainFile: model.mainFile, bodyShapes: model.bodyShapes, files: new Map(entries) }
+  return { mainFile: model.mainFile, bodyShapes: model.bodyShapes, files: new Map(entries), lists: model.lists }
 }
 
 /**
  * The slice of entity metadata the model/emote checks read. The explicit representation names the model, so
  * the validator never has to guess it from the file extension.
  */
-function toMetadata(ctx: ValidationContext, { mainFile, bodyShapes, files }: Loaded) {
+function toMetadata(ctx: ValidationContext, { mainFile, bodyShapes, files, lists }: Loaded) {
   const representation = { bodyShapes, mainFile, contents: [...files.keys()] }
   if (ctx.type === ItemType.EMOTE) return { emoteDataADR74: { loop: ctx.loop, representations: [representation] } }
-  const own = ctx.overrides?.[mainFile]
   return {
     data: {
       category: ctx.category,
@@ -75,7 +74,7 @@ function toMetadata(ctx: ValidationContext, { mainFile, bodyShapes, files }: Loa
       replaces: ctx.replaces ?? [],
       removesDefaultHiding: ctx.removesDefaultHiding ?? computeRemovesDefaultHiding(ctx.category, ctx.hides ?? []),
       representations: [
-        own ? { ...representation, overrideHides: own.hides, overrideReplaces: own.replaces } : representation
+        lists ? { ...representation, overrideHides: lists.hides, overrideReplaces: lists.replaces } : representation
       ]
     }
   }

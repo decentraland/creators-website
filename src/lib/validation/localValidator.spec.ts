@@ -162,6 +162,27 @@ describe('local validator', () => {
     ])
   })
 
+  it('gives each body shape its own lists when both store the model under one path', async () => {
+    validate.mockResolvedValue({ findings: [], checks: [] })
+    const shared: Item = {
+      ...item,
+      data: {
+        ...item.data,
+        representations: [
+          { bodyShapes: [BodyShape.MALE], mainFile: 'hat.glb', contents: ['hat.glb'], overrideHides: [] },
+          { bodyShapes: [BodyShape.FEMALE], mainFile: 'hat.glb', contents: ['hat.glb'], overrideHides: ['head'] }
+        ]
+      },
+      contents: { 'hat.glb': 'bafySame', 'thumbnail.png': 'bafyThumb' }
+    }
+    await getValidator().validate({ kind: 'item', item: shared }, itemValidationContext(shared))
+    const sent = validate.mock.calls.map(([input]) => input.metadata.data.representations[0])
+    expect(sent).toEqual([
+      expect.objectContaining({ bodyShapes: [BodyShape.MALE], overrideHides: [] }),
+      expect.objectContaining({ bodyShapes: [BodyShape.FEMALE], overrideHides: ['head'] })
+    ])
+  })
+
   it('checks every model of an unsaved file update', async () => {
     await getValidator().validate(
       {

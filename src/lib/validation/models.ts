@@ -6,8 +6,14 @@ import { type ModelFile, type ValidationContext } from './types'
 // The audio check (E-08) flags any of these; other content files (thumbnail, preview video) are never read.
 export const AUDIO_LIKE = /\.(mp3|ogg|wav|aac|m4a|flac|opus|wma)$/i
 
-/** A model to check: its main file, the body shapes that wear it and the audio files it ships with. */
-export type DistinctModel = ModelFile & { audio: string[] }
+/** A model's own hide lists, as its representation stores them. */
+export type ModelLists = { hides: string[]; replaces: string[] }
+
+/**
+ * A model to check: its main file, the body shapes that wear it, the audio files it ships with and, for a saved
+ * item, its representation's own hide lists (the engine reads a version's overrides over the item's lists).
+ */
+export type DistinctModel = ModelFile & { audio: string[]; lists?: ModelLists }
 
 type ModelRepresentation = Pick<ItemRepresentation, 'mainFile' | 'bodyShapes' | 'contents'> &
   Partial<Pick<ItemRepresentation, 'overrideHides' | 'overrideReplaces'>>
@@ -32,10 +38,14 @@ export function distinctModels(
         if (!known.bodyShapes.includes(shape as BodyShape)) known.bodyShapes.push(shape as BodyShape)
       continue
     }
+    const { overrideHides, overrideReplaces } = representation
     models.set(id, {
       mainFile,
       bodyShapes: [...bodyShapes] as BodyShape[],
-      audio: (contents ?? []).filter(path => path !== mainFile && AUDIO_LIKE.test(path))
+      audio: (contents ?? []).filter(path => path !== mainFile && AUDIO_LIKE.test(path)),
+      ...(overrideHides || overrideReplaces
+        ? { lists: { hides: overrideHides ?? [], replaces: overrideReplaces ?? [] } }
+        : {})
     })
   }
   return [...models.values()]
@@ -62,12 +72,6 @@ export function itemValidationContext(item: Pick<Item, 'type' | 'data'>): Valida
     replaces: item.data.replaces,
     // stored without it, the engine applies its defaults: nothing is turned off
     removesDefaultHiding: item.data.removesDefaultHiding ?? [],
-    overrides: Object.fromEntries(
-      item.data.representations.map(({ mainFile, overrideHides, overrideReplaces }) => [
-        mainFile,
-        { hides: overrideHides ?? [], replaces: overrideReplaces ?? [] }
-      ])
-    ),
     loop: item.data.loop
   }
 }

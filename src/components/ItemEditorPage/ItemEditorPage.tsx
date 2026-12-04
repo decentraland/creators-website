@@ -256,7 +256,7 @@ const ItemEditorPage = () => {
 
   // An untouched item is checked as stored, like on every other screen: what a save would write can differ from it
   // (an item last saved elsewhere, e.g. without removesDefaultHiding), and no Save is on offer until something changes.
-  const validatedItem = form.isDraftDirty ? previewSelected : selected
+  const validatedItem = form.isDirty ? previewSelected : selected
   // Phones validate nothing.
   const validationSource = useMemo<ValidationSource | null>(
     () => (validatedItem && !isMobile ? { kind: 'item', item: validatedItem } : null),
