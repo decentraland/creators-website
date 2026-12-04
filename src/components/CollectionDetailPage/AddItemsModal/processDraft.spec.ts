@@ -104,6 +104,17 @@ describe('processDraftFile', () => {
     expect(draft.hides).toEqual(['hair', 'earring'])
   })
 
+  it("keeps the accessory slots a skin zip's wearable.json hides, and drops what the skin already covers", async () => {
+    const draft = await processDraftFile(
+      await manifestZip({
+        category: 'skin',
+        hides: ['hair', 'mask', 'hat', 'skin'],
+        replaces: ['helmet', 'upper_body']
+      })
+    )
+    expect(draft.hides).toEqual(['mask', 'hat', 'helmet'])
+  })
+
   it("keeps a manifest category the model can take and falls back to the suggestion when it can't", async () => {
     expect(await processDraftFile(await manifestZip())).toMatchObject({ category: 'hat', validatedCategory: 'hat' })
     expect(

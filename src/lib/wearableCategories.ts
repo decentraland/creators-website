@@ -10,12 +10,6 @@ export const IMAGE_WEARABLE_CATEGORIES: string[] = [
   WearableCategory.MOUTH
 ]
 
-/** Hides that still mean something for a wearable of this category: a skin covers everything, and no wearable hides itself. */
-export function hidesForCategory(category: string | null | undefined, hides: string[]): string[] {
-  if (category === (WearableCategory.SKIN as string)) return []
-  return hides.filter(hide => hide !== category)
-}
-
 /** Everything a skin already covers, so it can't also be listed as hidden by one. */
 export const SKIN_HIDDEN_CATEGORIES: string[] = [
   BodyPartCategory.HEAD,
@@ -29,6 +23,22 @@ export const SKIN_HIDDEN_CATEGORIES: string[] = [
   WearableCategory.LOWER_BODY,
   WearableCategory.FEET
 ]
+
+/**
+ * Hides that still mean something for a wearable of this category: no wearable hides itself, and a skin keeps
+ * only the accessory slots, which the engine still draws on top of it unless the skin hides them.
+ */
+export function hidesForCategory(category: string | null | undefined, hides: string[]): string[] {
+  if (category === (WearableCategory.SKIN as string))
+    return hides.filter(hide => hide !== category && !SKIN_HIDDEN_CATEGORIES.includes(hide))
+  return hides.filter(hide => hide !== category)
+}
+
+/** Upper-body wearables (or anything hiding the upper body) reveal the hands the base avatar hides. */
+export function computeRemovesDefaultHiding(category: string | null | undefined, hides: string[]): string[] {
+  const upperBody = WearableCategory.UPPER_BODY as string
+  return category === upperBody || hides.includes(upperBody) ? [BodyPartCategory.HANDS] : []
+}
 
 export function isImageWearableContents(contents: Record<string, unknown>): boolean {
   return !Object.keys(contents).some(isModelFile)

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  hidesForCategory,
   getHideableBodyPartCategories,
   getHideableWearableCategories,
   getWearableCategoryOptions
@@ -37,5 +38,10 @@ describe('wearable categories', () => {
     expect(hideable).not.toContain('upper_body')
     expect(hideable).not.toContain('skin')
     expect(hideable).toContain('hat')
+  })
+
+  it('keeps the hides a category still needs: never its own, and only the accessory slots for a skin', () => {
+    expect(hidesForCategory('hat', ['hat', 'hair'])).toEqual(['hair'])
+    expect(hidesForCategory('skin', ['skin', 'head', 'hair', 'upper_body', 'mask', 'tiara'])).toEqual(['mask', 'tiara'])
   })
 })

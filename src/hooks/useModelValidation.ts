@@ -13,7 +13,7 @@ import {
 
 /**
  * Cache identity of a source: the hashes of a saved item's distinct models and their audio, with the body
- * shapes each one is worn by, or the caller's id for in-memory files.
+ * shapes each one is worn by and its own hide lists, or the caller's id for in-memory files.
  */
 function sourceKey(source: ValidationSource, blobId: string | undefined): unknown {
   if (source.kind === 'blob') return ['blob', blobId ?? source.mainFile]
@@ -23,7 +23,8 @@ function sourceKey(source: ValidationSource, blobId: string | undefined): unknow
     itemModels(source.item).map(model => [
       contents[model.mainFile] ?? null,
       model.audio.map(path => contents[path] ?? null).sort(),
-      [...model.bodyShapes].sort()
+      [...model.bodyShapes].sort(),
+      model.lists ? [[...model.lists.hides].sort(), [...model.lists.replaces].sort()] : null
     ])
   ]
 }
@@ -35,6 +36,8 @@ export function modelValidationKey(source: ValidationSource | null, ctx: Validat
     ctx.type,
     ctx.category ?? null,
     [...(ctx.hides ?? [])].sort(),
+    [...(ctx.replaces ?? [])].sort(),
+    ctx.removesDefaultHiding ? [...ctx.removesDefaultHiding].sort() : null,
     ctx.loop ?? null
   ] as const
 }
@@ -71,8 +74,8 @@ export function modelValidationQuery(
 }
 
 /**
- * Validates every model of an item through `lib/validation`, re-running when its files, category, hides or
- * loop change. A run whose inputs change mid-flight is aborted. `null` source disables the query.
+ * Validates every model of an item through `lib/validation`, re-running when its files, category, hide lists
+ * or loop change. A run whose inputs change mid-flight is aborted. `null` source disables the query.
  */
 export function useModelValidation(
   source: ValidationSource | null,

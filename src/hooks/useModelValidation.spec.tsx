@@ -3,7 +3,7 @@ import { type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import { TranslationProvider } from '~/intl'
-import { ItemType } from '~/lib/items'
+import { ItemType, type Item } from '~/lib/items'
 import { ValidationSeverity, type ValidationSource } from '~/lib/validation'
 import { useModelValidation } from './useModelValidation'
 
@@ -49,6 +49,37 @@ describe('useModelValidation', () => {
     renderHook(() => useModelValidation(source, { type: ItemType.EMOTE, loop: true }, 'emote-1'), { wrapper })
     await waitFor(() => expect(validate).toHaveBeenCalled())
     expect(validate.mock.calls[0][1]).toMatchObject({ loop: true })
+  })
+
+  it("re-runs when only a model's own hide list changes", async () => {
+    validate.mockResolvedValue({ issues: [] })
+    const client = new QueryClient()
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>
+        <TranslationProvider>{children}</TranslationProvider>
+      </QueryClientProvider>
+    )
+    const saved = (overrideHides: string[]): ValidationSource => ({
+      kind: 'item',
+      item: {
+        id: 'skin-1',
+        type: ItemType.WEARABLE,
+        contents: { 'hat.glb': 'bafyHat' },
+        data: {
+          category: 'skin',
+          hides: [],
+          representations: [{ bodyShapes: [], mainFile: 'hat.glb', contents: ['hat.glb'], overrideHides }]
+        }
+      } as unknown as Item
+    })
+    const ctx = { type: ItemType.WEARABLE, category: 'skin' }
+    const { rerender } = renderHook(({ hides }) => useModelValidation(saved(hides), ctx), {
+      wrapper,
+      initialProps: { hides: [] as string[] }
+    })
+    await waitFor(() => expect(validate).toHaveBeenCalledTimes(1))
+    rerender({ hides: ['helmet'] })
+    await waitFor(() => expect(validate).toHaveBeenCalledTimes(2))
   })
 
   it('shows a model check that could not run as a warning, never a pass', async () => {
