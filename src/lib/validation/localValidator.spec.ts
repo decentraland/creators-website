@@ -13,6 +13,7 @@ vi.mock('@dcl-regenesislabs/wearable-validator', () => ({
 
 const { getValidator, setValidator } = await import('./index')
 const { localValidator } = await import('./localValidator')
+const { itemValidationContext } = await import('./models')
 
 const item: Item = {
   id: 'w1',
@@ -70,6 +71,8 @@ describe('local validator', () => {
       data: {
         category: 'hat',
         hides: ['hair'],
+        replaces: [],
+        removesDefaultHiding: [],
         representations: [{ bodyShapes: [BodyShape.FEMALE], mainFile: 'female/hat.glb', contents: ['female/hat.glb'] }]
       }
     })
@@ -83,6 +86,45 @@ describe('local validator', () => {
         bodyShapes: [BodyShape.FEMALE]
       }
     ])
+  })
+
+  it("reads each model's hide lists the way the engine does: its own overrides, plus the item's replaces", async () => {
+    validate.mockResolvedValue({ findings: [], checks: [] })
+    const legacy: Item = {
+      ...item,
+      data: {
+        ...item.data,
+        category: 'skin',
+        hides: [],
+        replaces: ['helmet'],
+        representations: [
+          { ...item.data.representations[0], overrideHides: ['mask', 'hat'], overrideReplaces: [] },
+          { ...item.data.representations[1], overrideHides: [], overrideReplaces: ['tiara'] }
+        ]
+      }
+    }
+    await getValidator().validate({ kind: 'item', item: legacy }, itemValidationContext(legacy))
+    const sent = Object.fromEntries(
+      validate.mock.calls.map(([input]) => [[...input.files.keys()][0], input.metadata.data])
+    )
+    expect(sent['male/hat.glb']).toMatchObject({
+      hides: [],
+      replaces: ['helmet'],
+      representations: [{ mainFile: 'male/hat.glb', overrideHides: ['mask', 'hat'], overrideReplaces: [] }]
+    })
+    expect(sent['female/hat.glb'].representations).toEqual([
+      expect.objectContaining({ mainFile: 'female/hat.glb', overrideHides: [], overrideReplaces: ['tiara'] })
+    ])
+  })
+
+  it('keeps the hands under an unsaved upper body, as a save will, and reads a saved item as stored', async () => {
+    validate.mockResolvedValue({ findings: [], checks: [] })
+    const source = { kind: 'blob' as const, contents: { 'top.glb': new Blob(['x']) }, mainFile: 'top.glb' }
+    await getValidator().validate(source, { type: ItemType.WEARABLE, category: 'upper_body' })
+    expect(validate.mock.calls[0][0].metadata.data.removesDefaultHiding).toEqual(['hands'])
+    const legacy: Item = { ...single, data: { ...single.data, category: 'upper_body' } }
+    await getValidator().validate({ kind: 'item', item: legacy }, itemValidationContext(legacy))
+    expect(validate.mock.calls[1][0].metadata.data.removesDefaultHiding).toEqual([])
   })
 
   it('checks a model shared by both body shapes once, without tagging its issues', async () => {

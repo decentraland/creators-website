@@ -51,6 +51,29 @@ describe('useModelValidation', () => {
     expect(validate.mock.calls[0][1]).toMatchObject({ loop: true })
   })
 
+  it("re-runs when only a model's own hide list changes", async () => {
+    validate.mockResolvedValue({ issues: [] })
+    const client = new QueryClient()
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>
+        <TranslationProvider>{children}</TranslationProvider>
+      </QueryClientProvider>
+    )
+    const ctx = (hides: string[]) => ({
+      type: ItemType.WEARABLE,
+      category: 'skin',
+      overrides: { 'hat.glb': { hides, replaces: [] } }
+    })
+    const { rerender } = renderHook(({ hides }) => useModelValidation(source, ctx(hides), 'skin-1'), {
+      wrapper,
+      initialProps: { hides: [] as string[] }
+    })
+    await waitFor(() => expect(validate).toHaveBeenCalledTimes(1))
+    rerender({ hides: ['helmet'] })
+    await waitFor(() => expect(validate).toHaveBeenCalledTimes(2))
+    expect(validate.mock.calls[1][1].overrides).toEqual({ 'hat.glb': { hides: ['helmet'], replaces: [] } })
+  })
+
   it('shows a model check that could not run as a warning, never a pass', async () => {
     validate.mockRejectedValue(new Error('404'))
     const { result } = renderValidation()

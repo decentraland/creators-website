@@ -6,7 +6,6 @@ import {
   isValidItemDescription,
   sanitizeItemDescription,
   tracksVideoOnSave,
-  computeRemovesDefaultHiding,
   createItemDraft,
   isItemDraftDirty,
   itemDraftReducer,
@@ -14,6 +13,7 @@ import {
   toSaveableItem
 } from './itemDraft'
 import { ItemType, type Item } from './items'
+import { computeRemovesDefaultHiding } from './wearableCategories'
 
 const item: Item = {
   id: 'w1',
@@ -63,9 +63,12 @@ describe('item draft', () => {
     expect(isItemDraftDirty(itemDraftReducer(draft, { type: 'setTags', tags: [' cool ', 'cool'] }), item)).toBe(false)
   })
 
-  it('clears the hides when the wearable becomes a skin', () => {
-    const draft = itemDraftReducer(createItemDraft(item), { type: 'setCategory', category: 'skin' })
-    expect(draft.hides).toEqual([])
+  it('keeps only the accessory hides when the wearable becomes a skin', () => {
+    const draft = itemDraftReducer(createItemDraft({ ...item, data: { ...item.data, hides: ['hair', 'helmet'] } }), {
+      type: 'setCategory',
+      category: 'skin'
+    })
+    expect(draft.hides).toEqual(['helmet'])
     expect(itemDraftReducer(createItemDraft(item), { type: 'setCategory', category: 'helmet' }).hides).toEqual(['hair'])
   })
 

@@ -44,5 +44,19 @@ export function itemModels(item: Item): DistinctModel[] {
 
 /** What the checks read from an item besides its files. */
 export function itemValidationContext(item: Pick<Item, 'type' | 'data'>): ValidationContext {
-  return { type: item.type, category: item.data.category, hides: item.data.hides, loop: item.data.loop }
+  return {
+    type: item.type,
+    category: item.data.category,
+    hides: item.data.hides,
+    replaces: item.data.replaces,
+    // stored without it, the engine applies its defaults: nothing is turned off
+    removesDefaultHiding: item.data.removesDefaultHiding ?? [],
+    overrides: Object.fromEntries(
+      item.data.representations.map(({ mainFile, overrideHides, overrideReplaces }) => [
+        mainFile,
+        { hides: overrideHides ?? [], replaces: overrideReplaces ?? [] }
+      ])
+    ),
+    loop: item.data.loop
+  }
 }

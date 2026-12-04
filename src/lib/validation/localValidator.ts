@@ -6,6 +6,7 @@ import { fetchContent } from '../builder'
 import { captureError } from '../monitoring'
 import { THUMBNAIL_PATH } from '../itemFiles'
 import { ItemType } from '../items'
+import { computeRemovesDefaultHiding } from '../wearableCategories'
 import { AUDIO_LIKE, distinctModels, itemModels, type DistinctModel } from './models'
 import { limited } from './queue'
 import { type RuleBookOutput } from './ruleBook'
@@ -64,10 +65,20 @@ async function load(source: ValidationSource, model: DistinctModel, signal?: Abo
  * the validator never has to guess it from the file extension.
  */
 function toMetadata(ctx: ValidationContext, { mainFile, bodyShapes, files }: Loaded) {
-  const representations = [{ bodyShapes, mainFile, contents: [...files.keys()] }]
-  return ctx.type === ItemType.EMOTE
-    ? { emoteDataADR74: { loop: ctx.loop, representations } }
-    : { data: { category: ctx.category, hides: ctx.hides ?? [], representations } }
+  const representation = { bodyShapes, mainFile, contents: [...files.keys()] }
+  if (ctx.type === ItemType.EMOTE) return { emoteDataADR74: { loop: ctx.loop, representations: [representation] } }
+  const own = ctx.overrides?.[mainFile]
+  return {
+    data: {
+      category: ctx.category,
+      hides: ctx.hides ?? [],
+      replaces: ctx.replaces ?? [],
+      removesDefaultHiding: ctx.removesDefaultHiding ?? computeRemovesDefaultHiding(ctx.category, ctx.hides ?? []),
+      representations: [
+        own ? { ...representation, overrideHides: own.hides, overrideReplaces: own.replaces } : representation
+      ]
+    }
+  }
 }
 
 function toIssues({ findings, checks, titles }: RuleBookOutput): ValidationIssue[] {

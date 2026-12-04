@@ -7,7 +7,7 @@ import { getValidator, itemValidationContext } from '~/lib/validation'
 
 const { issues } = await getValidator().validate(
   { kind: 'item', item }, // or { kind: 'blob', contents, mainFile, representations? }
-  itemValidationContext(item), // { type, category, hides, loop }
+  itemValidationContext(item), // { type, category, hides, replaces, overrides, loop }
   { signal }
 )
 ```

@@ -211,6 +211,8 @@ export function upperBody(overrides: Partial<RemoteItemRow> = {}, { invalid = fa
       category: 'upper_body',
       hides: [],
       replaces: [],
+      // what every save writes for an upper body: without it the engine hides the hands, which the shirt doesn't model
+      removesDefaultHiding: ['hands'],
       tags: [],
       requiredPermissions: [],
       representations: [representation(MALE, 'male/shirt.glb'), representation(FEMALE, 'female/shirt.glb')]

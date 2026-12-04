@@ -41,6 +41,14 @@ export type ValidationContext = {
   type: ItemType
   category?: string
   hides?: string[]
+  replaces?: string[]
+  /**
+   * Each model's own lists, keyed by main file. The engine reads a model's overrideHides over the item's hides
+   * when it lists anything, so an item saved elsewhere can hide a different set per body shape.
+   */
+  overrides?: Record<string, { hides: string[]; replaces: string[] }>
+  /** Default hides the item turns off (hands under an upper body). Omitted for an unsaved draft: it gets what a save writes. */
+  removesDefaultHiding?: string[]
   /** Emotes: whether it plays in a loop, which the loop-seam check needs. */
   loop?: boolean
 }

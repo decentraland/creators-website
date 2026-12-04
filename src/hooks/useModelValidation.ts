@@ -35,6 +35,11 @@ export function modelValidationKey(source: ValidationSource | null, ctx: Validat
     ctx.type,
     ctx.category ?? null,
     [...(ctx.hides ?? [])].sort(),
+    [...(ctx.replaces ?? [])].sort(),
+    ctx.removesDefaultHiding ? [...ctx.removesDefaultHiding].sort() : null,
+    Object.entries(ctx.overrides ?? {})
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([mainFile, lists]) => [mainFile, [...lists.hides].sort(), [...lists.replaces].sort()]),
     ctx.loop ?? null
   ] as const
 }
@@ -71,8 +76,8 @@ export function modelValidationQuery(
 }
 
 /**
- * Validates every model of an item through `lib/validation`, re-running when its files, category, hides or
- * loop change. A run whose inputs change mid-flight is aborted. `null` source disables the query.
+ * Validates every model of an item through `lib/validation`, re-running when its files, category, hide lists
+ * or loop change. A run whose inputs change mid-flight is aborted. `null` source disables the query.
  */
 export function useModelValidation(
   source: ValidationSource | null,
