@@ -42,7 +42,7 @@ function modelsOf(source: ValidationSource): DistinctModel[] {
   const representations = source.representations ?? [{ mainFile: source.mainFile, bodyShapes: BOTH_SHAPES }]
   return distinctModels(
     representations.map(model => ({ ...model, contents: model.contents ?? allAudio })),
-    path => source.contents[path]
+    ({ mainFile }) => source.contents[mainFile]
   )
 }
 

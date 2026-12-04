@@ -141,6 +141,27 @@ describe('local validator', () => {
     expect(result.issues[0].bodyShapes).toBeUndefined()
   })
 
+  it('checks a shared model once per body shape when their hide lists differ, each with its own', async () => {
+    validate.mockResolvedValue({ findings: [], checks: [] })
+    const legacy: Item = {
+      ...item,
+      data: {
+        ...item.data,
+        representations: [
+          { ...item.data.representations[0], overrideHides: [], overrideReplaces: [] },
+          { ...item.data.representations[1], overrideHides: ['head'], overrideReplaces: [] }
+        ]
+      },
+      contents: { 'male/hat.glb': 'bafySame', 'female/hat.glb': 'bafySame', 'thumbnail.png': 'bafyThumb' }
+    }
+    await getValidator().validate({ kind: 'item', item: legacy }, itemValidationContext(legacy))
+    const sent = validate.mock.calls.map(([input]) => input.metadata.data.representations[0])
+    expect(sent).toEqual([
+      expect.objectContaining({ bodyShapes: [BodyShape.MALE], overrideHides: [] }),
+      expect.objectContaining({ bodyShapes: [BodyShape.FEMALE], overrideHides: ['head'] })
+    ])
+  })
+
   it('checks every model of an unsaved file update', async () => {
     await getValidator().validate(
       {

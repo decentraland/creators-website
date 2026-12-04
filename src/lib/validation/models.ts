@@ -9,19 +9,23 @@ export const AUDIO_LIKE = /\.(mp3|ogg|wav|aac|m4a|flac|opus|wma)$/i
 /** A model to check: its main file, the body shapes that wear it and the audio files it ships with. */
 export type DistinctModel = ModelFile & { audio: string[] }
 
+type ModelRepresentation = Pick<ItemRepresentation, 'mainFile' | 'bodyShapes' | 'contents'> &
+  Partial<Pick<ItemRepresentation, 'overrideHides' | 'overrideReplaces'>>
+
 /**
  * One entry per distinct main file, merging the body shapes of representations that share it (a unisex item
- * stores the same file under each body-shape folder). `identify` maps a path to what makes it the same file.
- * Texture-only representations have no geometry to inspect and are left out.
+ * stores the same file under each body-shape folder). `identify` maps a representation to what makes it the same
+ * model to check. Texture-only representations have no geometry to inspect and are left out.
  */
 export function distinctModels(
-  representations: Pick<ItemRepresentation, 'mainFile' | 'bodyShapes' | 'contents'>[],
-  identify: (path: string) => unknown = path => path
+  representations: ModelRepresentation[],
+  identify: (representation: ModelRepresentation) => unknown = ({ mainFile }) => mainFile
 ): DistinctModel[] {
   const models = new Map<unknown, DistinctModel>()
-  for (const { mainFile, bodyShapes, contents } of representations) {
+  for (const representation of representations) {
+    const { mainFile, bodyShapes, contents } = representation
     if (isImageFile(mainFile)) continue
-    const id = identify(mainFile) ?? mainFile
+    const id = identify(representation) ?? mainFile
     const known = models.get(id)
     if (known) {
       for (const shape of bodyShapes)
@@ -37,9 +41,16 @@ export function distinctModels(
   return [...models.values()]
 }
 
-/** A saved item's distinct models, told apart by content hash. */
+const sorted = (list: string[] | undefined) => [...(list ?? [])].sort()
+
+/**
+ * A saved item's distinct models, told apart by content hash and by their own hide lists: the checks judge each
+ * body shape's version with its overrides, so a shared file with different overrides is checked once per set.
+ */
 export function itemModels(item: Item): DistinctModel[] {
-  return distinctModels(item.data.representations, path => item.contents[path])
+  return distinctModels(item.data.representations, ({ mainFile, overrideHides, overrideReplaces }) =>
+    JSON.stringify([item.contents[mainFile] ?? mainFile, sorted(overrideHides), sorted(overrideReplaces)])
+  )
 }
 
 /** What the checks read from an item besides its files. */

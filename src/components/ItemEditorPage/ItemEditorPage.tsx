@@ -254,14 +254,17 @@ const ItemEditorPage = () => {
   const subjectEmote = useMemo(() => previewItems.find(item => item.type === ItemType.EMOTE) ?? null, [previewItems])
   const previewedWearables = useMemo(() => previewItems.filter(item => item.type === ItemType.WEARABLE), [previewItems])
 
+  // An untouched item is checked as stored, like on every other screen: what a save would write can differ from it
+  // (an item last saved elsewhere, e.g. without removesDefaultHiding), and no Save is on offer until something changes.
+  const validatedItem = form.isDraftDirty ? previewSelected : selected
   // Phones validate nothing.
   const validationSource = useMemo<ValidationSource | null>(
-    () => (previewSelected && !isMobile ? { kind: 'item', item: previewSelected } : null),
-    [previewSelected, isMobile]
+    () => (validatedItem && !isMobile ? { kind: 'item', item: validatedItem } : null),
+    [validatedItem, isMobile]
   )
   const validationCtx = useMemo(
-    () => (previewSelected ? itemValidationContext(previewSelected) : { type: ItemType.WEARABLE }),
-    [previewSelected]
+    () => (validatedItem ? itemValidationContext(validatedItem) : { type: ItemType.WEARABLE }),
+    [validatedItem]
   )
   const validation = useModelValidation(validationSource, validationCtx)
   const thumbnailSource = useMemo(() => {
