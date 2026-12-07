@@ -85,6 +85,17 @@
   }
 }
 
+.iconChip {
+  flex-shrink: 0;
+  justify-content: center;
+  width: 36px;
+  padding: 0;
+
+  @media (max-width: 768px) {
+    width: 44px;
+  }
+}
+
 .actions {
   display: flex;
   gap: 8px;

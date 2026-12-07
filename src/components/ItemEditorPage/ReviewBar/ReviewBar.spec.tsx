@@ -302,7 +302,7 @@ describe('ReviewBar', () => {
       }
     ]
     renderBar()
-    expect(screen.getByTestId('review-activity')).toHaveTextContent('Creator replied')
+    expect(screen.getByTestId('review-activity')).toHaveAccessibleName('Creator replied')
     fireEvent.click(screen.getByTestId('review-activity'))
     expect(screen.getByTestId('activity-modal-stub')).toBeInTheDocument()
   })
@@ -630,6 +630,26 @@ describe('ReviewBar', () => {
       fireEvent.click(screen.getByTestId('review-validation-i3-select'))
       expect(state.selectItem).toHaveBeenCalledWith(items[2])
       expect(screen.queryByTestId('review-validation-modal')).toBeNull()
+    })
+
+    it('leaves the checks to the automated review once it has a verdict', () => {
+      state.curation = { status: 'pending', assignee: null, createdAt: 1, updatedAt: 1 } as CollectionCuration
+      state.events = [
+        {
+          id: 'e1',
+          collectionId: 'c1',
+          type: 'review.automated_rejected',
+          actor: 'validator',
+          actorAddress: null,
+          createdAt: 2,
+          payload: { validationId: 'val-1', verdict: 'rejected', items: [] }
+        }
+      ]
+      state.syncs = pending('i1')
+      state.issues = new Map([['i1', [error('Too many triangles')]]])
+      renderBar()
+      expect(screen.getByTestId('review-automated-verdict')).toBeInTheDocument()
+      expect(screen.queryByTestId('review-validation')).toBeNull()
     })
 
     it('keeps checking until it knows which approved items changed', () => {
