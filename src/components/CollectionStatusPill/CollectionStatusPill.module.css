@@ -17,23 +17,26 @@
 
   & svg {
     flex-shrink: 0;
+  }
+  & > [data-testid="collection-status-icon"] {
     font-size: 14px;
+  }
+  & [data-testid="collection-status-hint-trigger"] svg {
+    font-size: 12px;
   }
 
   &[data-status="published"] {
     color: var(--color-status-success-text);
-    border-color: var(--color-success-border);
-    background: var(--color-status-success-fill);
+    border-color: var(--color-status-success);
+    background: var(--color-status-success-tint);
   }
   &[data-status="under_review"],
-  &[data-status="ready_to_push"] {
+  &[data-status="ready_to_push"],
+  &[data-status="pending_mapping"],
+  &[data-status="pending_migration"] {
     color: var(--color-status-yellow);
     border-color: var(--color-status-yellow);
-    background: var(--color-status-yellow-fill);
-
-    & svg {
-      font-size: 12px;
-    }
+    background: var(--color-status-yellow-tint);
   }
   &[data-status="draft"],
   &[data-status="publishing"],
@@ -41,14 +44,12 @@
   &[data-status="ready_to_publish"] {
     color: var(--color-info-lighter);
     border-color: var(--color-status-info);
-    background: var(--color-status-info-fill);
+    background: var(--color-status-info-tint);
   }
-  &[data-status="rejected"],
-  &[data-status="pending_mapping"],
-  &[data-status="pending_migration"] {
+  &[data-status="rejected"] {
     color: var(--color-status-warning);
     border-color: var(--color-status-warning);
-    background: var(--color-status-warning-fill);
+    background: var(--color-status-warning-tint);
   }
   &[data-status="disabled"] {
     color: var(--color-muted2);
@@ -58,6 +59,6 @@
   &[data-status="linked"] {
     color: var(--color-magenta);
     border-color: var(--color-brand-violet);
-    background: var(--color-status-lavender-fill);
+    background: var(--color-status-magenta-tint);
   }
 }
