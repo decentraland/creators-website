@@ -1,7 +1,7 @@
 // The properties form's local draft: a pure reducer over the editable fields of an item plus the
 // blobs picked while editing, and the projection back into a saveable Item (legacy RightPanel state).
-import { type Mappings, type SpringBonesData, WearableCategory } from '@dcl/schemas'
-import { hidesForCategory } from './wearableCategories'
+import { type Mappings, type SpringBonesData } from '@dcl/schemas'
+import { computeRemovesDefaultHiding, hidesForCategory } from './wearableCategories'
 import { computeHashes, withCatalystImageForRarity, withThumbnail, type BuiltItem } from './itemFactory'
 import { THUMBNAIL_PATH, VIDEO_PATH } from './itemFiles'
 import { ItemType, tracksVideoOnSave, type Item } from './items'
@@ -21,9 +21,6 @@ export function isValidItemDescription(description: string): boolean {
 export function sanitizeItemDescription(description: string): string {
   return description.replace(/:/g, '').trim().slice(0, ITEM_DESCRIPTION_MAX_LENGTH).trim()
 }
-
-const UPPER_BODY = WearableCategory.UPPER_BODY as string
-const HANDS = 'hands'
 
 export type ItemDraft = {
   name: string
@@ -134,11 +131,6 @@ export function isItemDraftDirty(draft: ItemDraft, item: Item): boolean {
     draft.video !== null ||
     JSON.stringify(draft.mappings) !== JSON.stringify(pristine.mappings)
   )
-}
-
-/** Upper-body wearables (or anything hiding the upper body) reveal the hands the base avatar hides. */
-export function computeRemovesDefaultHiding(category: string | null, hides: string[]): string[] {
-  return category === UPPER_BODY || hides.includes(UPPER_BODY) ? [HANDS] : []
 }
 
 /** An empty utility field clears the property instead of saving an empty string. */

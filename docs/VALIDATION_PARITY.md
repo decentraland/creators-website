@@ -45,7 +45,7 @@ Rule of thumb: nothing is ported before the flow that calls it exists. Unwired v
 | Audio must be `.mp3` / `.ogg` (`.wav`/`.aac` warned) | `VALID_AUDIO_EXTENSIONS` | `validateAudioFormat` |
 | Category suggestion from skin weights (suggestion only, never fails import) | `DOMINANT_REGION_THRESHOLD` 0.6 | `suggestWearableCategory` |
 
-Wiring: every distinct main file is checked once, in a module worker with inline fallback, and re-validated whenever the type, category, hides or emote loop changes (`itemValidationContext`). A check that crashes or cannot run is a warning. `emote_displacement` is a dead translation key in the builder (no validator emits it) and is intentionally absent here.
+Wiring: every distinct main file is checked once, in a module worker with inline fallback, and re-validated whenever the type, category, hide lists (`hides`, `replaces`, each model's `overrideHides` / `overrideReplaces`) or emote loop changes (`itemValidationContext`). A check that crashes or cannot run is a warning. `emote_displacement` is a dead translation key in the builder (no validator emits it) and is intentionally absent here.
 
 ## 2. Import: extensions, zip structure, representations
 
@@ -145,7 +145,7 @@ Constants (`lib/itemFiles.ts`, same values as `@dcl/builder-client` `files/const
 
 ## Things the builder never validates client-side
 
-Recorded so nobody "restores" them by mistake or assumes they exist: texture resolution / power of two, UV layout, tags content, name uniqueness, price/beneficiary values, `outlineCompatible`, `blockVrmExport`, VRM compatibility, emote root displacement (explicitly skipped in `emoteValidators.ts`), duplicate items, category/hides consistency (e.g. a skin hiding nothing), any comparison of stored `metrics` against limits. The ADR content validations run only at Catalyst deploy time. `getModelData` in the builder swallows load errors and returns zero metrics; this app surfaces them instead (`invalid_model_file`).
+Recorded so nobody "restores" them by mistake or assumes they exist: texture resolution / power of two, UV layout, tags content, name uniqueness, price/beneficiary values, `outlineCompatible`, `blockVrmExport`, VRM compatibility, emote root displacement (explicitly skipped in `emoteValidators.ts`), duplicate items, category/hides consistency (e.g. a skin hiding nothing; the rule book checks it here: `hides-replaces`, `hides-coverage`), any comparison of stored `metrics` against limits. The ADR content validations run only at Catalyst deploy time. `getModelData` in the builder swallows load errors and returns zero metrics; this app surfaces them instead (`invalid_model_file`).
 
 ## 2026-09-15 parity sweep (branch fix/add-items)
 

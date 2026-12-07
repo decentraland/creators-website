@@ -106,6 +106,26 @@ describe('item editor', () => {
     await app.waitForEvent('Item Validation Details Opened', { itemId: polo.id, status: 'errors', trigger: 'editor' })
   })
 
+  it('checks an untouched item as stored, and as the save will write it once edited', async () => {
+    // Last saved elsewhere without removesDefaultHiding: the engine hides the hands the shirt doesn't model.
+    const shirt = upperBody({ collection_id: draft.id })
+    const legacy = { ...shirt, data: { ...shirt.data } }
+    delete legacy.data.removesDefaultHiding
+    app = await launchApp({ path: editorPath(legacy.id), builder: { collections: [draft], items: [hat, legacy] } })
+    const { page } = app
+    await waitForEditor(page)
+    await badgeStatus(app, 'errors')
+    await clickTestId(page, 'validation-badge')
+    await page.waitForSelector(
+      '[data-testid="validation-badge-modal"] [data-severity="error"][data-code="hides-coverage"]'
+    )
+    await page.keyboard.press('Escape')
+
+    await page.click(byTestId('properties-panel-name'), { count: 3 })
+    await page.keyboard.type('Yellow Tee')
+    await page.waitForSelector('[data-testid="validation-badge"]:not([data-status="errors"])', { timeout: 30_000 })
+  })
+
   it('counts the metrics of a wearable saved without geometry and stores them', async () => {
     const zeroed = wearable({ collection_id: draft.id, name: 'Zeroed Hat', metrics: BOOT_SCENE_METRICS })
     app = await launchApp({ path: editorPath(zeroed.id), builder: { collections: [draft], items: [zeroed] } })

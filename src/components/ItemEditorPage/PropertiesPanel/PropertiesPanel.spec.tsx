@@ -127,12 +127,13 @@ describe('PropertiesPanel', () => {
     expect(screen.queryByTestId('properties-panel-footer')).not.toBeInTheDocument()
   })
 
-  it('folds legacy replaces into the hidden categories and clears them for a skin', async () => {
+  it('folds legacy replaces into the hidden categories and keeps only the accessory slots for a skin', async () => {
     render(<Harness />, { wrapper: Providers })
     expect(screen.getByTestId('properties-panel-hides-categories')).toHaveTextContent('Hair, Helmet')
     await userEvent.click(screen.getByTestId('properties-panel-category'))
     await userEvent.click(screen.getByTestId('properties-panel-category-option-skin'))
-    expect(screen.getByTestId('properties-panel-hides-categories')).toHaveTextContent('None')
+    expect(screen.getByTestId('properties-panel-hides-categories')).toHaveTextContent('Helmet')
+    expect(screen.getByTestId('properties-panel-hides-categories')).not.toHaveTextContent('Hair')
   })
 
   it('keeps the file and delete actions in the header menu', async () => {

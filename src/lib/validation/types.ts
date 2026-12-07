@@ -41,6 +41,9 @@ export type ValidationContext = {
   type: ItemType
   category?: string
   hides?: string[]
+  replaces?: string[]
+  /** Default hides the item turns off (hands under an upper body). Omitted for an unsaved draft: it gets what a save writes. */
+  removesDefaultHiding?: string[]
   /** Emotes: whether it plays in a loop, which the loop-seam check needs. */
   loop?: boolean
 }

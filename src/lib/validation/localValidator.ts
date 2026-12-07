@@ -6,7 +6,8 @@ import { fetchContent } from '../builder'
 import { captureError } from '../monitoring'
 import { THUMBNAIL_PATH } from '../itemFiles'
 import { ItemType } from '../items'
-import { AUDIO_LIKE, distinctModels, itemModels, type DistinctModel } from './models'
+import { computeRemovesDefaultHiding } from '../wearableCategories'
+import { AUDIO_LIKE, distinctModels, itemModels, type DistinctModel, type ModelLists } from './models'
 import { limited } from './queue'
 import { type RuleBookOutput } from './ruleBook'
 import { runOffMainThread } from './runner'
@@ -23,7 +24,7 @@ import {
 
 const BOTH_SHAPES = [BodyShape.MALE, BodyShape.FEMALE]
 
-type Loaded = { mainFile: string; bodyShapes: string[]; files: Map<string, Uint8Array> }
+type Loaded = { mainFile: string; bodyShapes: string[]; files: Map<string, Uint8Array>; lists?: ModelLists }
 
 async function loadStored(path: string, hash: string | undefined, signal?: AbortSignal): Promise<Uint8Array> {
   if (!hash) throw new Error(`"${path}" has no stored content to validate`)
@@ -41,7 +42,7 @@ function modelsOf(source: ValidationSource): DistinctModel[] {
   const representations = source.representations ?? [{ mainFile: source.mainFile, bodyShapes: BOTH_SHAPES }]
   return distinctModels(
     representations.map(model => ({ ...model, contents: model.contents ?? allAudio })),
-    path => source.contents[path]
+    ({ mainFile }) => source.contents[mainFile]
   )
 }
 
@@ -56,18 +57,27 @@ async function load(source: ValidationSource, model: DistinctModel, signal?: Abo
       return [path, bytes] as const
     })
   )
-  return { mainFile: model.mainFile, bodyShapes: model.bodyShapes, files: new Map(entries) }
+  return { mainFile: model.mainFile, bodyShapes: model.bodyShapes, files: new Map(entries), lists: model.lists }
 }
 
 /**
  * The slice of entity metadata the model/emote checks read. The explicit representation names the model, so
  * the validator never has to guess it from the file extension.
  */
-function toMetadata(ctx: ValidationContext, { mainFile, bodyShapes, files }: Loaded) {
-  const representations = [{ bodyShapes, mainFile, contents: [...files.keys()] }]
-  return ctx.type === ItemType.EMOTE
-    ? { emoteDataADR74: { loop: ctx.loop, representations } }
-    : { data: { category: ctx.category, hides: ctx.hides ?? [], representations } }
+function toMetadata(ctx: ValidationContext, { mainFile, bodyShapes, files, lists }: Loaded) {
+  const representation = { bodyShapes, mainFile, contents: [...files.keys()] }
+  if (ctx.type === ItemType.EMOTE) return { emoteDataADR74: { loop: ctx.loop, representations: [representation] } }
+  return {
+    data: {
+      category: ctx.category,
+      hides: ctx.hides ?? [],
+      replaces: ctx.replaces ?? [],
+      removesDefaultHiding: ctx.removesDefaultHiding ?? computeRemovesDefaultHiding(ctx.category, ctx.hides ?? []),
+      representations: [
+        lists ? { ...representation, overrideHides: lists.hides, overrideReplaces: lists.replaces } : representation
+      ]
+    }
+  }
 }
 
 function toIssues({ findings, checks, titles }: RuleBookOutput): ValidationIssue[] {

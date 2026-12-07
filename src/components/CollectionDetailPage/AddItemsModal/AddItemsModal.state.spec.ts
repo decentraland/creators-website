@@ -97,7 +97,7 @@ describe('review flow', () => {
     const switchTo = (category: string) =>
       addItemsReducer(stateWith([draft]), { type: 'draftUpdated', id: draft.id, patch: { category } }).drafts[0].hides
     expect(switchTo('eyewear')).toEqual(['hair'])
-    expect(switchTo('skin')).toEqual([])
+    expect(switchTo('skin')).toEqual(['eyewear'])
   })
 
   it('marks a wearable for re-validation when its category changes', () => {
