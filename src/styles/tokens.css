@@ -91,6 +91,16 @@
   --color-red-tint: rgba(204, 29, 44, 0.2);
   --color-muted-tint: rgba(160, 155, 168, 0.2);
   --color-violet-tint: rgba(165, 36, 179, 0.3);
+  /* DCL ONE status tags (Figma "status-tag"): Feedback/Brand colors and their 10% fills. */
+  --color-status-info: #2196f3;
+  --color-status-success-text: #c1eecf;
+  --color-status-yellow: #ffc95b;
+  --color-status-warning: #fe9c2a;
+  --color-status-info-fill: rgba(33, 150, 243, 0.1);
+  --color-status-success-fill: rgba(52, 206, 119, 0.1);
+  --color-status-yellow-fill: rgba(255, 201, 91, 0.1);
+  --color-status-warning-fill: rgba(254, 156, 42, 0.1);
+  --color-status-lavender-fill: rgba(198, 64, 205, 0.1);
 
   --gradient-amethyst: linear-gradient(180deg, #c640cd 0%, #691fa9 100%);
   --gradient-cerise: linear-gradient(135deg, #ff2d55 0%, #c640cd 100%);
