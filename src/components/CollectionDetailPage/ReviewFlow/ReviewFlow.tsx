@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ChatBubbleOutlineIcon as CommentIcon,
+  CheckCircleOutlineIcon as CheckIcon,
   ErrorOutlineIcon as ErrorIcon,
   InfoOutlinedIcon as InfoIcon
 } from '~/components/Icons'
@@ -50,7 +51,12 @@ import {
   ReviewingModal,
   SentForReviewModal
 } from './ReviewModals'
-import { markReviewModalSeen, wasReviewModalSeen } from '~/lib/reviewModalMemory'
+import {
+  dismissReviewNotice,
+  markReviewModalSeen,
+  wasReviewModalSeen,
+  wasReviewNoticeDismissed
+} from '~/lib/reviewModalMemory'
 import { type ItemCheck } from '~/lib/validation'
 import styles from './ReviewFlow.module.css'
 
@@ -92,6 +98,8 @@ export function ReviewFlow({
   const requestValidation = useRequestValidation(address)
   const appeal = useAppealCuration(address)
   const [modal, setModal] = useState<ReviewModal | null>(null)
+  // The run just started is counted before the refreshed timeline lists it.
+  const [startedRuns, setStartedRuns] = useState(1)
 
   const timeline = useMemo(() => events ?? [], [events])
   const stage = useMemo(() => getReviewStage(collection, curation, events), [collection, curation, events])
@@ -130,7 +138,10 @@ export function ReviewFlow({
     startValidation(
       { collection, events: timeline },
       {
-        onSuccess: () => showToast(t('review_flow.validation_started')),
+        onSuccess: () => {
+          setStartedRuns(countValidationAttempts(timeline) + 1)
+          open('reviewing')
+        },
         onError: error => {
           if (error instanceof ValidationLimitError) open('limit')
           else if (isValidationRunning(error)) showToast(t('review_flow.running'), { type: 'warn' })
@@ -174,7 +185,21 @@ export function ReviewFlow({
     }
   }, [modal, canManage, stage, verdict, automatedResults.length, cause, collection.id, open])
 
+  // Once the feedback behind a rejection was read, the notice goes away: the feedback stays in the activity and the editor.
+  const noticeKey =
+    stage === ReviewStage.REJECTED_BY_VALIDATOR && verdict
+      ? `issues:${verdict.id}`
+      : stage === ReviewStage.REJECTED_BY_CURATOR && curation
+        ? `fixes:${curation.id}:${curation.updatedAt}`
+        : null
+  const [, setDismissed] = useState(0)
+  const noticeDismissed = noticeKey !== null && wasReviewNoticeDismissed(collection.id, noticeKey)
+
   const close = () => {
+    if (noticeKey && (modal === 'issues' || (modal === 'activity' && stage === ReviewStage.REJECTED_BY_CURATOR))) {
+      dismissReviewNotice(collection.id, noticeKey)
+      setDismissed(count => count + 1)
+    }
     setModal(null)
     appeal.reset()
   }
@@ -204,7 +229,7 @@ export function ReviewFlow({
 
   const modals = (
     <>
-      {modal === 'reviewing' && <ReviewingModal attemptsUsed={Math.max(attemptsUsed, 1)} onDone={close} />}
+      {modal === 'reviewing' && <ReviewingModal attemptsUsed={Math.max(attemptsUsed, startedRuns)} onDone={close} />}
       {modal === 'issues' && (
         <AutomatedIssuesModal
           results={automatedResults}
@@ -247,7 +272,7 @@ export function ReviewFlow({
   if (!collection.isPublished) return modals
 
   let text: string | null = null
-  let tone: 'info' | 'error' | undefined
+  let tone: 'info' | 'success' | 'error' | undefined
   switch (stage) {
     case ReviewStage.AUTOMATED_REVIEWING:
       text = t('review_flow.notice.automated_reviewing')
@@ -255,7 +280,7 @@ export function ReviewFlow({
       break
     case ReviewStage.AWAITING_CURATOR:
       text = t('review_flow.notice.awaiting_curator')
-      tone = 'info'
+      tone = 'success'
       break
     case ReviewStage.NEEDS_CURATOR:
       text = t(
@@ -263,10 +288,6 @@ export function ReviewFlow({
           ? 'review_flow.notice.needs_curator'
           : 'review_flow.notice.human_review'
       )
-      tone = 'info'
-      break
-    case ReviewStage.APPEALED:
-      text = t('review_flow.notice.appealed')
       tone = 'info'
       break
     case ReviewStage.REJECTED_BY_VALIDATOR:
@@ -278,6 +299,7 @@ export function ReviewFlow({
       tone = 'error'
       break
   }
+  if (noticeDismissed) text = null
   if (!text && curatorComments === 0) return modals
 
   // The findings modal carries the creator's next steps, so the notice only opens it.
@@ -299,7 +321,13 @@ export function ReviewFlow({
         data-tone={tone ?? 'info'}
       >
         <p className={styles.noticeText}>
-          {tone === 'error' ? <ErrorIcon fontSize="small" aria-hidden /> : <InfoIcon fontSize="small" aria-hidden />}
+          {tone === 'error' ? (
+            <ErrorIcon fontSize="small" aria-hidden />
+          ) : tone === 'success' ? (
+            <CheckIcon fontSize="small" aria-hidden />
+          ) : (
+            <InfoIcon fontSize="small" aria-hidden />
+          )}
           <span>{text ?? commentsHint}</span>
         </p>
         {stage === ReviewStage.AUTOMATED_REVIEWING && (

@@ -230,6 +230,9 @@ export function getValidationResetIn(now = Date.now()): { unit: 'hours' | 'minut
  * whose request never reached the validator doesn't count. The server counts the same way, so the counter
  * and the 429 agree. `events` newest first.
  */
+// Runs the server starts on its own (re-sends, re-checks of items edited under review) don't count against the creator.
+const SERVER_TRIGGERS = new Set(['sweep', 'edit'])
+
 export function countValidationAttempts(events: CollectionEvent[], now = Date.now()): number {
   const dayStart = startOfUtcDay(now)
   // The server records the failed send right after its start; creators get no validationId to pair them by.
@@ -240,7 +243,7 @@ export function countValidationAttempts(events: CollectionEvent[], now = Date.no
     if (event.type === 'review.automated_error' && event.payload.reason === PUBLISH_FAILED_REASON) unsentStarts++
     else if (event.type === 'review.automated_started') {
       if (unsentStarts > 0) unsentStarts--
-      else if (event.payload.trigger !== 'sweep') attempts++
+      else if (!SERVER_TRIGGERS.has(event.payload.trigger ?? '')) attempts++
     }
   }
   return attempts
@@ -391,7 +394,7 @@ export function isRejectReasonCode(code: unknown): code is RejectReasonCode {
   return typeof code === 'string' && (REJECT_REASON_CODES as readonly string[]).includes(code)
 }
 
-const VALIDATION_TRIGGERS = ['publish', 'retry', 'changes', 'sweep'] as const
+const VALIDATION_TRIGGERS = ['publish', 'retry', 'changes', 'sweep', 'edit'] as const
 export type ValidationTrigger = (typeof VALIDATION_TRIGGERS)[number]
 
 export function isValidationTrigger(value: unknown): value is ValidationTrigger {

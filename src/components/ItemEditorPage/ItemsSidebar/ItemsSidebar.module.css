@@ -175,6 +175,38 @@
   }
 }
 
+.feedback {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 4px;
+  padding: 12px;
+  border-radius: var(--radius-btn-sm);
+  background: var(--color-error-overlay);
+  color: var(--color-error-text);
+  font-size: 13px;
+  line-height: 1.4;
+
+  [data-collapsed] & {
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+  }
+}
+
+.feedbackText {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+
+  & svg {
+    flex: none;
+    color: var(--color-err-light);
+  }
+}
+
 .headerMeta {
   display: flex;
   align-items: center;

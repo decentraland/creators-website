@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react'
 import { CloseIcon as RemoveIcon } from '~/components/Icons'
 import { useTranslation } from '~/intl'
 import { Button } from '~/components/Button'
+import { ConfirmModal } from '~/components/ConfirmModal'
 import { Modal } from '~/components/Modal'
 import { MultiSelect } from '~/components/MultiSelect'
 import { useRejectCuration } from '~/hooks/useCuration'
+import { useDiscardGuard } from '~/hooks/useDiscardGuard'
 import { type Collection } from '~/lib/collections'
 import { type CollectionCuration } from '~/lib/curation'
 import { REJECT_REASON_CODES, type RejectReasonCode } from '~/lib/events'
@@ -34,8 +36,15 @@ export function RejectCurationModal({ collection, curation, address, onClose, on
     () => REJECT_REASON_CODES.map(code => ({ value: code, label: t(`reject_reason.${code}`) })),
     [t]
   )
+  const [confirming, setConfirming] = useState(false)
   const trimmed = message.trim()
   const canSubmit = reasons.length > 0
+  const { isDiscardOpen, requestClose, keepEditing } = useDiscardGuard({
+    state: reject.isPending ? 'busy' : 'editing',
+    dirty: reasons.length > 0 || trimmed.length > 0,
+    pending: reject.isPending,
+    onClose
+  })
 
   function remove(code: RejectReasonCode) {
     setReasons(current => current.filter(reason => reason !== code))
@@ -43,7 +52,11 @@ export function RejectCurationModal({ collection, curation, address, onClose, on
 
   function submit(event: React.FormEvent) {
     event.preventDefault()
-    if (!canSubmit) return
+    if (canSubmit) setConfirming(true)
+  }
+
+  function send() {
+    setConfirming(false)
     reject.mutate(
       {
         collection,
@@ -63,7 +76,7 @@ export function RejectCurationModal({ collection, curation, address, onClose, on
   return (
     <Modal
       title={t('reject_curation_modal.title')}
-      onClose={onClose}
+      onClose={requestClose}
       closeDisabled={reject.isPending}
       testId="reject-curation-modal"
     >
@@ -129,7 +142,7 @@ export function RejectCurationModal({ collection, curation, address, onClose, on
             type="button"
             variant="secondary"
             disabled={reject.isPending}
-            onClick={onClose}
+            onClick={requestClose}
             data-testid="reject-curation-cancel"
           >
             {t('reject_curation_modal.cancel')}
@@ -139,6 +152,34 @@ export function RejectCurationModal({ collection, curation, address, onClose, on
           </Button>
         </div>
       </form>
+      {confirming && (
+        <ConfirmModal
+          title={t('reject_curation_modal.confirm_step.title')}
+          description={t('reject_curation_modal.confirm_step.description', { collection: collection.name })}
+          onClose={() => setConfirming(false)}
+          cancel={{
+            label: t('reject_curation_modal.confirm_step.back'),
+            onClick: () => setConfirming(false),
+            testId: 'reject-confirm-back'
+          }}
+          confirm={{ label: t('reject_curation_modal.confirm'), onClick: send, testId: 'reject-confirm-send' }}
+          testId="reject-confirm-modal"
+        />
+      )}
+      {isDiscardOpen && (
+        <ConfirmModal
+          title={t('reject_curation_modal.discard.title')}
+          description={t('reject_curation_modal.discard.description')}
+          onClose={keepEditing}
+          cancel={{ label: t('reject_curation_modal.discard.leave'), onClick: onClose, testId: 'reject-discard-leave' }}
+          confirm={{
+            label: t('reject_curation_modal.discard.keep'),
+            onClick: keepEditing,
+            testId: 'reject-discard-keep'
+          }}
+          testId="reject-discard-modal"
+        />
+      )}
     </Modal>
   )
 }

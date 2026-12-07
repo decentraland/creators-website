@@ -250,6 +250,7 @@ describe('ReviewBar', () => {
     expect(confirm).toBeEnabled()
     fireEvent.change(screen.getByTestId('rejection-message'), { target: { value: '  Clips through the torso ' } })
     fireEvent.click(confirm)
+    fireEvent.click(screen.getByTestId('reject-confirm-send'))
     expect(state.reject).toHaveBeenCalledWith(
       {
         collection: base,
@@ -272,10 +273,27 @@ describe('ReviewBar', () => {
     fireEvent.click(screen.getByTestId('reject-reason-pill-clipping-remove'))
     expect(screen.queryByTestId('reject-reason-pill-clipping')).toBeNull()
     fireEvent.click(screen.getByTestId('reject-curation-confirm'))
+    expect(state.reject).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('reject-confirm-send'))
     expect(state.reject).toHaveBeenCalledWith(
       { collection: base, curation: null, decision: { rejectionReasons: ['thumbnail'] } },
       expect.anything()
     )
+  })
+
+  it('asks before discarding the feedback the curator started', () => {
+    state.events = []
+    renderBar()
+    fireEvent.click(screen.getByTestId('review-action-reject'))
+    fireEvent.click(screen.getByTestId('assign-continue'))
+    pickReason('clipping')
+    fireEvent.click(screen.getByTestId('reject-curation-cancel'))
+    fireEvent.click(screen.getByTestId('reject-discard-keep'))
+    expect(screen.getByTestId('reject-reason-pill-clipping')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('reject-curation-cancel'))
+    fireEvent.click(screen.getByTestId('reject-discard-leave'))
+    expect(screen.queryByTestId('reject-curation-modal')).toBeNull()
+    expect(state.reject).not.toHaveBeenCalled()
   })
 
   it('keeps the curator in the app after requesting fixes with reasons, without pointing to the forum', () => {
@@ -286,6 +304,7 @@ describe('ReviewBar', () => {
     fireEvent.click(screen.getByTestId('assign-continue'))
     pickReason('clipping')
     fireEvent.click(screen.getByTestId('reject-curation-confirm'))
+    fireEvent.click(screen.getByTestId('reject-confirm-send'))
     expect(screen.queryByTestId('review-verdict-forum-link')).not.toBeInTheDocument()
   })
 
