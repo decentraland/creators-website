@@ -370,11 +370,7 @@ const CollectionDetailPage = () => {
   const pushCopy = curation?.status === 'rejected' ? 'request_review' : 'push_changes'
   // Past the day's automated reviews, changes still go: straight to a curator.
   const pushToCurator = autoCuration && reviewsUsed >= VALIDATION_ATTEMPTS_PER_DAY
-  const pushDescription = !autoCuration
-    ? 'description'
-    : pushToCurator
-      ? 'description_curator'
-      : 'description_automated'
+  const pushDescription = autoCuration && !pushToCurator ? 'description_automated' : 'description'
   const rowStatuses = useMemo(
     () => new Map(results.map(item => [item.id, getItemRowStatus(item, syncs.get(item.id), curation)])),
     [results, syncs, curation]
