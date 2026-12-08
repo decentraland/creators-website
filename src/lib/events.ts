@@ -97,9 +97,6 @@ type CurationDecisionPayload = {
 
 /** `review.automated_error` reasons the server never resends: only a curator or a new request moves the review on. */
 export type FinalAutomatedErrorReason = 'sweep_exhausted' | 'too_large'
-/** The request never reached the validator; the server's sweep sends it again within minutes. */
-const PUBLISH_FAILED_REASON = 'publish_failed'
-
 export type CollectionEventPayload = Omit<Partial<ValidationVerdictPayload>, 'reason'> &
   CurationDecisionPayload & {
     /** `third_party` / `unsupported_items` / `validator_error` on `review.human_required`, `FinalAutomatedErrorReason` on `review.automated_error`; open for newer ones. */
@@ -131,6 +128,8 @@ export type CollectionEventsPage = {
   total: number
   page: number
   limit: number
+  /** Automated reviews the collection's creator used today across all their collections, as the server counts them. */
+  reviewsUsedToday: number
 }
 
 const VERDICT_TYPES = new Set(['review.automated_passed', 'review.automated_rejected'])
@@ -222,36 +221,6 @@ export function getValidationResetIn(now = Date.now()): { unit: 'hours' | 'minut
   return left > HOUR_MS
     ? { unit: 'hours', count: Math.ceil(left / HOUR_MS) }
     : { unit: 'minutes', count: Math.max(1, Math.ceil(left / MINUTE_MS)) }
-}
-
-// Runs the server starts on its own (re-sends, re-checks of items edited under review) don't count against the creator.
-const SERVER_TRIGGERS = new Set(['sweep', 'edit'])
-
-/**
- * Automated reviews used today: every run the creator caused (the publish, a retry, submitted changes; never
- * the server's own re-sends or re-checks after an edit) newer than the later of today 00:00 UTC and the newest
- * curator decision. A run whose request never reached the validator doesn't count. The server counts the same
- * way, so the counter and the 429 agree. `events` newest first.
- */
-
-export function countValidationAttempts(events: CollectionEvent[], now = Date.now()): number {
-  const dayStart = startOfUtcDay(now)
-  // The server records the failed send right after its start; creators get no validationId to pair them by.
-  let unsentStarts = 0
-  let attempts = 0
-  for (const event of events) {
-    if (event.createdAt < dayStart || HUMAN_DECISION_TYPES.has(event.type)) break
-    if (event.type === 'review.automated_error' && event.payload.reason === PUBLISH_FAILED_REASON) unsentStarts++
-    else if (event.type === 'review.automated_started') {
-      if (unsentStarts > 0) unsentStarts--
-      else if (!SERVER_TRIGGERS.has(event.payload.trigger ?? '')) attempts++
-    }
-  }
-  return attempts
-}
-
-export function getValidationAttemptsLeft(events: CollectionEvent[], now = Date.now()): number {
-  return Math.max(0, VALIDATION_ATTEMPTS_PER_DAY - countValidationAttempts(events, now))
 }
 
 export const COMMENT_EVENT_TYPE = 'review.comment'

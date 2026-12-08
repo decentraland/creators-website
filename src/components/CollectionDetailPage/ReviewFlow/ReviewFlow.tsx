@@ -28,16 +28,13 @@ import {
 } from '~/lib/curation'
 import {
   countUnansweredComments,
-  countValidationAttempts,
   getAutomatedIssuesByItem,
-  getValidationAttemptsLeft,
   getLatestVerdict,
   hasOpenAppeal,
   isFinalValidationError,
   isUnsupportedItemsReview,
   isValidationInProgress,
   latestStageEvent,
-  startOfUtcDay,
   type CollectionEvent
 } from '~/lib/events'
 import { hasUpdatesSinceRejection } from '~/lib/itemSync'
@@ -72,6 +69,8 @@ type Props = {
   curation: CollectionCuration | null
   /** `null` while the timeline is unavailable: no notice shows then, as without auto curation. */
   events: CollectionEvent[] | null
+  /** Across every collection of the creator, as the server counts them. */
+  reviewsUsedToday: number
   items: Item[]
   /** Owner or collaborator: may review again and ask for a curator. */
   canManage: boolean
@@ -88,6 +87,7 @@ export function ReviewFlow({
   address,
   curation,
   events,
+  reviewsUsedToday,
   items,
   canManage,
   request,
@@ -108,9 +108,7 @@ export function ReviewFlow({
     const byItem = getAutomatedIssuesByItem(timeline, items)
     return items.filter(item => byItem.has(item.id)).map(item => ({ item, issues: byItem.get(item.id)! }))
   }, [timeline, items])
-  // The allowance resets at 00:00 UTC, so the count is redone when the day changes, not only when events do.
-  const today = startOfUtcDay(Date.now())
-  const attemptsUsed = useMemo(() => countValidationAttempts(timeline, today), [timeline, today])
+  const attemptsUsed = reviewsUsedToday
   const running = useMemo(() => isValidationInProgress(timeline), [timeline])
   const appealOpen = useMemo(() => hasOpenAppeal(timeline), [timeline])
   const cause = useMemo(() => latestStageEvent(timeline), [timeline])
@@ -130,16 +128,11 @@ export function ReviewFlow({
       showToast(t('review_flow.running'), { type: 'warn' })
       return
     }
-    // Counted now, not from the last render: a tab left open past 00:00 UTC has its allowance back.
-    if (getValidationAttemptsLeft(timeline) === 0) {
-      open('limit')
-      return
-    }
     startValidation(
-      { collection, events: timeline },
+      { collection, reviewsUsedToday },
       {
         onSuccess: () => {
-          setStartedRuns(countValidationAttempts(timeline) + 1)
+          setStartedRuns(reviewsUsedToday + 1)
           open('reviewing')
         },
         onError: error => {
@@ -151,7 +144,7 @@ export function ReviewFlow({
         }
       }
     )
-  }, [running, timeline, collection, startValidation, showToast, t, open])
+  }, [running, reviewsUsedToday, collection, startValidation, showToast, t, open])
 
   const requestReview = useCallback(() => {
     if (appealOpen) {

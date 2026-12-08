@@ -94,6 +94,7 @@ const verdict = () =>
   })
 
 type Options = {
+  reviewsUsedToday?: number
   canManage?: boolean
   request?: ReviewFlowRequest | null
   onRequestHandled?: () => void
@@ -111,6 +112,7 @@ function renderFlow(curation: CollectionCuration | null, events: CollectionEvent
         address="0xme"
         curation={curation}
         events={events}
+        reviewsUsedToday={options.reviewsUsedToday ?? 0}
         items={options.items ?? items}
         canManage={options.canManage ?? true}
         request={options.request ?? null}
@@ -123,8 +125,13 @@ function renderFlow(curation: CollectionCuration | null, events: CollectionEvent
 const handled = () => undefined
 
 /** The page's "Review again", on a rejection whose failed item was saved since. */
-function reviewAgain(events: CollectionEvent[], onRequestHandled = handled) {
-  return renderFlow(rejectedByValidator, events, { items: editedItems(), request: 'validate', onRequestHandled })
+function reviewAgain(events: CollectionEvent[], onRequestHandled = handled, reviewsUsedToday = 0) {
+  return renderFlow(rejectedByValidator, events, {
+    items: editedItems(),
+    request: 'validate',
+    onRequestHandled,
+    reviewsUsedToday
+  })
 }
 
 describe('ReviewFlow', () => {
@@ -188,14 +195,11 @@ describe('ReviewFlow', () => {
     expect(onRequestHandled).toHaveBeenCalled()
   })
 
-  it('opens the daily limit modal at the limit, and sends the creator to a curator from it', () => {
-    const events = [
-      verdict(),
-      ...[1000, 2000, 3000, 4000].map(at => event('review.automated_started', { trigger: 'retry' }, at)),
-      event('review.automated_started', { trigger: 'publish' }, 5000)
-    ]
-    reviewAgain(events)
-    expect(mocks.validate).not.toHaveBeenCalled()
+  it('opens the daily limit modal when the server refuses the review, and sends the creator to a curator from it', () => {
+    mocks.validate.mockImplementationOnce((_vars: unknown, { onError }: { onError: (error: Error) => void }) =>
+      onError(new ValidationLimitError(new BuilderServerError('Limit', 429, { retryAt: '2026-09-30T00:00:00Z' })))
+    )
+    reviewAgain([verdict(), event('review.automated_started', { trigger: 'publish' }, 1000)], handled, 5)
     expect(screen.getByTestId('daily-limit-attempts')).toHaveTextContent('5 of 5 used today')
 
     mocks.appeal.mockImplementationOnce((_, { onSuccess }) => onSuccess())
@@ -291,7 +295,7 @@ describe('ReviewFlow', () => {
   it('shows the reviewing and the limit modals the page asks for, once', async () => {
     const onRequestHandled = vi.fn()
     const events = [event('review.automated_started', { trigger: 'publish' })]
-    const { rerender } = renderFlow(pending, events, { request: 'reviewing', onRequestHandled })
+    const { rerender } = renderFlow(pending, events, { request: 'reviewing', onRequestHandled, reviewsUsedToday: 1 })
     expect(screen.getByTestId('reviewing-attempts')).toHaveTextContent('1 of 5 used today')
     await waitFor(() => expect(onRequestHandled).toHaveBeenCalled())
 
@@ -302,6 +306,7 @@ describe('ReviewFlow', () => {
           address="0xme"
           curation={pending}
           events={events}
+          reviewsUsedToday={1}
           items={items}
           canManage
           request="limit"
@@ -370,7 +375,7 @@ describe('ReviewFlow', () => {
 
   it('shows the reviews used today, the new one included, once another automated review starts', () => {
     mocks.validate.mockImplementationOnce((_vars: unknown, options: { onSuccess: () => void }) => options.onSuccess())
-    reviewAgain([verdict(), event('review.automated_started', { trigger: 'publish' }, 1000)])
+    reviewAgain([verdict(), event('review.automated_started', { trigger: 'publish' }, 1000)], handled, 1)
     expect(screen.getByTestId('reviewing-attempts')).toHaveTextContent('2 of 5 used today')
   })
 

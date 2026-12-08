@@ -121,6 +121,27 @@ describe('automated review', () => {
     await waitForTestId(page, 'activity-modal')
   })
 
+  it("counts the day's automated reviews across the creator's collections", async () => {
+    const other = publishedCollection({ name: 'Desert Gear', is_approved: false })
+    const otherRun = (minutes: number) => ({
+      ...event('review.automated_started', minutesAgo(minutes), { trigger: 'retry', itemIds: [] }),
+      collection_id: other.id
+    })
+    const builder = {
+      collections: [collection, other],
+      items: [{ ...hat, local_content_hash: 'bafyhat-edited' }],
+      curations: [rejectedByValidator],
+      events: [start, rejection, otherRun(12), otherRun(10)]
+    }
+    app = await launchApp({ path: `/collections/${collection.id}`, builder, flags: FLAGS })
+    const { page } = app
+
+    await waitForTestId(page, 'validate-again', 30_000)
+    await clickTestId(page, 'validate-again')
+    const attempts = await waitForTestId(page, 'reviewing-attempts')
+    expect(await attempts.evaluate(el => el.textContent)).toContain('4 of 5 used today')
+  })
+
   it('pauses item editing while the automated review runs', async () => {
     const builder = {
       collections: [collection],

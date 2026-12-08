@@ -2087,7 +2087,7 @@
       "description": "Una revisión automática está comprobando tu colección. En unos 5 minutos sabrás si está lista para un curador o si necesita cambios."
     },
     "attempts": "Revisiones automáticas: {used} de {max} usadas hoy",
-    "attempts_tooltip": "Puedes hacer hasta {max} revisiones automáticas por día. Cuando llegues al límite, puedes pedir la revisión de un curador o esperar al día siguiente (00:00 UTC) para intentarlo de nuevo.",
+    "attempts_tooltip": "Cada creador puede hacer hasta {max} revisiones automáticas por día entre todas sus colecciones. Cuando llegues al límite, puedes pedir la revisión de un curador o esperar al día siguiente (00:00 UTC) para intentarlo de nuevo.",
     "attempts_info": "Cómo funciona el límite diario",
     "issues": {
       "title": "Algunos ítems necesitan tu atención",

@@ -174,6 +174,17 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
     return event
   }
 
+  // As the server counts them: every collection of the owner, since 00:00 UTC, not the server's own runs.
+  const reviewsUsedToday = (owner: string) => {
+    const dayStart = new Date(new Date().toISOString().slice(0, 10)).toISOString()
+    return events.filter(
+      event =>
+        event.type === 'review.automated_started' &&
+        event.created_at >= dayStart &&
+        !['sweep', 'edit'].includes(String(event.payload.trigger ?? '')) &&
+        collections.get(event.collection_id)?.eth_address.toLowerCase() === owner.toLowerCase()
+    ).length
+  }
   const itemsOf = (collectionId: string) => [...items.values()].filter(item => item.collection_id === collectionId)
   const withCount = (row: RemoteCollectionRow): RemoteCollectionRow => ({
     ...row,
@@ -394,7 +405,8 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
       row.forum_link = `https://forum.decentraland.org/t/e2e-${id}`
       return ok(row.forum_link)
     }
-    if (method === 'GET' && sub === 'events') return ok(paginate(eventsOf(id), query))
+    if (method === 'GET' && sub === 'events')
+      return ok({ ...paginate(eventsOf(id), query), reviewsUsedToday: reviewsUsedToday(row.eth_address) })
     if (method === 'POST' && sub === 'comments') {
       const { message, itemId } = body as { message: string; itemId?: string }
       const actor = (seed.committee ?? []).length > 0 ? 'curator' : 'creator'

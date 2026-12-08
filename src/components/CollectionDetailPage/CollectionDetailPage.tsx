@@ -78,9 +78,7 @@ import {
   NOTE_MAX_LENGTH,
   VALIDATION_ATTEMPTS_PER_DAY,
   getAutomatedIssuesByItem,
-  countValidationAttempts,
-  hasChangesSinceVerdict,
-  startOfUtcDay
+  hasChangesSinceVerdict
 } from '~/lib/events'
 import { pageRangeLabel } from '~/lib/pagination'
 import { ITEM_EXTENSIONS, THUMBNAIL_PATH } from '~/lib/itemFiles'
@@ -304,7 +302,7 @@ const CollectionDetailPage = () => {
   const curationQuery = useCollectionCuration(curationAddress, standardCollection)
   const curation = curationQuery.data ?? null
   const eventsQuery = useCollectionEvents(curationAddress, standardCollection)
-  const { events } = eventsQuery
+  const { events, reviewsUsedToday: reviewsUsed } = eventsQuery
   const pushCuration = usePushCuration(address)
   // Sending changes for review runs the same item checks as publishing before its confirm modal.
   const [pushView, setPushView] = useState<'closed' | 'gate' | 'confirm'>('closed')
@@ -368,8 +366,6 @@ const CollectionDetailPage = () => {
   )
   // The same content always gets the same result, so another automated review waits for a saved or added item.
   const hasNewContent = useMemo(() => hasChangesSinceVerdict(events ?? [], allItems ?? []), [events, allItems])
-  const today = startOfUtcDay(Date.now())
-  const reviewsUsed = useMemo(() => countValidationAttempts(events ?? [], today), [events, today])
   // After a rejection the creator asks for a review again, whether it was the first one or a pushed update.
   const pushCopy = curation?.status === 'rejected' ? 'request_review' : 'push_changes'
   const rowStatuses = useMemo(
@@ -838,6 +834,7 @@ const CollectionDetailPage = () => {
               address={address}
               curation={curation}
               events={events}
+              reviewsUsedToday={reviewsUsed}
               items={allItems ?? []}
               canManage={canManage}
               request={reviewRequest}
