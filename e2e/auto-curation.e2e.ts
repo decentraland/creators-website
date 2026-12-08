@@ -142,6 +142,42 @@ describe('automated review', () => {
     expect(await attempts.evaluate(el => el.textContent)).toContain('4 of 5 used today')
   })
 
+  it("sends changes straight to a curator once the day's automated reviews are used", async () => {
+    const approved = publishedCollection({ name: 'Approved Gear', is_approved: true })
+    const scarf = publishedItem(approved, 0, { is_approved: true })
+    const other = publishedCollection({ name: 'Desert Gear', is_approved: false })
+    const otherRuns = [5, 4, 3, 2, 1].map(minutes => ({
+      ...event('review.automated_started', minutesAgo(minutes), { trigger: 'retry', itemIds: [] }),
+      id: `run-${minutes}`,
+      collection_id: other.id
+    }))
+    const builder = {
+      collections: [approved, other],
+      items: [scarf],
+      curations: [{ ...curation({ status: 'approved' }), id: `curation-${approved.id}`, collection_id: approved.id }],
+      events: otherRuns
+    }
+    app = await launchApp({ path: `/collections/${approved.id}`, builder, flags: FLAGS })
+    const { page } = app
+
+    await waitForTestId(page, 'push-changes', 30_000)
+    await clickTestId(page, 'push-changes')
+    await waitForTestId(page, 'daily-limit-modal', 30_000)
+    await clickTestId(page, 'daily-limit-continue')
+    await waitForTestId(page, 'push-changes-modal')
+    const confirm = await waitForTestId(page, 'push-changes-confirm')
+    expect(await confirm.evaluate(el => el.textContent)).toBe('Send to a curator')
+    await clickTestId(page, 'push-changes-confirm')
+    await page.waitForFunction(() => !document.querySelector('[data-testid="push-changes-modal"]'))
+
+    expect(app.builder.curations.get(approved.id)?.status).toBe('pending')
+    expect(app.builder.events.filter(row => row.collection_id === approved.id).map(row => row.type)).toEqual([
+      'changes.submitted',
+      'review.human_required'
+    ])
+    expect(await isShown(page, 'additional-review-modal-modal')).toBe(false)
+  })
+
   it('pauses item editing while the automated review runs', async () => {
     const builder = {
       collections: [collection],

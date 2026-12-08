@@ -32,6 +32,7 @@ import {
   getLatestVerdict,
   hasOpenAppeal,
   isFinalValidationError,
+  isLimitReachedHandoff,
   isUnsupportedItemsReview,
   isValidationInProgress,
   latestStageEvent,
@@ -174,7 +175,7 @@ export function ReviewFlow({
       if (wasReviewModalSeen(collection.id, key)) return
       markReviewModalSeen(collection.id, key)
       open('issues')
-    } else if (stage === ReviewStage.NEEDS_CURATOR && cause) {
+    } else if (stage === ReviewStage.NEEDS_CURATOR && cause && !isLimitReachedHandoff(cause)) {
       const key = `handoff:${cause.id}`
       if (wasReviewModalSeen(collection.id, key)) return
       markReviewModalSeen(collection.id, key)

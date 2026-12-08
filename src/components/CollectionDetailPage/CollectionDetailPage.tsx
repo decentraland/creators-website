@@ -10,7 +10,7 @@ import {
   useCollectionStatus,
   useSaveCollection
 } from '~/hooks/useCollection'
-import { BuilderServerError, ValidationLimitError, isCollectionBusy, isValidationRunning } from '~/lib/builder'
+import { BuilderServerError, isCollectionBusy, isValidationRunning } from '~/lib/builder'
 import { isSocialLogin } from '~/lib/auth'
 import { FeatureFlag } from '~/lib/featureFlags'
 import { getValidationStatus } from '~/lib/validation'
@@ -112,7 +112,7 @@ import { useThirdParty } from '~/hooks/useLinkedCollection'
 import { getThirdPartyId, isThirdPartyManager } from '~/lib/thirdParty'
 import { AddItemsModal } from './AddItemsModal'
 import { LinkedCollectionView } from './LinkedCollectionView'
-import { ReviewFlow, type ReviewFlowRequest } from './ReviewFlow'
+import { DailyLimitModal, ReviewFlow, type ReviewFlowRequest } from './ReviewFlow'
 import { ItemActionsMenu } from './ItemActionsMenu'
 import { ItemListRow } from './ItemListRow'
 import { PublishCollectionModal, PublishSuccessModal, type PublishResume } from './PublishCollectionModal'
@@ -305,7 +305,7 @@ const CollectionDetailPage = () => {
   const { events, reviewsUsedToday: reviewsUsed } = eventsQuery
   const pushCuration = usePushCuration(address)
   // Sending changes for review runs the same item checks as publishing before its confirm modal.
-  const [pushView, setPushView] = useState<'closed' | 'gate' | 'confirm'>('closed')
+  const [pushView, setPushView] = useState<'closed' | 'gate' | 'limit' | 'confirm'>('closed')
   const hasUnsyncedItems = useMemo(
     () => [...syncs.values()].some(sync => sync.status === ItemSyncStatus.UNSYNCED),
     [syncs]
@@ -368,6 +368,13 @@ const CollectionDetailPage = () => {
   const hasNewContent = useMemo(() => hasChangesSinceVerdict(events ?? [], allItems ?? []), [events, allItems])
   // After a rejection the creator asks for a review again, whether it was the first one or a pushed update.
   const pushCopy = curation?.status === 'rejected' ? 'request_review' : 'push_changes'
+  // Past the day's automated reviews, changes still go: straight to a curator.
+  const pushToCurator = autoCuration && reviewsUsed >= VALIDATION_ATTEMPTS_PER_DAY
+  const pushDescription = !autoCuration
+    ? 'description'
+    : pushToCurator
+      ? 'description_curator'
+      : 'description_automated'
   const rowStatuses = useMemo(
     () => new Map(results.map(item => [item.id, getItemRowStatus(item, syncs.get(item.id), curation)])),
     [results, syncs, curation]
@@ -1066,16 +1073,19 @@ const CollectionDetailPage = () => {
                 if (stage === ReviewStage.REJECTED_BY_CURATOR) {
                   closePush()
                   setReviewRequest('appeal')
-                } else setPushView('confirm')
+                } else setPushView(pushToCurator ? 'limit' : 'confirm')
               }}
               onClose={closePush}
             />
+          )}
+          {pushView === 'limit' && (
+            <DailyLimitModal attemptsUsed={reviewsUsed} onContinue={() => setPushView('confirm')} onClose={closePush} />
           )}
           {pushView === 'confirm' && (
             <ConfirmModal
               icon={<SyncIcon />}
               title={t(`collection_detail_page.${pushCopy}.title`)}
-              description={t(`collection_detail_page.${pushCopy}.description`)}
+              description={t(`collection_detail_page.${pushCopy}.${pushDescription}`)}
               error={pushCuration.isError ? t(`collection_detail_page.${pushCopy}.error`) : null}
               busy={pushCuration.isPending}
               onClose={closePush}
@@ -1085,7 +1095,7 @@ const CollectionDetailPage = () => {
                 testId: 'push-changes-cancel'
               }}
               confirm={{
-                label: t(`collection_detail_page.${pushCopy}.confirm`),
+                label: t(`collection_detail_page.${pushCopy}.${pushToCurator ? 'confirm_curator' : 'confirm'}`),
                 onClick: () =>
                   pushCuration.mutate(
                     { collection, note: (withPushNote && pushNote.trim()) || undefined },
@@ -1094,12 +1104,9 @@ const CollectionDetailPage = () => {
                         closePush()
                         showToast(t(`collection_detail_page.${pushCopy}.success`))
                       },
-                      // The automated review answers for itself: the day's reviews are spent, or one is running.
+                      // The automated review answers for itself while one is running.
                       onError: error => {
-                        if (error instanceof ValidationLimitError) {
-                          closePush()
-                          setReviewRequest('limit')
-                        } else if (isValidationRunning(error)) {
+                        if (isValidationRunning(error)) {
                           closePush()
                           showToast(t('review_flow.running'), { type: 'warn' })
                         } else if (isCollectionBusy(error)) {

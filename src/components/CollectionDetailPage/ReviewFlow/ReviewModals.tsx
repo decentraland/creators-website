@@ -135,29 +135,40 @@ type LimitProps = {
   error?: string | null
   /** Only when the collection was rejected: a curator can't review submitted changes ahead of the queue. */
   onRequestReview?: () => void
+  /** Before sending changes: they still go, to a curator instead of the automated review. */
+  onContinue?: () => void
   onClose: () => void
 }
 
-/** The day's automated reviews are spent: wait, or ask a curator instead. */
-export function DailyLimitModal({ attemptsUsed, busy, error, onRequestReview, onClose }: LimitProps) {
+/** The day's automated reviews are spent: wait, ask a curator instead, or send changes to a curator. */
+export function DailyLimitModal({ attemptsUsed, busy, error, onRequestReview, onContinue, onClose }: LimitProps) {
   const { t } = useTranslation()
   const reset = useMemo(() => getValidationResetIn(), [])
   return (
     <ConfirmModal
       art={{ src: limitArt }}
       title={t('review_flow.limit.title')}
-      description={t(onRequestReview ? 'review_flow.limit.description' : 'review_flow.limit.description_wait', {
-        max: VALIDATION_ATTEMPTS_PER_DAY,
-        time: t(`review_flow.limit.reset_${reset.unit}`, { count: reset.count })
-      })}
+      description={t(
+        onContinue
+          ? 'review_flow.limit.description_changes'
+          : onRequestReview
+            ? 'review_flow.limit.description'
+            : 'review_flow.limit.description_wait',
+        {
+          max: VALIDATION_ATTEMPTS_PER_DAY,
+          time: t(`review_flow.limit.reset_${reset.unit}`, { count: reset.count })
+        }
+      )}
       error={error}
       busy={busy}
       onClose={onClose}
       cancel={{ label: t('review_flow.limit.not_now'), onClick: onClose, testId: 'daily-limit-not-now' }}
       confirm={
-        onRequestReview
-          ? { label: t('review_flow.limit.request'), onClick: onRequestReview, testId: 'daily-limit-request' }
-          : undefined
+        onContinue
+          ? { label: t('review_flow.limit.continue'), onClick: onContinue, testId: 'daily-limit-continue' }
+          : onRequestReview
+            ? { label: t('review_flow.limit.request'), onClick: onRequestReview, testId: 'daily-limit-request' }
+            : undefined
       }
       size="medium"
       spreadActions

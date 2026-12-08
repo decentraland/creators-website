@@ -241,6 +241,11 @@ export function isUnsupportedItemsReview(event: CollectionEvent | undefined): bo
   return event?.type === 'review.human_required' && event.payload.reason === UNSUPPORTED_ITEMS_REASON
 }
 
+/** `review.human_required` written because the creator sent changes past the day's automated reviews. */
+export function isLimitReachedHandoff(event: CollectionEvent | undefined): boolean {
+  return event?.type === 'review.human_required' && event.payload.reason === 'limit_reached'
+}
+
 export const VALIDATOR_ERROR_REASON = 'validator_error'
 export const SWEEP_EXHAUSTED_REASON = 'sweep_exhausted'
 const TOO_LARGE_REASON = 'too_large'

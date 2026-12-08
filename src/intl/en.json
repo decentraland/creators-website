@@ -314,7 +314,10 @@
       "action": "Publish changes",
       "title": "Publish changes",
       "description": "Your changes will be reviewed by the curation committee. Until the changes are approved, buyers get the last approved version of your items.",
+      "description_automated": "An automated review checks your changes first, then the curation committee approves them. Until the changes are approved, buyers get the last approved version of your items.",
+      "description_curator": "A Decentraland curator reviews your changes directly, without an automated review. Until the changes are approved, buyers get the last approved version of your items.",
       "confirm": "Send for review",
+      "confirm_curator": "Send to a curator",
       "cancel": "Cancel",
       "error": "We couldn't send your changes for review. Please try again.",
       "success": "Your changes were sent for review"
@@ -323,7 +326,10 @@
       "action": "Request review again",
       "title": "Request review again",
       "description": "The curation committee will review your collection again. Make sure you've made the fixes they asked for first.",
+      "description_automated": "An automated review checks your collection again first, then the curation committee reviews it. Make sure you've fixed the issues first.",
+      "description_curator": "A Decentraland curator reviews your collection directly, without an automated review. Make sure you've fixed the issues first.",
       "confirm": "Request review",
+      "confirm_curator": "Send to a curator",
       "cancel": "Cancel",
       "error": "We couldn't request a new review. Please try again.",
       "success": "Your collection was sent for review"
@@ -2115,7 +2121,9 @@
       "reset_hours": "{count, plural, one {# hour} other {# hours}}",
       "reset_minutes": "{count, plural, one {# minute} other {# minutes}}",
       "not_now": "Not now",
-      "request": "Request curator review"
+      "request": "Request curator review",
+      "description_changes": "You've reached the limit of {max} automated reviews per day. You can still send your changes now: a Decentraland curator reviews them directly, which may take a little longer. Your automated reviews reset in {time}.",
+      "continue": "Continue"
     },
     "additional": {
       "title": "Your collection needs an additional review",
@@ -2232,6 +2240,7 @@
       "collection.published": "published the collection",
       "review.human_required": "Sent to the curation committee (third-party collection)",
       "review.human_required_unsupported": "Some items can't go through the automated review, a curator will review them",
+      "review.human_required_limit": "Today's automated reviews were used up, a curator will review the changes",
       "review.automated_started": "Automated review started ({trigger})",
       "review.automated_passed": "Automated review passed",
       "review.automated_rejected": "Automated review found issues in {count, plural, one {# item} other {# items}}",

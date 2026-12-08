@@ -176,6 +176,7 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
 
   // As the server counts them: every collection of the owner, since 00:00 UTC, not the server's own runs.
   const SERVER_TRIGGERS: unknown[] = ['sweep', 'edit']
+  const DAILY_REVIEWS = 5
   const reviewsUsedToday = (owner: string) => {
     const dayStart = new Date(new Date().toISOString().slice(0, 10)).toISOString()
     return events.filter(
@@ -432,6 +433,11 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
         updated_at: now()
       }
       setCuration(id, curation)
+      // Past the owner's daily limit a creator's changes go to a curator without an automated review.
+      if (!assignee && reviewsUsedToday(row.eth_address) >= DAILY_REVIEWS) {
+        recordEvent(id, 'changes.submitted', 'creator', { itemIds: itemsOf(id).map(item => item.id) })
+        recordEvent(id, 'review.human_required', 'system', { reason: 'limit_reached' })
+      }
       return ok(curation)
     }
     if (method === 'PATCH' && sub === 'curation') {

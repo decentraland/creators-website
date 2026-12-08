@@ -314,7 +314,10 @@
       "action": "Publicar cambios",
       "title": "Publicar cambios",
       "description": "El comité de curaduría revisará tus cambios. Hasta que los cambios se aprueben, los compradores reciben la última versión aprobada de tus ítems.",
+      "description_automated": "Primero una revisión automática comprueba tus cambios y luego el comité de curaduría los aprueba. Hasta que los cambios se aprueben, los compradores reciben la última versión aprobada de tus ítems.",
+      "description_curator": "Un curador de Decentraland revisará tus cambios directamente, sin revisión automática. Hasta que los cambios se aprueben, los compradores reciben la última versión aprobada de tus ítems.",
       "confirm": "Enviar a revisión",
+      "confirm_curator": "Enviar a un curador",
       "cancel": "Cancelar",
       "error": "No pudimos enviar tus cambios a revisión. Inténtalo de nuevo.",
       "success": "Tus cambios se enviaron a revisión"
@@ -323,7 +326,10 @@
       "action": "Solicitar revisión de nuevo",
       "title": "Solicitar revisión de nuevo",
       "description": "El comité de curaduría revisará tu colección de nuevo. Asegúrate de haber hecho antes los cambios que te pidieron.",
+      "description_automated": "Primero una revisión automática vuelve a comprobar tu colección y luego el comité de curaduría la revisa. Asegúrate de haber corregido antes los problemas.",
+      "description_curator": "Un curador de Decentraland revisará tu colección directamente, sin revisión automática. Asegúrate de haber corregido antes los problemas.",
       "confirm": "Solicitar revisión",
+      "confirm_curator": "Enviar a un curador",
       "cancel": "Cancelar",
       "error": "No pudimos solicitar una nueva revisión. Inténtalo de nuevo.",
       "success": "Tu colección se envió a revisión"
@@ -2115,7 +2121,9 @@
       "reset_hours": "{count, plural, one {# hora} other {# horas}}",
       "reset_minutes": "{count, plural, one {# minuto} other {# minutos}}",
       "not_now": "Ahora no",
-      "request": "Pedir revisión de un curador"
+      "request": "Pedir revisión de un curador",
+      "description_changes": "Alcanzaste el límite de {max} revisiones automáticas por día. Aún puedes enviar tus cambios: un curador de Decentraland los revisará directamente, lo que puede tardar un poco más. Tus revisiones automáticas se reinician en {time}.",
+      "continue": "Continuar"
     },
     "additional": {
       "title": "Tu colección necesita una revisión adicional",
@@ -2232,6 +2240,7 @@
       "collection.published": "publicó la colección",
       "review.human_required": "Enviada al comité de curaduría (colección de terceros)",
       "review.human_required_unsupported": "Algunos ítems no se pueden revisar automáticamente, un curador los revisará",
+      "review.human_required_limit": "Se agotaron las revisiones automáticas del día, un curador revisará los cambios",
       "review.automated_started": "Revisión automática iniciada ({trigger})",
       "review.automated_passed": "La revisión automática pasó",
       "review.automated_rejected": "La revisión automática encontró problemas en {count, plural, one {# ítem} other {# ítems}}",

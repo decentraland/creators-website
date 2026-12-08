@@ -9,6 +9,7 @@ import {
   countFailedItems,
   getFailedItems,
   isRejectReasonCode,
+  isLimitReachedHandoff,
   isUnsupportedItemsReview,
   isValidationTrigger,
   type CollectionEvent,
@@ -82,6 +83,7 @@ export function EventRow({ event, items, isCurator }: Props) {
         )
       case 'review.human_required':
         if (isUnsupportedItemsReview(event)) return t('activity_modal.event.review.human_required_unsupported')
+        if (isLimitReachedHandoff(event)) return t('activity_modal.event.review.human_required_limit')
         if (isFinalValidationError(event)) return t('activity_modal.event.review.automated_error_final')
         return t('activity_modal.event.review.human_required')
       case 'review.assigned':
