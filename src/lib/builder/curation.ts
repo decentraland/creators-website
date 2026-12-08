@@ -88,8 +88,6 @@ export type CurationUpdate = {
   assignee?: string | null
   rejectionReasons?: RejectReasonCode[]
   rejectionMessage?: string
-  /** Kept with an approval only: what the curator wants the creator to know. */
-  note?: string
 }
 
 /** Updates the latest request: PATCH /collections/{id}/curation. Status changes and assignees are committee-only. */

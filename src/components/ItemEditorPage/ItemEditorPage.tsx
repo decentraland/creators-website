@@ -159,6 +159,8 @@ const ItemEditorPage = () => {
   const collection = collectionQuery.data
   // Linked collections have no owner: their third party's managers are who works on them.
   const hasRole = !!collection && (isLinked ? isManager : hasCollectionRole(collection, address))
+  // Review feedback and the creator's side of the conversation are for who manages the items, as on the detail page.
+  const canManage = !!collection && !isLinked && canManageCollectionItems(collection, address)
   // The automated review locks the items it judges and dresses them with its findings.
   const autoCuration = useFeatureFlag(FeatureFlag.AUTO_CURATION_REVIEW_FLOW).enabled
   const reviewCuration = useCollectionCuration(
@@ -182,13 +184,13 @@ const ItemEditorPage = () => {
   )
   const [isActivityOpen, setActivityOpen] = useState(false)
   const reviewFeedback = useMemo<ReviewFeedback | undefined>(() => {
-    if (mode !== 'edit' || !hasRole) return undefined
+    if (mode !== 'edit' || !canManage) return undefined
     if (reviewStage === ReviewStage.REJECTED_BY_VALIDATOR)
       return { source: 'automated', itemCount: automatedIssues.size, onOpen: () => setActivityOpen(true) }
     if (reviewStage === ReviewStage.REJECTED_BY_CURATOR)
       return { source: 'curator', itemCount: 0, onOpen: () => setActivityOpen(true) }
     return undefined
-  }, [mode, hasRole, reviewStage, automatedIssues])
+  }, [mode, canManage, reviewStage, automatedIssues])
   const items = itemsQuery.data ?? EMPTY_ITEMS
   // A linked collection under review: the sidebar sets apart the items this review is about.
   const pendingLinked = usePendingLinkedItems(address, mode === 'review' && isLinked ? collection : undefined)
@@ -949,7 +951,7 @@ const ItemEditorPage = () => {
           collection={collection}
           address={address}
           items={items}
-          commentAs={hasReviewConversation(reviewCuration.data ?? null) ? 'creator' : undefined}
+          commentAs={canManage && hasReviewConversation(reviewCuration.data ?? null) ? 'creator' : undefined}
           onClose={() => setActivityOpen(false)}
         />
       )}

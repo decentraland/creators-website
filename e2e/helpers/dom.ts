@@ -49,9 +49,20 @@ async function openSelect(page: Page, testId: string, timeout = 20_000): Promise
 }
 
 /** Opens a `~/components/Select` and picks the option with `value`. */
-export async function selectOption(page: Page, testId: string, value: string): Promise<void> {
-  await openSelect(page, testId)
-  await clickTestId(page, `${testId}-option-${value}`)
+export async function selectOption(page: Page, testId: string, value: string, timeout = 20_000): Promise<void> {
+  // The same reflow can move the option under the click, which then closes the listbox without picking it.
+  const picked = `${byTestId(testId)}[data-value="${value}"]`
+  const deadline = Date.now() + timeout
+  for (;;) {
+    await openSelect(page, testId, Math.max(deadline - Date.now(), 1))
+    await clickTestId(page, `${testId}-option-${value}`, Math.max(deadline - Date.now(), 1))
+    try {
+      await page.waitForSelector(picked, { timeout: 2_000 })
+      return
+    } catch (error) {
+      if (Date.now() >= deadline) throw error
+    }
+  }
 }
 
 /** The values a `~/components/Select` offers, read from its open listbox (closed again afterwards). */

@@ -43,7 +43,8 @@ export function RejectCurationModal({ collection, curation, address, onClose, on
     state: reject.isPending ? 'busy' : 'editing',
     dirty: reasons.length > 0 || trimmed.length > 0,
     pending: reject.isPending,
-    onClose
+    onClose,
+    onBack: confirming ? () => setConfirming(false) : undefined
   })
 
   function remove(code: RejectReasonCode) {

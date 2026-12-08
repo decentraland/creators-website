@@ -339,11 +339,28 @@ describe('ReviewFlow', () => {
     expect(screen.getByTestId('activity-modal-stub')).toHaveAttribute('data-comment-as', 'creator')
   })
 
+  // The dismissal outlives localStorage.clear() for the module's lifetime, so these use a request of their own.
   it("hides a curator's rejection notice once the creator read the feedback", () => {
-    renderFlow(rejectedByCurator, [event('review.rejected')])
+    renderFlow({ ...rejectedByCurator, id: 'read-feedback' }, [event('review.rejected')])
     fireEvent.click(screen.getByTestId('review-view-feedback'))
     fireEvent.click(screen.getByTestId('activity-modal-stub-close'))
     expect(screen.queryByTestId('review-notice')).toBeNull()
+  })
+
+  it('brings back only the reply for a curator comment written after the rejection was read', () => {
+    const rejection = { ...rejectedByCurator, id: 'read-then-comment' }
+    const { unmount } = renderFlow(rejection, [event('review.rejected')])
+    fireEvent.click(screen.getByTestId('review-view-feedback'))
+    fireEvent.click(screen.getByTestId('activity-modal-stub-close'))
+    unmount()
+
+    const comment = { ...event('review.comment', { message: 'Any news?' }), actor: 'curator' as const }
+    renderFlow(rejection, [comment, event('review.rejected', {}, 1000)])
+    const notice = screen.getByTestId('review-notice')
+    expect(notice).toHaveAttribute('data-tone', 'info')
+    expect(notice).not.toHaveAttribute('data-stage')
+    expect(screen.queryByTestId('review-view-feedback')).toBeNull()
+    expect(screen.getByTestId('review-reply')).toBeInTheDocument()
   })
 
   it('tells the creator in green that the automated review passed', () => {

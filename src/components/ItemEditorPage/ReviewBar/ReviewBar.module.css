@@ -86,10 +86,23 @@
 }
 
 .iconChip {
+  position: relative;
   flex-shrink: 0;
   justify-content: center;
   width: 36px;
   padding: 0;
+
+  /* A shape as well as a colour, so the awaited reply doesn't rely on colour alone. */
+  &[data-awaited]::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
 
   @media (max-width: 768px) {
     width: 44px;

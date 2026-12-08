@@ -299,13 +299,17 @@ export function ReviewFlow({
       tone = 'error'
       break
   }
-  if (noticeDismissed) text = null
+  // A read rejection leaves only the comments hint, if a curator wrote since.
+  if (noticeDismissed) {
+    text = null
+    tone = 'info'
+  }
   if (!text && curatorComments === 0) return modals
 
   // The findings modal carries the creator's next steps, so the notice only opens it.
-  const hasIssues = stage === ReviewStage.REJECTED_BY_VALIDATOR && automatedResults.length > 0
+  const hasIssues = !noticeDismissed && stage === ReviewStage.REJECTED_BY_VALIDATOR && automatedResults.length > 0
   // A curator's reasons and message are read in the activity, and the next review is asked for from the page.
-  const curatorFixes = stage === ReviewStage.REJECTED_BY_CURATOR
+  const curatorFixes = !noticeDismissed && stage === ReviewStage.REJECTED_BY_CURATOR
   // Reading the feedback comes first; once items were updated, asking for the review does.
   const fixesMade = curatorFixes && hasUpdatesSinceRejection(curation, items)
   // Only a curator's unanswered comments are flagged here; writing first is done from the activity.
@@ -317,7 +321,7 @@ export function ReviewFlow({
       <div
         className={styles.notice}
         data-testid="review-notice"
-        data-stage={stage ?? undefined}
+        data-stage={(!noticeDismissed && stage) || undefined}
         data-tone={tone ?? 'info'}
       >
         <p className={styles.noticeText}>
@@ -333,7 +337,7 @@ export function ReviewFlow({
         {stage === ReviewStage.AUTOMATED_REVIEWING && (
           <span className={styles.noticeSpinner} data-testid="review-notice-spinner" aria-hidden />
         )}
-        {(hasIssues || curatorFixes || (canManage && (stage === ReviewStage.REJECTED_BY_VALIDATOR || canReply))) && (
+        {(hasIssues || curatorFixes || canReply) && (
           <div className={styles.noticeActions}>
             {hasIssues && (
               <Button
@@ -344,17 +348,6 @@ export function ReviewFlow({
                 onClick={() => open('issues')}
               >
                 {t('review_flow.issues.see')}
-              </Button>
-            )}
-            {canManage && !hasIssues && stage === ReviewStage.REJECTED_BY_VALIDATOR && (
-              <Button
-                type="button"
-                variant="dark"
-                size="sm"
-                data-testid="request-curator-review"
-                onClick={requestReview}
-              >
-                {t('review_flow.request_review')}
               </Button>
             )}
             {canReply && (
