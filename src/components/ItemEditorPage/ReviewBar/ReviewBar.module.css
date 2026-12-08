@@ -75,10 +75,6 @@
   &[aria-disabled] {
     cursor: default;
   }
-  &[data-awaited] {
-    border-color: var(--color-warning-text);
-    color: var(--color-warning-text);
-  }
 
   @media (max-width: 768px) {
     min-height: 44px;
@@ -92,7 +88,7 @@
   width: 36px;
   padding: 0;
 
-  /* A shape as well as a colour, so the awaited reply does not rely on colour alone. It sits on the round border. */
+  /* The tooltip and the label say the creator replied; the dot sits on the round border. */
   &[data-awaited]::after {
     content: "";
     position: absolute;
