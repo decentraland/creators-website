@@ -3,7 +3,8 @@ import {
   ChatBubbleOutlineIcon as CommentIcon,
   CheckCircleOutlineIcon as CheckIcon,
   ErrorOutlineIcon as ErrorIcon,
-  InfoOutlinedIcon as InfoIcon
+  InfoOutlinedIcon as InfoIcon,
+  SyncIcon
 } from '~/components/Icons'
 import { useTranslation } from '~/intl'
 import { Button } from '~/components/Button'
@@ -43,12 +44,13 @@ import { type Item } from '~/lib/items'
 import { useNotifications } from '~/lib/notifications'
 import {
   AdditionalReviewModal,
-  AutomatedIssuesModal,
   DailyLimitModal,
   RequestCuratorReviewModal,
   ReviewingModal,
   SentForReviewModal
 } from './ReviewModals'
+import { AutomatedIssuesModal } from '~/components/AutomatedIssuesModal'
+import { ConfirmModal } from '~/components/ConfirmModal'
 import {
   dismissReviewNotice,
   markReviewModalSeen,
@@ -59,10 +61,9 @@ import { type ItemCheck } from '~/lib/validation'
 import styles from './ReviewFlow.module.css'
 
 /** What the page asks for: a modal (right after publishing, or at the daily limit), another automated review, or a curator's. */
-export type ReviewFlowRequest = 'reviewing' | 'limit' | 'validate' | 'appeal'
+export type ReviewFlowRequest = 'reviewing' | 'limit' | 'validate' | 'appeal' | 'issues' | 'activity'
 
-type ReviewModal =
-  Exclude<ReviewFlowRequest, 'validate' | 'appeal'> | 'issues' | 'request' | 'sent' | 'additional' | 'activity'
+type ReviewModal = Exclude<ReviewFlowRequest, 'appeal'> | 'request' | 'sent' | 'additional'
 
 type Props = {
   collection: Collection
@@ -77,6 +78,8 @@ type Props = {
   canManage: boolean
   request: ReviewFlowRequest | null
   onRequestHandled: () => void
+  /** Only the modals the page asks for, for pages that show the review state their own way (the item editor). */
+  modalsOnly?: boolean
 }
 
 /**
@@ -92,7 +95,8 @@ export function ReviewFlow({
   items,
   canManage,
   request,
-  onRequestHandled
+  onRequestHandled,
+  modalsOnly = false
 }: Props) {
   const { t } = useTranslation()
   const showToast = useNotifications(state => state.showToast)
@@ -138,8 +142,12 @@ export function ReviewFlow({
           open('reviewing')
         },
         onError: error => {
-          if (error instanceof ValidationLimitError) open('limit')
-          else if (isValidationRunning(error)) showToast(t('review_flow.running'), { type: 'warn' })
+          if (error instanceof ValidationLimitError) {
+            open('limit')
+            return
+          }
+          setModal(null)
+          if (isValidationRunning(error)) showToast(t('review_flow.running'), { type: 'warn' })
           else if (isReviewConflict(error)) showToast(t('review_flow.nothing_to_validate'), { type: 'warn' })
           else if (isCollectionBusy(error)) showToast(t('review_flow.busy'), { type: 'warn' })
           else showToast(t('review_flow.validation_error'), { type: 'error' })
@@ -158,18 +166,20 @@ export function ReviewFlow({
 
   useEffect(() => {
     if (!request) return
-    if (request === 'validate') validateAgain()
-    else if (request === 'appeal') requestReview()
+    if (request === 'validate') {
+      if (running) showToast(t('review_flow.running'), { type: 'warn' })
+      else open('validate')
+    } else if (request === 'appeal') requestReview()
     else {
       if (request === 'reviewing') setStartedRuns(null)
       open(request)
     }
     onRequestHandled()
-  }, [request, open, validateAgain, requestReview, onRequestHandled])
+  }, [request, running, open, requestReview, onRequestHandled, showToast, t])
 
   // The verdict and the hand-off announce themselves once; the notice reopens the findings any time.
   useEffect(() => {
-    if (modal || !canManage) return
+    if (modal || !canManage || modalsOnly) return
     if (stage === ReviewStage.REJECTED_BY_VALIDATOR && verdict && automatedResults.length > 0) {
       const key = `verdict:${verdict.id}`
       if (wasReviewModalSeen(collection.id, key)) return
@@ -181,7 +191,7 @@ export function ReviewFlow({
       markReviewModalSeen(collection.id, key)
       open('additional')
     }
-  }, [modal, canManage, stage, verdict, automatedResults.length, cause, collection.id, open])
+  }, [modal, canManage, modalsOnly, stage, verdict, automatedResults.length, cause, collection.id, open])
 
   // Once the feedback behind a rejection was read, the notice goes away: the feedback stays in the activity and the editor.
   const noticeKey =
@@ -233,6 +243,26 @@ export function ReviewFlow({
           onDone={close}
         />
       )}
+      {modal === 'validate' && (
+        <ConfirmModal
+          icon={<SyncIcon />}
+          title={t('collection_detail_page.request_review.title')}
+          description={t('collection_detail_page.request_review.description_automated')}
+          busy={requestValidation.isPending}
+          onClose={close}
+          cancel={{
+            label: t('collection_detail_page.request_review.cancel'),
+            onClick: close,
+            testId: 'validate-again-cancel'
+          }}
+          confirm={{
+            label: t('collection_detail_page.request_review.confirm'),
+            onClick: validateAgain,
+            testId: 'validate-again-confirm'
+          }}
+          testId="validate-again-modal"
+        />
+      )}
       {modal === 'issues' && (
         <AutomatedIssuesModal
           results={automatedResults}
@@ -266,13 +296,14 @@ export function ReviewFlow({
           address={address}
           items={items}
           commentAs={canManage && hasReviewConversation(curation) ? 'creator' : undefined}
+          onRequestReview={canManage && stage === ReviewStage.REJECTED_BY_VALIDATOR ? requestReview : undefined}
           onClose={close}
         />
       )}
     </>
   )
 
-  if (!collection.isPublished) return modals
+  if (modalsOnly || !collection.isPublished) return modals
 
   let text: string | null = null
   let tone: 'info' | 'success' | 'error' | undefined

@@ -105,7 +105,7 @@ describe('automated review', () => {
     await app.waitForEvent('Appeal curation', { collectionId: collection.id })
   })
 
-  it('keeps the feedback at hand in the editor and opens the activity from it', async () => {
+  it("keeps the feedback at hand in the editor and opens the automated review's findings from it", async () => {
     const builder = {
       collections: [collection],
       items: [hat],
@@ -118,7 +118,9 @@ describe('automated review', () => {
     const card = await waitForTestId(page, 'items-sidebar-feedback', 30_000)
     expect(await card.evaluate(el => el.getAttribute('data-source'))).toBe('automated')
     await clickTestId(page, 'items-sidebar-feedback-open')
-    await waitForTestId(page, 'activity-modal')
+    await waitForTestId(page, `automated-issues-${hat.id}-card`)
+    await clickTestId(page, 'automated-issues-request-review')
+    await waitForTestId(page, 'request-review-modal')
   })
 
   it("counts the day's automated reviews across the creator's collections", async () => {
@@ -136,8 +138,13 @@ describe('automated review', () => {
     app = await launchApp({ path: `/collections/${collection.id}`, builder, flags: FLAGS })
     const { page } = app
 
+    // After a fix, another automated review is the one way forward, and it says a curator follows.
     await waitForTestId(page, 'validate-again', 30_000)
+    expect(await isShown(page, 'request-curator-review-page')).toBe(false)
+    expect(await isShown(page, 'push-changes')).toBe(false)
     await clickTestId(page, 'validate-again')
+    await waitForTestId(page, 'validate-again-modal')
+    await clickTestId(page, 'validate-again-confirm')
     const attempts = await waitForTestId(page, 'reviewing-attempts')
     expect(await attempts.evaluate(el => el.textContent)).toContain('4 of 5 used today')
   })

@@ -124,14 +124,17 @@ function renderFlow(curation: CollectionCuration | null, events: CollectionEvent
 
 const handled = () => undefined
 
-/** The page's "Review again", on a rejection whose failed item was saved since. */
+/** The page's "Request review again", confirmed, on a rejection whose failed item was saved since. */
 function reviewAgain(events: CollectionEvent[], onRequestHandled = handled, reviewsUsedToday = 0) {
-  return renderFlow(rejectedByValidator, events, {
+  const view = renderFlow(rejectedByValidator, events, {
     items: editedItems(),
     request: 'validate',
     onRequestHandled,
     reviewsUsedToday
   })
+  const confirm = screen.queryByTestId('validate-again-confirm')
+  if (confirm) fireEvent.click(confirm)
+  return view
 }
 
 describe('ReviewFlow', () => {
@@ -186,6 +189,17 @@ describe('ReviewFlow', () => {
     fireEvent.click(screen.getByTestId('review-see-issues'))
     fireEvent.click(screen.getByTestId('automated-issues-back'))
     expect(screen.queryByTestId('review-notice')).toBeNull()
+  })
+
+  it('asks to confirm another automated review, saying a curator reviews it after', () => {
+    renderFlow(rejectedByValidator, [verdict(), event('review.automated_started', { trigger: 'publish' }, 1000)], {
+      items: editedItems(),
+      request: 'validate'
+    })
+    expect(screen.getByTestId('validate-again-modal')).toHaveTextContent(
+      'An automated review checks your collection again first, then the curation committee reviews it.'
+    )
+    expect(mocks.validate).not.toHaveBeenCalled()
   })
 
   it('starts another automated review when the page asks for one', () => {

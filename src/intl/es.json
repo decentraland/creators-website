@@ -2096,7 +2096,7 @@
     "issues": {
       "title": "Algunos ítems necesitan tu atención",
       "intro": "Encontramos algunos problemas que hay que resolver antes de que tu colección pase a un curador. Corrígelos y revisa de nuevo, o pide una revisión de un curador si crees que se marcaron por error.",
-      "request": "Solicitar revisión de nuevo",
+      "request": "Pedir revisión de un curador",
       "back": "Entendido",
       "see": "Ver comentarios"
     },
@@ -2125,7 +2125,6 @@
       "title": "Tu colección necesita una revisión adicional",
       "description": "Parte del contenido de tu colección requiere una mirada más detallada. La enviamos a un curador de Decentraland para su revisión, que puede tardar hasta 48 horas. Te avisaremos cuando se apruebe o si hace falta algún cambio."
     },
-    "validate_again": "Revisar de nuevo",
     "no_changes": "No hay cambios desde la última revisión automática. Actualiza tus ítems para revisar de nuevo.",
     "request_review": "Pedir revisión de un curador",
     "running": "Ya hay una revisión en curso. Inténtalo cuando termine.",

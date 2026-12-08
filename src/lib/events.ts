@@ -4,7 +4,7 @@
 
 import { type BodyShape as BodyShapeUrn } from '@dcl/schemas'
 import { BODY_SHAPE_FEMALE, BODY_SHAPE_MALE, type Item } from '~/lib/items'
-import { ValidationSeverity, type ValidationIssue } from '~/lib/validation/types'
+import { ValidationSeverity, type ItemCheck, type ValidationIssue } from '~/lib/validation/types'
 
 export const COLLECTION_EVENT_TYPES = [
   'collection.published',
@@ -326,6 +326,16 @@ export function getFailedItems(payload: ValidationVerdictPayload): ValidationIte
   return payload.items
     .filter(item => item.passed !== true)
     .map(item => (Array.isArray(item.findings) ? item : { ...item, findings: [] }))
+}
+
+/** One verdict's findings as the run judged them, for the items still in the collection. */
+export function getVerdictChecks(payload: CollectionEvent['payload'], items: Item[]): ItemCheck[] {
+  if (!Array.isArray(payload.items)) return []
+  const byId = new Map(items.map(item => [item.id, item]))
+  return getFailedItems({ verdict: 'rejected', items: payload.items }).flatMap(result => {
+    const item = byId.get(result.itemId)
+    return item && result.findings.length > 0 ? [{ item, issues: result.findings.map(toValidationIssue) }] : []
+  })
 }
 
 /** Items the validator explicitly failed; an unchecked (`null`) item is not counted as one. */

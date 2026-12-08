@@ -737,7 +737,7 @@ const CollectionDetailPage = () => {
                   {t('collection_discount.create')}
                 </Button>
               )}
-              {showPushChanges && (
+              {showPushChanges && !showReviewAgain && (
                 <Tooltip
                   content={
                     reviewLocked
@@ -788,11 +788,11 @@ const CollectionDetailPage = () => {
                       if (hasNewContent) setReviewRequest('validate')
                     }}
                   >
-                    {t('review_flow.validate_again')}
+                    {t('collection_detail_page.request_review.action')}
                   </Button>
                 </Tooltip>
               )}
-              {showReviewAgain && (
+              {showReviewAgain && !hasNewContent && (
                 <Button
                   type="button"
                   variant="dark"

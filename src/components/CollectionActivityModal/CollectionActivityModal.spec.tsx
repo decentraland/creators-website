@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { TranslationProvider } from '~/intl'
 import { type Collection } from '~/lib/collections'
 import { type CollectionEvent, type ReviewParty } from '~/lib/events'
+import { type Item } from '~/lib/items'
 import { CollectionActivityModal } from './CollectionActivityModal'
 
 const state = vi.hoisted(() => ({
@@ -55,10 +56,28 @@ function event(
   }
 }
 
-function renderModal(commentAs?: ReviewParty) {
+const items = [
+  {
+    id: 'i1',
+    name: 'Pirate Hat',
+    type: 'wearable',
+    data: { category: 'hat' },
+    thumbnail: 'thumbnail.png',
+    contents: {}
+  }
+] as unknown as Item[]
+
+function renderModal(commentAs?: ReviewParty, onRequestReview?: () => void) {
   render(
     <TranslationProvider>
-      <CollectionActivityModal collection={collection} address="0xme" commentAs={commentAs} onClose={vi.fn()} />
+      <CollectionActivityModal
+        collection={collection}
+        address="0xme"
+        items={items}
+        commentAs={commentAs}
+        onRequestReview={onRequestReview}
+        onClose={vi.fn()}
+      />
     </TranslationProvider>
   )
 }
@@ -113,8 +132,36 @@ describe('CollectionActivityModal', () => {
       'I fixed it'
     ])
     fireEvent.click(screen.getByTestId('activity-toggle-findings'))
-    expect(screen.getByTestId('activity-findings-i1-finding')).toHaveTextContent('M-01')
-    expect(screen.getByTestId('activity-findings-i1-finding').querySelector('a')).toBeNull()
+    expect(screen.getByTestId('automated-issues-modal')).toBeInTheDocument()
+    expect(screen.getByTestId('automated-issues-i1-card')).toHaveTextContent('Pirate Hat')
+  })
+
+  it('offers a curator only from the findings of the latest automated rejection, when the caller allows it', () => {
+    const rejection = (validationId: string) =>
+      event('review.automated_rejected', 'validator', {
+        verdict: 'rejected',
+        validationId,
+        items: [
+          {
+            itemId: 'i1',
+            contentHash: 'h',
+            passed: false,
+            findings: [{ rule: 'M-01', severity: 'error', message: 'Too many triangles' }]
+          }
+        ]
+      })
+    state.events = [rejection('new'), rejection('old')]
+    const onRequestReview = vi.fn()
+    renderModal('creator', onRequestReview)
+
+    const [latest, older] = screen.getAllByTestId('activity-toggle-findings')
+    fireEvent.click(older)
+    expect(screen.queryByTestId('automated-issues-request-review')).toBeNull()
+    fireEvent.click(screen.getByTestId('automated-issues-back'))
+
+    fireEvent.click(latest)
+    fireEvent.click(screen.getByTestId('automated-issues-request-review'))
+    expect(onRequestReview).toHaveBeenCalled()
   })
 
   it('names an event type it does not know instead of an i18n key', () => {
