@@ -2121,8 +2121,7 @@
       "reset_hours": "{count, plural, one {# hora} other {# horas}}",
       "reset_minutes": "{count, plural, one {# minuto} other {# minutos}}",
       "not_now": "Ahora no",
-      "request": "Pedir revisión de un curador",
-      "continue": "Continuar"
+      "request": "Pedir revisión de un curador"
     },
     "additional": {
       "title": "Tu colección necesita una revisión adicional",

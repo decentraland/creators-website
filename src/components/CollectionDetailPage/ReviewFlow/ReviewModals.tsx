@@ -161,7 +161,7 @@ export function DailyLimitModal({ attemptsUsed, busy, error, onRequestReview, on
       cancel={{ label: t('review_flow.limit.not_now'), onClick: onClose, testId: 'daily-limit-not-now' }}
       confirm={
         onContinue
-          ? { label: t('review_flow.limit.continue'), onClick: onContinue, testId: 'daily-limit-continue' }
+          ? { label: t('review_flow.limit.request'), onClick: onContinue, testId: 'daily-limit-continue' }
           : onRequestReview
             ? { label: t('review_flow.limit.request'), onClick: onRequestReview, testId: 'daily-limit-request' }
             : undefined

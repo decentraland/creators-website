@@ -2121,8 +2121,7 @@
       "reset_hours": "{count, plural, one {# hour} other {# hours}}",
       "reset_minutes": "{count, plural, one {# minute} other {# minutes}}",
       "not_now": "Not now",
-      "request": "Request curator review",
-      "continue": "Continue"
+      "request": "Request curator review"
     },
     "additional": {
       "title": "Your collection needs an additional review",

@@ -2121,8 +2121,7 @@
       "reset_hours": "{count} 小时",
       "reset_minutes": "{count} 分钟",
       "not_now": "暂不",
-      "request": "申请审核员审核",
-      "continue": "继续"
+      "request": "申请审核员审核"
     },
     "additional": {
       "title": "您的系列需要额外审核",
