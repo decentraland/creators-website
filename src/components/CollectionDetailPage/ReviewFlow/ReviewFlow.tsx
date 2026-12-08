@@ -98,8 +98,9 @@ export function ReviewFlow({
   const requestValidation = useRequestValidation(address)
   const appeal = useAppealCuration(address)
   const [modal, setModal] = useState<ReviewModal | null>(null)
-  // The run just started is counted before the refreshed timeline lists it.
-  const [startedRuns, setStartedRuns] = useState(1)
+  // A run started here is counted before the refreshed timeline lists it. After a publish nothing is known
+  // until the published collection's timeline loads, and that count already includes the run.
+  const [startedRuns, setStartedRuns] = useState<number | null>(null)
 
   const timeline = useMemo(() => events ?? [], [events])
   const stage = useMemo(() => getReviewStage(collection, curation, events), [collection, curation, events])
@@ -158,7 +159,10 @@ export function ReviewFlow({
     if (!request) return
     if (request === 'validate') validateAgain()
     else if (request === 'appeal') requestReview()
-    else open(request)
+    else {
+      if (request === 'reviewing') setStartedRuns(null)
+      open(request)
+    }
     onRequestHandled()
   }, [request, open, validateAgain, requestReview, onRequestHandled])
 
@@ -222,7 +226,12 @@ export function ReviewFlow({
 
   const modals = (
     <>
-      {modal === 'reviewing' && <ReviewingModal attemptsUsed={Math.max(attemptsUsed, startedRuns)} onDone={close} />}
+      {modal === 'reviewing' && (
+        <ReviewingModal
+          attemptsUsed={startedRuns !== null ? Math.max(attemptsUsed, startedRuns) : events ? attemptsUsed : null}
+          onDone={close}
+        />
+      )}
       {modal === 'issues' && (
         <AutomatedIssuesModal
           results={automatedResults}

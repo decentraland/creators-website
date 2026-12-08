@@ -317,6 +317,29 @@ describe('ReviewFlow', () => {
     expect(screen.getByTestId('daily-limit-modal')).toBeInTheDocument()
   })
 
+  it("shows the day's count after a publish only once the published collection's timeline loads", () => {
+    const { rerender } = renderFlow(null, null, { request: 'reviewing' })
+    expect(screen.getByTestId('reviewing-modal-title')).toBeInTheDocument()
+    expect(screen.queryByTestId('reviewing-attempts')).toBeNull()
+
+    rerender(
+      <TranslationProvider>
+        <ReviewFlow
+          collection={collection}
+          address="0xme"
+          curation={pending}
+          events={[event('review.automated_started', { trigger: 'publish' })]}
+          reviewsUsedToday={3}
+          items={items}
+          canManage
+          request={null}
+          onRequestHandled={handled}
+        />
+      </TranslationProvider>
+    )
+    expect(screen.getByTestId('reviewing-attempts')).toHaveTextContent('3 of 5 used today')
+  })
+
   it('offers viewers without rights neither actions nor the findings modal', () => {
     renderFlow(rejectedByValidator, [verdict()], { canManage: false })
     expect(screen.queryByTestId('automated-issues-modal')).toBeNull()

@@ -39,13 +39,13 @@ function Attempts({ used, testId }: AttemptsProps) {
 }
 
 /** Right after publishing: the automated review is running, the creator can close and wait. */
-export function ReviewingModal({ attemptsUsed, onDone }: { attemptsUsed: number; onDone: () => void }) {
+export function ReviewingModal({ attemptsUsed, onDone }: { attemptsUsed: number | null; onDone: () => void }) {
   const { t } = useTranslation()
   return (
     <SuccessModal
       title={t('review_flow.reviewing.title')}
       description={t('review_flow.reviewing.description')}
-      note={<Attempts used={attemptsUsed} testId="reviewing-attempts" />}
+      note={attemptsUsed !== null && <Attempts used={attemptsUsed} testId="reviewing-attempts" />}
       art={reviewArt}
       onDone={onDone}
       testId="reviewing-modal"
