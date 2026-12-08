@@ -149,11 +149,7 @@ export function DailyLimitModal({ attemptsUsed, busy, error, onRequestReview, on
       art={{ src: limitArt }}
       title={t('review_flow.limit.title')}
       description={t(
-        onContinue
-          ? 'review_flow.limit.description_changes'
-          : onRequestReview
-            ? 'review_flow.limit.description'
-            : 'review_flow.limit.description_wait',
+        onContinue || onRequestReview ? 'review_flow.limit.description' : 'review_flow.limit.description_wait',
         {
           max: VALIDATION_ATTEMPTS_PER_DAY,
           time: t(`review_flow.limit.reset_${reset.unit}`, { count: reset.count })

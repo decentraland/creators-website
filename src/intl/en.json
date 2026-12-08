@@ -2116,13 +2116,12 @@
     },
     "limit": {
       "title": "Daily automated review limit reached",
-      "description": "You've reached the limit of {max} automated reviews per day. You can request a manual review from a Decentraland curator, which may take a little longer, or try again in {time}, when your reviews reset.",
+      "description": "You've reached the limit of {max} automated reviews per day. You can request a manual review from a Decentraland curator, which may take a little longer, or wait {time} to try again.",
       "description_wait": "You've reached the limit of {max} automated reviews per day. Try again in {time}, when your reviews reset.",
       "reset_hours": "{count, plural, one {# hour} other {# hours}}",
       "reset_minutes": "{count, plural, one {# minute} other {# minutes}}",
       "not_now": "Not now",
       "request": "Request curator review",
-      "description_changes": "You've reached the limit of {max} automated reviews per day. You can still send your changes now: a Decentraland curator reviews them directly, which may take a little longer. Your automated reviews reset in {time}.",
       "continue": "Continue"
     },
     "additional": {

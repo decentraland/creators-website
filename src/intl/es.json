@@ -2116,13 +2116,12 @@
     },
     "limit": {
       "title": "Alcanzaste el límite diario de revisiones automáticas",
-      "description": "Alcanzaste el límite de {max} revisiones automáticas por día. Puedes pedir una revisión manual a un curador de Decentraland, que puede tardar un poco más, o intentarlo de nuevo en {time}, cuando se reinicien tus revisiones.",
+      "description": "Alcanzaste el límite de {max} revisiones automáticas por día. Puedes pedir una revisión manual a un curador de Decentraland, que puede tardar un poco más, o esperar {time} para intentarlo de nuevo.",
       "description_wait": "Alcanzaste el límite de {max} revisiones automáticas por día. Vuelve a intentarlo en {time}, cuando se reinicien tus revisiones.",
       "reset_hours": "{count, plural, one {# hora} other {# horas}}",
       "reset_minutes": "{count, plural, one {# minuto} other {# minutos}}",
       "not_now": "Ahora no",
       "request": "Pedir revisión de un curador",
-      "description_changes": "Alcanzaste el límite de {max} revisiones automáticas por día. Aún puedes enviar tus cambios: un curador de Decentraland los revisará directamente, lo que puede tardar un poco más. Tus revisiones automáticas se reinician en {time}.",
       "continue": "Continuar"
     },
     "additional": {
