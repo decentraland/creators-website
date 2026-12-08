@@ -286,6 +286,8 @@ export function ReviewFlow({
       tone = 'success'
       break
     case ReviewStage.NEEDS_CURATOR:
+      // The creator chose the curator at the daily limit: the Under review pill says it, as after an appeal.
+      if (isLimitReachedHandoff(cause)) break
       text = t(
         isUnsupportedItemsReview(cause) || isFinalValidationError(cause)
           ? 'review_flow.notice.needs_curator'

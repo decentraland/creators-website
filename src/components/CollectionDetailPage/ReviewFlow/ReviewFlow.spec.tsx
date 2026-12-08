@@ -346,6 +346,12 @@ describe('ReviewFlow', () => {
     expect(screen.getByTestId('review-notice')).toHaveAttribute('data-stage', 'rejected_by_validator')
   })
 
+  it('shows neither a notice nor the additional review modal when the changes went to a curator at the daily limit', () => {
+    renderFlow(pending, [event('review.human_required', { reason: 'limit_reached' })])
+    expect(screen.queryByTestId('review-notice')).toBeNull()
+    expect(screen.queryByTestId('additional-review-modal-title')).toBeNull()
+  })
+
   it('shows no notice without a timeline, as without auto curation', () => {
     renderFlow({ ...pending, assignee: '0xcurator' }, null)
     expect(screen.queryByTestId('review-notice')).toBeNull()
