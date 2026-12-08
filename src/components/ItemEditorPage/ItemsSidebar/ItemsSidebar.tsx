@@ -13,6 +13,7 @@ import {
   GraphicEqIcon as PlayingIcon,
   KeyboardDoubleArrowLeftIcon as CollapseIcon,
   KeyboardDoubleArrowRightIcon as ExpandIcon,
+  ChevronRightIcon,
   EditIcon,
   ErrorOutlineIcon as FeedbackIcon,
   FemaleIcon,
@@ -338,21 +339,16 @@ export function ItemsSidebar({
                   </Button>
                 </Tooltip>
               ) : (
-                <>
-                  <p className={styles.feedbackText}>
-                    <FeedbackIcon fontSize="small" aria-hidden />
-                    <span>{t(`item_editor.sidebar.feedback.${feedback.source}`, { count: feedback.itemCount })}</span>
-                  </p>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    data-testid={`${testId}-feedback-open`}
-                    onClick={feedback.onOpen}
-                  >
-                    {t('item_editor.sidebar.feedback.open')}
-                  </Button>
-                </>
+                <button
+                  type="button"
+                  className={styles.feedbackRow}
+                  data-testid={`${testId}-feedback-open`}
+                  onClick={feedback.onOpen}
+                >
+                  <FeedbackIcon fontSize="small" aria-hidden />
+                  <span>{t(`item_editor.sidebar.feedback.${feedback.source}`, { count: feedback.itemCount })}</span>
+                  <ChevronRightIcon fontSize="small" aria-hidden />
+                </button>
               )}
             </div>
           )}

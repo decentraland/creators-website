@@ -753,8 +753,8 @@
       },
       "reviewed": "Revisado",
       "feedback": {
-        "automated": "{count, plural, =0 {La revisión automática pidió correcciones} one {La revisión automática encontró problemas en # ítem} other {La revisión automática encontró problemas en # ítems}}",
-        "curator": "Un curador pidió correcciones en tu colección",
+        "automated": "{count, plural, =0 {La revisión automática pidió correcciones} one {Problemas en # ítem} other {Problemas en # ítems}}",
+        "curator": "Un curador pidió correcciones",
         "open": "Ver comentarios"
       }
     },

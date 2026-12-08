@@ -753,8 +753,8 @@
       },
       "reviewed": "Reviewed",
       "feedback": {
-        "automated": "{count, plural, =0 {The automated review requested fixes} one {The automated review found issues in # item} other {The automated review found issues in # items}}",
-        "curator": "A curator requested fixes on your collection",
+        "automated": "{count, plural, =0 {Automated review requested fixes} one {Issues found in # item} other {Issues found in # items}}",
+        "curator": "A curator requested fixes",
         "open": "View feedback"
       }
     },

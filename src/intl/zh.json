@@ -753,8 +753,8 @@
       },
       "reviewed": "已审核",
       "feedback": {
-        "automated": "{count, plural, =0 {自动审核要求修改} other {自动审核在 # 个物品中发现问题}}",
-        "curator": "审核员要求您修改系列",
+        "automated": "{count, plural, =0 {自动审核要求修改} other {# 个物品存在问题}}",
+        "curator": "审核员要求修改",
         "open": "查看反馈"
       }
     },
