@@ -250,7 +250,6 @@ describe('ReviewBar', () => {
     expect(confirm).toBeEnabled()
     fireEvent.change(screen.getByTestId('rejection-message'), { target: { value: '  Clips through the torso ' } })
     fireEvent.click(confirm)
-    fireEvent.click(screen.getByTestId('reject-confirm-send'))
     expect(state.reject).toHaveBeenCalledWith(
       {
         collection: base,
@@ -273,8 +272,6 @@ describe('ReviewBar', () => {
     fireEvent.click(screen.getByTestId('reject-reason-pill-clipping-remove'))
     expect(screen.queryByTestId('reject-reason-pill-clipping')).toBeNull()
     fireEvent.click(screen.getByTestId('reject-curation-confirm'))
-    expect(state.reject).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByTestId('reject-confirm-send'))
     expect(state.reject).toHaveBeenCalledWith(
       { collection: base, curation: null, decision: { rejectionReasons: ['thumbnail'] } },
       expect.anything()
@@ -296,6 +293,16 @@ describe('ReviewBar', () => {
     expect(state.reject).not.toHaveBeenCalled()
   })
 
+  it('closes an untouched request for fixes without asking', () => {
+    state.events = []
+    renderBar()
+    fireEvent.click(screen.getByTestId('review-action-reject'))
+    fireEvent.click(screen.getByTestId('assign-continue'))
+    fireEvent.click(screen.getByTestId('reject-curation-cancel'))
+    expect(screen.queryByTestId('reject-discard-modal')).toBeNull()
+    expect(screen.queryByTestId('reject-curation-modal')).toBeNull()
+  })
+
   it('keeps the curator in the app after requesting fixes with reasons, without pointing to the forum', () => {
     state.events = []
     state.reject.mockImplementation((_vars: unknown, options: { onSuccess: () => void }) => options.onSuccess())
@@ -304,7 +311,6 @@ describe('ReviewBar', () => {
     fireEvent.click(screen.getByTestId('assign-continue'))
     pickReason('clipping')
     fireEvent.click(screen.getByTestId('reject-curation-confirm'))
-    fireEvent.click(screen.getByTestId('reject-confirm-send'))
     expect(screen.queryByTestId('review-verdict-forum-link')).not.toBeInTheDocument()
   })
 

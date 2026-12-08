@@ -2131,7 +2131,7 @@
     "appeal_error": "No pudimos enviar tu solicitud. Inténtalo de nuevo.",
     "validation_error": "No pudimos iniciar la revisión automática. Inténtalo de nuevo.",
     "view_comments": "{count, plural, one {Ver comentario} other {Ver comentarios}}",
-    "curator_replied": "Comentario del curador"
+    "curator_replied": "Un curador espera tu respuesta"
   },
   "review_stage_hint": {
     "rejected_by_validator": "Cambios pedidos por la revisión automática.",
@@ -2185,11 +2185,6 @@
     "confirm": "Pedir cambios",
     "error": "No pudimos enviar el pedido. Inténtalo de nuevo.",
     "success": "Se pidieron cambios en {collection}",
-    "confirm_step": {
-      "title": "¿Enviar estos comentarios?",
-      "description": "El creador de {collection} verá tus motivos y tu mensaje, y la colección necesitará correcciones antes de poder aprobarse.",
-      "back": "Volver"
-    },
     "discard": {
       "title": "¿Descartar tus comentarios?",
       "description": "Si sales ahora, los motivos y el mensaje que ingresaste no se conservarán.",

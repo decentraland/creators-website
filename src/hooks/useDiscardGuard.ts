@@ -17,8 +17,6 @@ type Options = {
   /** A submit is in flight even if the dialog is closable: reload still gets the native prompt. */
   pending?: boolean
   onClose: () => void
-  /** Takes browser back instead of `requestClose`, e.g. to leave a step shown over the dialog. */
-  onBack?: () => void
 }
 
 /**
@@ -26,7 +24,7 @@ type Options = {
  * through `requestClose`, which asks to discard (`isDiscardOpen`) rather than losing the draft; a
  * reload / tab close gets the browser's own prompt.
  */
-export function useDiscardGuard({ state, dirty, pending = false, onClose, onBack }: Options) {
+export function useDiscardGuard({ state, dirty, pending = false, onClose }: Options) {
   const [isDiscardRequested, setDiscardOpen] = useState(false)
   // The discard dialog only renders while editing: a request left over from another state must not pop up later.
   const isDiscardOpen = isDiscardRequested && state === 'editing'
@@ -41,7 +39,7 @@ export function useDiscardGuard({ state, dirty, pending = false, onClose, onBack
 
   // Browser back would silently unmount the dialog; the guard absorbs it and routes it through requestClose.
   const requestCloseRef = useRef(requestClose)
-  requestCloseRef.current = onBack ?? requestClose
+  requestCloseRef.current = requestClose
   useEffect(() => installBackGuard(() => requestCloseRef.current()), [])
 
   return { isDiscardOpen, requestClose, keepEditing: () => setDiscardOpen(false) }

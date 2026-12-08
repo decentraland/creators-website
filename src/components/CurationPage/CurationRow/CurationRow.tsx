@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import { Link } from 'react-router-dom'
-import { EditIcon } from '~/components/Icons'
+import { ChatBubbleOutlineIcon as CommentIcon, EditIcon } from '~/components/Icons'
 import { useTranslation } from '~/intl'
 import { CollectionMosaic } from '~/components/CollectionMosaic'
 import { CurationStatePill } from '~/components/CurationStatePill'
@@ -125,9 +125,17 @@ export function CurationRow({ collection, curation, address, onAssign }: Props) 
           {t('curation_page.list.discussion')}
         </span>
         {creatorReplied && (
-          <span className={styles.replied} data-testid="curation-row-replied">
-            {t('curation_page.list.creator_replied')}
-          </span>
+          <Tooltip content={t('curation_page.list.creator_replied')} asChild testId="curation-row-replied-tooltip">
+            <span
+              className={styles.replied}
+              role="img"
+              tabIndex={0}
+              aria-label={t('curation_page.list.creator_replied')}
+              data-testid="curation-row-replied"
+            >
+              <CommentIcon fontSize="small" aria-hidden />
+            </span>
+          </Tooltip>
         )}
         {collection.forumLink ? (
           <button

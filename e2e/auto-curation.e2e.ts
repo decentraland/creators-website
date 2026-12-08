@@ -179,7 +179,6 @@ describe('automated review', () => {
     await clickTestId(page, 'reject-reasons')
     await clickTestId(page, 'reject-reason-pill-clipping-remove')
     await clickTestId(page, 'reject-curation-confirm')
-    await clickTestId(page, 'reject-confirm-send')
     await page.waitForFunction(() => !document.querySelector('[data-testid="reject-curation-modal"]'))
     const stored = app.builder.curations.get(collection.id)
     expect(stored?.status).toBe('rejected')

@@ -2131,7 +2131,7 @@
     "appeal_error": "我们无法发送您的申请，请重试。",
     "validation_error": "我们无法启动自动审核，请重试。",
     "view_comments": "查看评论",
-    "curator_replied": "审核员评论"
+    "curator_replied": "审核员正在等待您的回复"
   },
   "review_stage_hint": {
     "rejected_by_validator": "自动审核要求修改。",
@@ -2185,11 +2185,6 @@
     "confirm": "要求修改",
     "error": "我们无法发送该请求，请重试。",
     "success": "已要求修改 {collection}",
-    "confirm_step": {
-      "title": "发送此反馈？",
-      "description": "{collection} 的创作者将看到您的原因和留言，该系列需要修改后才能获得批准。",
-      "back": "返回"
-    },
     "discard": {
       "title": "放弃您的反馈？",
       "description": "如果现在离开，您输入的原因和留言将不会保留。",

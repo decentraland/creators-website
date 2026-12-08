@@ -92,16 +92,16 @@
   width: 36px;
   padding: 0;
 
-  /* A shape as well as a colour, so the awaited reply doesn't rely on colour alone. */
+  /* A shape as well as a colour, so the awaited reply does not rely on colour alone. It sits on the round border. */
   &[data-awaited]::after {
     content: "";
     position: absolute;
-    top: 4px;
-    right: 4px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: currentColor;
+    top: 0;
+    right: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--radius-pill);
+    background: var(--color-dcl-red);
   }
 
   @media (max-width: 768px) {

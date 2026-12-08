@@ -2131,7 +2131,7 @@
     "appeal_error": "We couldn't send your request. Please try again.",
     "validation_error": "We couldn't start the automated review. Please try again.",
     "view_comments": "{count, plural, one {View comment} other {View comments}}",
-    "curator_replied": "Curator comment"
+    "curator_replied": "A curator is waiting for your reply"
   },
   "review_stage_hint": {
     "rejected_by_validator": "Fixes requested by the automated review.",
@@ -2185,11 +2185,6 @@
     "confirm": "Request fixes",
     "error": "We couldn't send the request. Please try again.",
     "success": "Fixes requested on {collection}",
-    "confirm_step": {
-      "title": "Send this feedback?",
-      "description": "The creator of {collection} will see your reasons and message, and the collection will need fixes before it can be approved.",
-      "back": "Back"
-    },
     "discard": {
       "title": "Discard your feedback?",
       "description": "If you leave now, the reasons and message you entered won't be kept.",

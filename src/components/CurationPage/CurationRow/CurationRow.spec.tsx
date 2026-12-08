@@ -149,7 +149,7 @@ describe('CurationRow', () => {
   it('marks a collection whose creator answered in writing, also after fixes were requested', () => {
     latest.event = { type: 'review.comment', actor: 'creator' }
     renderRow(pending)
-    expect(screen.getByTestId('curation-row-replied')).toHaveTextContent('Creator replied')
+    expect(screen.getByTestId('curation-row-replied')).toHaveAccessibleName('Creator replied')
     cleanup()
     renderRow({ ...pending, status: 'rejected', reviewedBy: '0xcurator' })
     expect(screen.getByTestId('curation-row-replied')).toBeInTheDocument()

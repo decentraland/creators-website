@@ -39,27 +39,6 @@ describe('useDiscardGuard', () => {
     unmount()
   })
 
-  it('hands browser back to a step shown over the dialog instead of asking to discard', async () => {
-    // The previous test's unmount consumed its history entry with a back() jsdom delivers asynchronously.
-    await new Promise(resolve => setTimeout(resolve, 0))
-    const onClose = vi.fn()
-    const onBack = vi.fn()
-    const initialProps: { back?: () => void } = { back: onBack }
-    const { result, rerender, unmount } = renderHook(
-      ({ back }: { back?: () => void }) => useDiscardGuard({ state: 'editing', dirty: true, onClose, onBack: back }),
-      { initialProps }
-    )
-    pressBack()
-    expect(onBack).toHaveBeenCalledTimes(1)
-    expect(result.current.isDiscardOpen).toBe(false)
-
-    rerender({ back: undefined })
-    pressBack()
-    expect(result.current.isDiscardOpen).toBe(true)
-    expect(onClose).not.toHaveBeenCalled()
-    unmount()
-  })
-
   it('ignores closes while busy, closes freely once failed or done, and never carries a hidden request back to editing', () => {
     const { result, rerender, onClose, unmount } = renderGuard({ state: 'busy', dirty: true })
     act(() => result.current.requestClose())
