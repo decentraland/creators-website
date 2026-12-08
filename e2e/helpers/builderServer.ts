@@ -175,13 +175,14 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
   }
 
   // As the server counts them: every collection of the owner, since 00:00 UTC, not the server's own runs.
+  const SERVER_TRIGGERS: unknown[] = ['sweep', 'edit']
   const reviewsUsedToday = (owner: string) => {
     const dayStart = new Date(new Date().toISOString().slice(0, 10)).toISOString()
     return events.filter(
       event =>
         event.type === 'review.automated_started' &&
         event.created_at >= dayStart &&
-        !['sweep', 'edit'].includes(String(event.payload.trigger ?? '')) &&
+        !SERVER_TRIGGERS.includes(event.payload.trigger) &&
         collections.get(event.collection_id)?.eth_address.toLowerCase() === owner.toLowerCase()
     ).length
   }
