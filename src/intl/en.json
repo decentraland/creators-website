@@ -2125,7 +2125,6 @@
       "title": "Your collection needs an additional review",
       "description": "Some content in your collection requires a closer look. We've sent it to a Decentraland curator for review, which may take up to 48 hours. We'll notify you once it's approved or if any changes are needed."
     },
-    "no_changes": "Nothing has changed since the last automated review. Update your items to review again.",
     "request_review": "Request curator review",
     "running": "A review is already running. Try again when it finishes.",
     "nothing_to_validate": "There's nothing new for the automated review. Edit an item and publish your changes, or request a curator review.",

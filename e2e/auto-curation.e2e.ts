@@ -89,6 +89,8 @@ describe('automated review', () => {
     // Read once: while the rejection still stands, a reload shows neither the verdict nor its notice again.
     await page.reload({ waitUntil: 'networkidle2' })
     await waitForTestId(page, 'request-curator-review-page', 30_000)
+    // Nothing changed since the verdict: another automated review would get the same result.
+    expect(await isShown(page, 'validate-again')).toBe(false)
     expect(await isShown(page, 'automated-issues-modal')).toBe(false)
     expect(await isShown(page, 'review-notice')).toBe(false)
 

@@ -764,16 +764,12 @@ const CollectionDetailPage = () => {
                   </Button>
                 </Tooltip>
               )}
-              {showReviewAgain && (
+              {showReviewAgain && hasNewContent && (
                 <Tooltip
-                  content={
-                    hasNewContent
-                      ? t('review_flow.attempts', {
-                          used: Math.min(reviewsUsed, VALIDATION_ATTEMPTS_PER_DAY),
-                          max: VALIDATION_ATTEMPTS_PER_DAY
-                        })
-                      : t('review_flow.no_changes')
-                  }
+                  content={t('review_flow.attempts', {
+                    used: Math.min(reviewsUsed, VALIDATION_ATTEMPTS_PER_DAY),
+                    max: VALIDATION_ATTEMPTS_PER_DAY
+                  })}
                   placement="bottom"
                   asChild
                   testId="validate-again-tooltip"
@@ -783,10 +779,7 @@ const CollectionDetailPage = () => {
                     variant="primary"
                     data-desktop-only
                     data-testid="validate-again"
-                    aria-disabled={!hasNewContent || undefined}
-                    onClick={() => {
-                      if (hasNewContent) setReviewRequest('validate')
-                    }}
+                    onClick={() => setReviewRequest('validate')}
                   >
                     {t('collection_detail_page.request_review.action')}
                   </Button>
