@@ -136,6 +136,26 @@ describe('CollectionActivityModal', () => {
     expect(screen.getByTestId('automated-issues-i1-card')).toHaveTextContent('Pirate Hat')
   })
 
+  it('lists a rejection inline when none of its findings can be shown in the modal', () => {
+    state.events = [
+      event('review.automated_rejected', 'validator', {
+        verdict: 'rejected',
+        items: [
+          {
+            itemId: 'deleted-item',
+            contentHash: 'h',
+            passed: false,
+            findings: [{ rule: 'M-01', severity: 'error', message: 'Too many triangles' }]
+          }
+        ]
+      })
+    ]
+    renderModal('creator')
+    fireEvent.click(screen.getByTestId('activity-toggle-findings'))
+    expect(screen.queryByTestId('automated-issues-modal')).toBeNull()
+    expect(screen.getByTestId('activity-findings-item')).toBeInTheDocument()
+  })
+
   it('offers a curator only from the findings of the latest automated rejection, when the caller allows it', () => {
     const rejection = (validationId: string) =>
       event('review.automated_rejected', 'validator', {

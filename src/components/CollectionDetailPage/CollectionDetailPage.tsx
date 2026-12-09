@@ -757,7 +757,10 @@ const CollectionDetailPage = () => {
                     data-testid="push-changes"
                     aria-disabled={pushBlocked || undefined}
                     onClick={() => {
-                      if (!pushBlocked) setPushView('gate')
+                      if (pushBlocked) return
+                      setPushView('gate')
+                      // The day's count spans the creator's collections and day: re-read it while the pre-step runs.
+                      if (autoCuration) void eventsQuery.refetch()
                     }}
                   >
                     {t(`collection_detail_page.${pushCopy}.action`)}
@@ -1062,7 +1065,10 @@ const CollectionDetailPage = () => {
                 if (stage === ReviewStage.REJECTED_BY_CURATOR) {
                   closePush()
                   setReviewRequest('appeal')
-                } else setPushView(pushToCurator ? 'limit' : 'confirm')
+                } else if (pushToCurator) {
+                  setPushView('limit')
+                  track('Review Modal Opened', { collectionId: collection.id, stage, modal: 'limit' })
+                } else setPushView('confirm')
               }}
               onClose={closePush}
             />

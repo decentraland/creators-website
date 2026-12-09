@@ -44,7 +44,16 @@ export function CollectionActivityModal({
   const isError = query.isError && !isFetchNextPageError
   // Creators read a rejection's findings in the modal that announced it; curators keep the list with the validator's errors.
   const [findingsOf, setFindingsOf] = useState<CollectionEvent | null>(null)
-  const findings = useMemo(() => (findingsOf ? getVerdictChecks(findingsOf.payload, items) : []), [findingsOf, items])
+  const findingsByRejection = useMemo(
+    () =>
+      new Map(
+        (query.events ?? [])
+          .filter(event => event.type === 'review.automated_rejected')
+          .map(event => [event.id, getVerdictChecks(event.payload, items)])
+      ),
+    [query.events, items]
+  )
+  const findings = (findingsOf && findingsByRejection.get(findingsOf.id)) || []
   const latestVerdictId = useMemo(() => getLatestVerdict(query.events ?? [])?.id, [query.events])
 
   useEffect(() => {
@@ -97,7 +106,8 @@ export function CollectionActivityModal({
                   items={items}
                   isCurator={isCurator}
                   onShowFindings={
-                    !isCurator && event.type === 'review.automated_rejected' ? () => setFindingsOf(event) : undefined
+                    // A rejection whose findings can't be shown (items deleted or unchecked) keeps the inline list.
+                    !isCurator && findingsByRejection.get(event.id)?.length ? () => setFindingsOf(event) : undefined
                   }
                 />
               ))}

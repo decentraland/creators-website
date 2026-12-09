@@ -32,6 +32,7 @@ import {
   getAutomatedIssuesByItem,
   getLatestVerdict,
   getUnansweredComment,
+  VALIDATION_ATTEMPTS_PER_DAY,
   getVerdictChecks,
   hasOpenAppeal,
   isFinalValidationError,
@@ -293,7 +294,8 @@ export function ReviewFlow({
       {modal === 'sent' && <SentForReviewModal onDone={close} />}
       {modal === 'limit' && (
         <DailyLimitModal
-          attemptsUsed={attemptsUsed}
+          // Only the server's refusal opens it, and the cached count may not include the other collections' runs yet.
+          attemptsUsed={Math.max(attemptsUsed, VALIDATION_ATTEMPTS_PER_DAY)}
           busy={appeal.isPending}
           error={appealError}
           onRequestReview={canAppeal ? requestReviewNow : undefined}
@@ -358,7 +360,7 @@ export function ReviewFlow({
   if (!text && curatorComments === 0) return modals
 
   // The findings modal carries the creator's next steps, so the notice only opens it.
-  const hasIssues = !outcomeHidden && stage === ReviewStage.REJECTED_BY_VALIDATOR && automatedResults.length > 0
+  const hasIssues = !outcomeHidden && stage === ReviewStage.REJECTED_BY_VALIDATOR && verdictFindings.length > 0
   // A curator's reasons and message are read in the activity, and the next review is asked for from the page.
   const curatorFixes = !outcomeHidden && stage === ReviewStage.REJECTED_BY_CURATOR
   // Reading the feedback comes first; once items were updated, asking for the review does.

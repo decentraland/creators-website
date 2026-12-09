@@ -235,6 +235,20 @@ describe('ReviewFlow', () => {
     expect(mocks.toast).toHaveBeenCalledWith(expect.any(String), { type: 'warn' })
   })
 
+  it('counts the day as used up when the server refuses for the limit, whatever the cached count says', () => {
+    mocks.validate.mockImplementationOnce((_vars: unknown, { onError }: { onError: (error: Error) => void }) =>
+      onError(new ValidationLimitError(new BuilderServerError('Limit', 429, { retryAt: '2026-09-30T00:00:00Z' })))
+    )
+    reviewAgain([verdict(), event('review.automated_started', { trigger: 'publish' }, 1000)], handled, 3)
+    expect(screen.getByTestId('daily-limit-attempts')).toHaveTextContent('5 of 5 used today')
+  })
+
+  it('keeps the way to the findings once every flagged item was saved', () => {
+    renderFlow(rejectedByValidator, [verdict()], { items: editedItems() })
+    fireEvent.click(screen.getByTestId('review-see-issues'))
+    expect(screen.getByTestId('automated-issues-i1-card')).toBeInTheDocument()
+  })
+
   it('only asks the creator to wait when submitted changes hit the limit outside a rejection', () => {
     renderFlow(pending, [event('review.automated_passed', { verdict: 'passed', items: [] })], { request: 'limit' })
     expect(screen.getByTestId('daily-limit-modal')).toBeInTheDocument()
