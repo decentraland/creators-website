@@ -130,7 +130,7 @@ describe('ItemsSidebar', () => {
   it("keeps the review's feedback at hand and opens it", async () => {
     const onOpen = vi.fn()
     renderSidebar({ feedback: { source: 'automated', itemCount: 2, onOpen } })
-    expect(screen.getByTestId('items-sidebar-feedback')).toHaveTextContent('found issues in 2 items')
+    expect(screen.getByTestId('items-sidebar-feedback')).toHaveTextContent('Issues found in 2 items')
     await userEvent.click(screen.getByTestId('items-sidebar-feedback-open'))
     expect(onOpen).toHaveBeenCalled()
   })

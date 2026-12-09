@@ -174,6 +174,19 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
     return event
   }
 
+  // As the server counts them: every collection of the owner, since 00:00 UTC, not the server's own runs.
+  const SERVER_TRIGGERS: unknown[] = ['sweep', 'edit']
+  const DAILY_REVIEWS = 5
+  const reviewsUsedToday = (owner: string) => {
+    const dayStart = new Date(new Date().toISOString().slice(0, 10)).toISOString()
+    return events.filter(
+      event =>
+        event.type === 'review.automated_started' &&
+        event.created_at >= dayStart &&
+        !SERVER_TRIGGERS.includes(event.payload.trigger) &&
+        collections.get(event.collection_id)?.eth_address.toLowerCase() === owner.toLowerCase()
+    ).length
+  }
   const itemsOf = (collectionId: string) => [...items.values()].filter(item => item.collection_id === collectionId)
   const withCount = (row: RemoteCollectionRow): RemoteCollectionRow => ({
     ...row,
@@ -394,7 +407,8 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
       row.forum_link = `https://forum.decentraland.org/t/e2e-${id}`
       return ok(row.forum_link)
     }
-    if (method === 'GET' && sub === 'events') return ok(paginate(eventsOf(id), query))
+    if (method === 'GET' && sub === 'events')
+      return ok({ ...paginate(eventsOf(id), query), reviewsUsedToday: reviewsUsedToday(row.eth_address) })
     if (method === 'POST' && sub === 'comments') {
       const { message, itemId } = body as { message: string; itemId?: string }
       const actor = (seed.committee ?? []).length > 0 ? 'curator' : 'creator'
@@ -419,6 +433,11 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
         updated_at: now()
       }
       setCuration(id, curation)
+      // Past the owner's daily limit a creator's changes go to a curator without an automated review.
+      if (!assignee && reviewsUsedToday(row.eth_address) >= DAILY_REVIEWS) {
+        recordEvent(id, 'changes.submitted', 'creator', { itemIds: itemsOf(id).map(item => item.id) })
+        recordEvent(id, 'review.human_required', 'system', { reason: 'limit_reached' })
+      }
       return ok(curation)
     }
     if (method === 'PATCH' && sub === 'curation') {

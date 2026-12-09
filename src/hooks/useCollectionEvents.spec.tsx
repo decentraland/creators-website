@@ -116,11 +116,11 @@ describe('useRequestValidation', () => {
       new BuilderServerError('A validation is already in progress for this collection', 409)
     )
     const { result } = renderHook(() => useRequestValidation('0xme'), { wrapper })
-    await act(() => result.current.mutateAsync({ collection, events: [] }).catch(() => undefined))
+    await act(() => result.current.mutateAsync({ collection, reviewsUsedToday: 0 }).catch(() => undefined))
     expect(captureError).not.toHaveBeenCalled()
 
     api.requestCollectionValidation.mockRejectedValueOnce(new Error('boom'))
-    await act(() => result.current.mutateAsync({ collection, events: [] }).catch(() => undefined))
+    await act(() => result.current.mutateAsync({ collection, reviewsUsedToday: 0 }).catch(() => undefined))
     expect(captureError).toHaveBeenCalledWith(expect.any(Error), { flow: 'curation_validate', collectionId: 'c1' })
   })
 })

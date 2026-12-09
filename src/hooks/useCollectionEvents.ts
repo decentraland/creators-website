@@ -14,7 +14,12 @@ import {
 import { type Collection } from '~/lib/collections'
 import { collectionCurationKey, collectionEventsKey, refreshReview } from '~/hooks/useCuration'
 import { useFeatureFlag } from '~/hooks/useFeatureFlag'
-import { getValidationAttemptsLeft, isValidationInProgress, type CollectionEvent, type ReviewParty } from '~/lib/events'
+import {
+  VALIDATION_ATTEMPTS_PER_DAY,
+  isValidationInProgress,
+  type CollectionEvent,
+  type ReviewParty
+} from '~/lib/events'
 import { FeatureFlag } from '~/lib/featureFlags'
 import { captureError } from '~/lib/monitoring'
 
@@ -35,7 +40,7 @@ async function fetchPage(address: string, collectionId: string, page: number, li
     return { ...(await fetchCollectionEvents(address, collectionId, { page, limit })), available: true }
   } catch (error) {
     if (error instanceof BuilderServerError && error.status === 404) {
-      return { results: [], total: 0, page, limit, available: false }
+      return { results: [], total: 0, page, limit, reviewsUsedToday: 0, available: false }
     }
     throw error
   }
@@ -93,7 +98,12 @@ export function useCollectionEvents(address: string | undefined, collection: Col
     if (wasLoaded) void queryClient.invalidateQueries({ queryKey: collectionCurationKey(address, collectionId) })
   }, [latestId, address, collectionId, queryClient])
 
-  return { ...query, events, isAvailable: events !== null }
+  return {
+    ...query,
+    events,
+    isAvailable: events !== null,
+    reviewsUsedToday: query.data?.pages[0]?.reviewsUsedToday ?? 0
+  }
 }
 
 /** Enough of the newest events to tell the stage: assignments and submitted changes sit between the telling ones. */
@@ -123,7 +133,7 @@ function useRefreshReview(address: string | undefined) {
   return (collectionId: string) => refreshReview(queryClient, address, collectionId)
 }
 
-export type RequestValidationVariables = { collection: Collection; events: CollectionEvent[] }
+export type RequestValidationVariables = { collection: Collection; reviewsUsedToday: number }
 
 /** The creator's "Review again". 409 and 429 are answers the creator can act on, not failures to report. */
 export function useRequestValidation(address: string | undefined) {
@@ -133,8 +143,11 @@ export function useRequestValidation(address: string | undefined) {
       if (!address) throw new Error('Wallet disconnected')
       return requestCollectionValidation(address, collection.id)
     },
-    onSuccess: (_, { collection, events }) => {
-      track('Request validation', { collectionId: collection.id, attempts_left: getValidationAttemptsLeft(events) - 1 })
+    onSuccess: (_, { collection, reviewsUsedToday }) => {
+      track('Request validation', {
+        collectionId: collection.id,
+        attempts_left: Math.max(0, VALIDATION_ATTEMPTS_PER_DAY - reviewsUsedToday - 1)
+      })
       refresh(collection.id)
     },
     onError: (error, { collection }) => {

@@ -314,7 +314,9 @@
       "action": "Publicar cambios",
       "title": "Publicar cambios",
       "description": "El comité de curaduría revisará tus cambios. Hasta que los cambios se aprueben, los compradores reciben la última versión aprobada de tus ítems.",
+      "description_automated": "Primero una revisión automática comprueba tus cambios y luego el comité de curaduría los aprueba. Hasta que los cambios se aprueben, los compradores reciben la última versión aprobada de tus ítems.",
       "confirm": "Enviar a revisión",
+      "confirm_curator": "Enviar a un curador",
       "cancel": "Cancelar",
       "error": "No pudimos enviar tus cambios a revisión. Inténtalo de nuevo.",
       "success": "Tus cambios se enviaron a revisión"
@@ -323,7 +325,9 @@
       "action": "Solicitar revisión de nuevo",
       "title": "Solicitar revisión de nuevo",
       "description": "El comité de curaduría revisará tu colección de nuevo. Asegúrate de haber hecho antes los cambios que te pidieron.",
+      "description_automated": "Primero una revisión automática vuelve a comprobar tu colección y luego el comité de curaduría la revisa. Asegúrate de haber corregido antes los problemas.",
       "confirm": "Solicitar revisión",
+      "confirm_curator": "Enviar a un curador",
       "cancel": "Cancelar",
       "error": "No pudimos solicitar una nueva revisión. Inténtalo de nuevo.",
       "success": "Tu colección se envió a revisión"
@@ -749,8 +753,8 @@
       },
       "reviewed": "Revisado",
       "feedback": {
-        "automated": "{count, plural, =0 {La revisión automática pidió correcciones} one {La revisión automática encontró problemas en # ítem} other {La revisión automática encontró problemas en # ítems}}",
-        "curator": "Un curador pidió correcciones en tu colección",
+        "automated": "{count, plural, =0 {La revisión automática pidió correcciones} one {Problemas en # ítem} other {Problemas en # ítems}}",
+        "curator": "Un curador pidió correcciones",
         "open": "Ver comentarios"
       }
     },
@@ -1007,10 +1011,7 @@
         "pending": "Habilitando tercero…"
       }
     },
-    "read_only_reviewing": "Este ítem es de solo lectura mientras se ejecuta la revisión automática de la colección.",
-    "curator_request": {
-      "title": "Un curador pidió cambios"
-    }
+    "read_only_reviewing": "Este ítem es de solo lectura mientras se ejecuta la revisión automática de la colección."
   },
   "zoom_controls": {
     "in": "Acercar",
@@ -2092,7 +2093,7 @@
     "issues": {
       "title": "Algunos ítems necesitan tu atención",
       "intro": "Encontramos algunos problemas que hay que resolver antes de que tu colección pase a un curador. Corrígelos y revisa de nuevo, o pide una revisión de un curador si crees que se marcaron por error.",
-      "request": "Solicitar revisión de nuevo",
+      "request": "Pedir revisión de un curador",
       "back": "Entendido",
       "see": "Ver comentarios"
     },
@@ -2110,7 +2111,7 @@
     },
     "limit": {
       "title": "Alcanzaste el límite diario de revisiones automáticas",
-      "description": "Alcanzaste el límite de {max} revisiones automáticas por día. Puedes pedir una revisión manual a un curador de Decentraland, que puede tardar un poco más, o intentarlo de nuevo en {time}, cuando se reinicien tus revisiones.",
+      "description": "Alcanzaste el límite de {max} revisiones automáticas por día. Puedes pedir una revisión manual a un curador de Decentraland, que puede tardar un poco más, o esperar {time} para intentarlo de nuevo.",
       "description_wait": "Alcanzaste el límite de {max} revisiones automáticas por día. Vuelve a intentarlo en {time}, cuando se reinicien tus revisiones.",
       "reset_hours": "{count, plural, one {# hora} other {# horas}}",
       "reset_minutes": "{count, plural, one {# minuto} other {# minutos}}",
@@ -2121,8 +2122,6 @@
       "title": "Tu colección necesita una revisión adicional",
       "description": "Parte del contenido de tu colección requiere una mirada más detallada. La enviamos a un curador de Decentraland para su revisión, que puede tardar hasta 48 horas. Te avisaremos cuando se apruebe o si hace falta algún cambio."
     },
-    "validate_again": "Revisar de nuevo",
-    "no_changes": "No hay cambios desde la última revisión automática. Actualiza tus ítems para revisar de nuevo.",
     "request_review": "Pedir revisión de un curador",
     "running": "Ya hay una revisión en curso. Inténtalo cuando termine.",
     "nothing_to_validate": "No hay nada nuevo para revisar automáticamente. Edita un ítem y publica tus cambios, o pide una revisión de un curador.",
@@ -2232,12 +2231,13 @@
       "collection.published": "publicó la colección",
       "review.human_required": "Enviada al comité de curaduría (colección de terceros)",
       "review.human_required_unsupported": "Algunos ítems no se pueden revisar automáticamente, un curador los revisará",
+      "review.human_required_limit": "Se agotaron las revisiones automáticas del día, un curador revisará los cambios",
       "review.automated_started": "Revisión automática iniciada ({trigger})",
       "review.automated_passed": "La revisión automática pasó",
       "review.automated_rejected": "La revisión automática encontró problemas en {count, plural, one {# ítem} other {# ítems}}",
       "review.automated_error": "Revisión automática reiniciada",
       "review.automated_error_curator": "La revisión automática falló y se reintentará",
-      "review.appeal_requested": "pidió una revisión humana",
+      "review.appeal_requested": "pidió una revisión de un curador",
       "review.assigned": "asignó la revisión a {assignee}",
       "review.unassigned": "quitó la asignación de la revisión",
       "review.approved": "aprobó la colección",

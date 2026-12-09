@@ -314,7 +314,9 @@
       "action": "Publish changes",
       "title": "Publish changes",
       "description": "Your changes will be reviewed by the curation committee. Until the changes are approved, buyers get the last approved version of your items.",
+      "description_automated": "An automated review checks your changes first, then the curation committee approves them. Until the changes are approved, buyers get the last approved version of your items.",
       "confirm": "Send for review",
+      "confirm_curator": "Send to a curator",
       "cancel": "Cancel",
       "error": "We couldn't send your changes for review. Please try again.",
       "success": "Your changes were sent for review"
@@ -323,7 +325,9 @@
       "action": "Request review again",
       "title": "Request review again",
       "description": "The curation committee will review your collection again. Make sure you've made the fixes they asked for first.",
+      "description_automated": "An automated review checks your collection again first, then the curation committee reviews it. Make sure you've fixed the issues first.",
       "confirm": "Request review",
+      "confirm_curator": "Send to a curator",
       "cancel": "Cancel",
       "error": "We couldn't request a new review. Please try again.",
       "success": "Your collection was sent for review"
@@ -749,8 +753,8 @@
       },
       "reviewed": "Reviewed",
       "feedback": {
-        "automated": "{count, plural, =0 {The automated review requested fixes} one {The automated review found issues in # item} other {The automated review found issues in # items}}",
-        "curator": "A curator requested fixes on your collection",
+        "automated": "{count, plural, =0 {Automated review requested fixes} one {Issues found in # item} other {Issues found in # items}}",
+        "curator": "A curator requested fixes",
         "open": "View feedback"
       }
     },
@@ -1007,10 +1011,7 @@
         "pending": "Enabling third party…"
       }
     },
-    "read_only_reviewing": "This item is read-only while the collection's automated review runs.",
-    "curator_request": {
-      "title": "A curator requested fixes"
-    }
+    "read_only_reviewing": "This item is read-only while the collection's automated review runs."
   },
   "zoom_controls": {
     "in": "Zoom in",
@@ -2092,7 +2093,7 @@
     "issues": {
       "title": "Some items need your attention",
       "intro": "We found a few issues that need to be resolved before your collection can move on to a curator. Fix them and review again, or request a curator review if you think they were flagged by mistake.",
-      "request": "Request review again",
+      "request": "Request curator review",
       "back": "Got it",
       "see": "View feedback"
     },
@@ -2110,7 +2111,7 @@
     },
     "limit": {
       "title": "Daily automated review limit reached",
-      "description": "You've reached the limit of {max} automated reviews per day. You can request a manual review from a Decentraland curator, which may take a little longer, or try again in {time}, when your reviews reset.",
+      "description": "You've reached the limit of {max} automated reviews per day. You can request a manual review from a Decentraland curator, which may take a little longer, or wait {time} to try again.",
       "description_wait": "You've reached the limit of {max} automated reviews per day. Try again in {time}, when your reviews reset.",
       "reset_hours": "{count, plural, one {# hour} other {# hours}}",
       "reset_minutes": "{count, plural, one {# minute} other {# minutes}}",
@@ -2121,8 +2122,6 @@
       "title": "Your collection needs an additional review",
       "description": "Some content in your collection requires a closer look. We've sent it to a Decentraland curator for review, which may take up to 48 hours. We'll notify you once it's approved or if any changes are needed."
     },
-    "validate_again": "Review again",
-    "no_changes": "Nothing has changed since the last automated review. Update your items to review again.",
     "request_review": "Request curator review",
     "running": "A review is already running. Try again when it finishes.",
     "nothing_to_validate": "There's nothing new for the automated review. Edit an item and publish your changes, or request a curator review.",
@@ -2232,12 +2231,13 @@
       "collection.published": "published the collection",
       "review.human_required": "Sent to the curation committee (third-party collection)",
       "review.human_required_unsupported": "Some items can't go through the automated review, a curator will review them",
+      "review.human_required_limit": "Today's automated reviews were used up, a curator will review the changes",
       "review.automated_started": "Automated review started ({trigger})",
       "review.automated_passed": "Automated review passed",
       "review.automated_rejected": "Automated review found issues in {count, plural, one {# item} other {# items}}",
       "review.automated_error": "Automated review restarted",
       "review.automated_error_curator": "Automated review failed and will be retried",
-      "review.appeal_requested": "requested a human review",
+      "review.appeal_requested": "requested a curator review",
       "review.assigned": "assigned the review to {assignee}",
       "review.unassigned": "unassigned the review",
       "review.approved": "approved the collection",

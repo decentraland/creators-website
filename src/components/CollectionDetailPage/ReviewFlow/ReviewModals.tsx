@@ -2,17 +2,12 @@ import { useMemo, useState } from 'react'
 import { InfoOutlinedIcon as InfoIcon, ReportProblemOutlinedIcon as ErrorIcon } from '~/components/Icons'
 import reviewArt from '~/assets/publish-success.png'
 import limitArt from '~/assets/review-limit.png'
-import { Button } from '~/components/Button'
 import { ConfirmModal } from '~/components/ConfirmModal'
-import { Modal } from '~/components/Modal'
 import { NoteField } from '~/components/NoteField'
 import { SuccessModal } from '~/components/SuccessModal'
 import { Tooltip } from '~/components/Tooltip'
-import { ItemValidationCard, toValidationSubject } from '~/components/ValidationBadge'
 import { useTranslation } from '~/intl'
 import { NOTE_MAX_LENGTH, VALIDATION_ATTEMPTS_PER_DAY, getValidationResetIn } from '~/lib/events'
-import issues from '../PublishCollectionModal/ValidationIssuesView.module.css'
-import { type ItemCheck } from '~/lib/validation'
 import styles from './ReviewFlow.module.css'
 
 type AttemptsProps = { used: number; testId: string }
@@ -39,13 +34,13 @@ function Attempts({ used, testId }: AttemptsProps) {
 }
 
 /** Right after publishing: the automated review is running, the creator can close and wait. */
-export function ReviewingModal({ attemptsUsed, onDone }: { attemptsUsed: number; onDone: () => void }) {
+export function ReviewingModal({ attemptsUsed, onDone }: { attemptsUsed: number | null; onDone: () => void }) {
   const { t } = useTranslation()
   return (
     <SuccessModal
       title={t('review_flow.reviewing.title')}
       description={t('review_flow.reviewing.description')}
-      note={<Attempts used={attemptsUsed} testId="reviewing-attempts" />}
+      note={attemptsUsed !== null && <Attempts used={attemptsUsed} testId="reviewing-attempts" />}
       art={reviewArt}
       onDone={onDone}
       testId="reviewing-modal"
@@ -135,29 +130,36 @@ type LimitProps = {
   error?: string | null
   /** Only when the collection was rejected: a curator can't review submitted changes ahead of the queue. */
   onRequestReview?: () => void
+  /** Before sending changes: they still go, to a curator instead of the automated review. */
+  onContinue?: () => void
   onClose: () => void
 }
 
-/** The day's automated reviews are spent: wait, or ask a curator instead. */
-export function DailyLimitModal({ attemptsUsed, busy, error, onRequestReview, onClose }: LimitProps) {
+/** The day's automated reviews are spent: wait, ask a curator instead, or send changes to a curator. */
+export function DailyLimitModal({ attemptsUsed, busy, error, onRequestReview, onContinue, onClose }: LimitProps) {
   const { t } = useTranslation()
   const reset = useMemo(() => getValidationResetIn(), [])
   return (
     <ConfirmModal
       art={{ src: limitArt }}
       title={t('review_flow.limit.title')}
-      description={t(onRequestReview ? 'review_flow.limit.description' : 'review_flow.limit.description_wait', {
-        max: VALIDATION_ATTEMPTS_PER_DAY,
-        time: t(`review_flow.limit.reset_${reset.unit}`, { count: reset.count })
-      })}
+      description={t(
+        onContinue || onRequestReview ? 'review_flow.limit.description' : 'review_flow.limit.description_wait',
+        {
+          max: VALIDATION_ATTEMPTS_PER_DAY,
+          time: t(`review_flow.limit.reset_${reset.unit}`, { count: reset.count })
+        }
+      )}
       error={error}
       busy={busy}
       onClose={onClose}
       cancel={{ label: t('review_flow.limit.not_now'), onClick: onClose, testId: 'daily-limit-not-now' }}
       confirm={
-        onRequestReview
-          ? { label: t('review_flow.limit.request'), onClick: onRequestReview, testId: 'daily-limit-request' }
-          : undefined
+        onContinue
+          ? { label: t('review_flow.limit.request'), onClick: onContinue, testId: 'daily-limit-continue' }
+          : onRequestReview
+            ? { label: t('review_flow.limit.request'), onClick: onRequestReview, testId: 'daily-limit-request' }
+            : undefined
       }
       size="medium"
       spreadActions
@@ -167,65 +169,5 @@ export function DailyLimitModal({ attemptsUsed, busy, error, onRequestReview, on
         <Attempts used={attemptsUsed} testId="daily-limit-attempts" />
       </div>
     </ConfirmModal>
-  )
-}
-
-type IssuesProps = {
-  results: ItemCheck[]
-  /** Hidden for viewers who cannot appeal. */
-  onRequestReview?: () => void
-  onClose: () => void
-}
-
-/** The validator's findings per item, in the same dress as the browser's checks before publishing. */
-export function AutomatedIssuesModal({ results, onRequestReview, onClose }: IssuesProps) {
-  const { t } = useTranslation()
-  const sorted = useMemo(() => [...results].sort((a, b) => a.item.name.localeCompare(b.item.name)), [results])
-  return (
-    <Modal
-      title={t('review_flow.issues.title')}
-      size="large"
-      hideTitle
-      showClose
-      onClose={onClose}
-      testId="automated-issues-modal"
-    >
-      <div className={issues.content} data-variant="errors_blocking" data-testid="automated-issues-content">
-        <div className={issues.header}>
-          <span className={issues.headerIcon} data-variant="errors" aria-hidden>
-            <ErrorIcon />
-          </span>
-          <h2 className={issues.title} data-testid="automated-issues-title">
-            {t('review_flow.issues.title')}
-          </h2>
-        </div>
-        <p className={issues.intro}>{t('review_flow.issues.intro')}</p>
-        <div className={issues.list}>
-          {sorted.map(result => (
-            <ItemValidationCard
-              key={result.item.id}
-              subject={toValidationSubject(result.item)}
-              issues={result.issues}
-              testId={`automated-issues-${result.item.id}`}
-            />
-          ))}
-        </div>
-        <div className={issues.footer} data-single={onRequestReview ? undefined : ''}>
-          {onRequestReview && (
-            <Button
-              type="button"
-              variant="secondary"
-              data-testid="automated-issues-request-review"
-              onClick={onRequestReview}
-            >
-              {t('review_flow.issues.request')}
-            </Button>
-          )}
-          <Button type="button" variant="primary" data-testid="automated-issues-back" onClick={onClose}>
-            {t('review_flow.issues.back')}
-          </Button>
-        </div>
-      </div>
-    </Modal>
   )
 }

@@ -23,7 +23,7 @@ import {
 } from '~/hooks/useCollection'
 import { useCommittee } from '~/hooks/useCommittee'
 import { useCollectionCuration } from '~/hooks/useCuration'
-import { CollectionActivityModal } from '~/components/CollectionActivityModal'
+import { ReviewFlow, type ReviewFlowRequest } from '~/components/CollectionDetailPage/ReviewFlow'
 import { useFeatureFlag } from '~/hooks/useFeatureFlag'
 import { FeatureFlag } from '~/lib/featureFlags'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
@@ -49,7 +49,7 @@ import {
   type Collection
 } from '~/lib/collections'
 import { parseUuidParam } from '~/lib/ids'
-import { ReviewStage, getCurationState, getReviewStage, curationListUrl, hasReviewConversation } from '~/lib/curation'
+import { ReviewStage, getCurationState, getReviewStage, curationListUrl } from '~/lib/curation'
 import { useCollectionEvents } from '~/hooks/useCollectionEvents'
 import { getAutomatedIssuesByItem } from '~/lib/events'
 import { toFileChangeSaveable, toPreviewItem, toSaveableItem, type ItemFileChange } from '~/lib/itemDraft'
@@ -167,28 +167,29 @@ const ItemEditorPage = () => {
     mode === 'review' || (canReadCuration && autoCuration) ? address : undefined,
     collection
   )
-  const { events: reviewEvents } = useCollectionEvents(canReadCuration ? address : undefined, collection)
+  const { events: reviewEvents, reviewsUsedToday } = useCollectionEvents(
+    canReadCuration ? address : undefined,
+    collection
+  )
   const reviewStage = useMemo(
     () => (collection ? getReviewStage(collection, reviewCuration.data ?? null, reviewEvents) : null),
     [collection, reviewCuration.data, reviewEvents]
   )
   const reviewLocked = reviewStage === ReviewStage.AUTOMATED_REVIEWING
-  const curatorRequest = useMemo(() => {
-    const request = reviewCuration.data
-    if (mode === 'review' || reviewStage !== ReviewStage.REJECTED_BY_CURATOR || !request) return undefined
-    return { reasons: request.rejectionReasons ?? [], message: request.rejectionMessage }
-  }, [mode, reviewStage, reviewCuration.data])
   const automatedIssues = useMemo(
     () => getAutomatedIssuesByItem(reviewEvents ?? [], itemsQuery.data ?? EMPTY_ITEMS),
     [reviewEvents, itemsQuery.data]
   )
-  const [isActivityOpen, setActivityOpen] = useState(false)
+  // The automated review's findings open in the modal that announced them, with the request for a curator;
+  // a curator's request for fixes is read in the activity.
+  const [reviewRequest, setReviewRequest] = useState<ReviewFlowRequest | null>(null)
+  const clearReviewRequest = useCallback(() => setReviewRequest(null), [])
   const reviewFeedback = useMemo<ReviewFeedback | undefined>(() => {
     if (mode !== 'edit' || !canManage) return undefined
     if (reviewStage === ReviewStage.REJECTED_BY_VALIDATOR)
-      return { source: 'automated', itemCount: automatedIssues.size, onOpen: () => setActivityOpen(true) }
+      return { source: 'automated', itemCount: automatedIssues.size, onOpen: () => setReviewRequest('issues') }
     if (reviewStage === ReviewStage.REJECTED_BY_CURATOR)
-      return { source: 'curator', itemCount: 0, onOpen: () => setActivityOpen(true) }
+      return { source: 'curator', itemCount: 0, onOpen: () => setReviewRequest('activity') }
     return undefined
   }, [mode, canManage, reviewStage, automatedIssues])
   const items = itemsQuery.data ?? EMPTY_ITEMS
@@ -777,7 +778,6 @@ const ItemEditorPage = () => {
         address={address}
         editable={editable}
         showReadOnlyNote={mode !== 'review'}
-        curatorRequest={curatorRequest}
         readOnlyReason={
           isCollectionLocked(collection) ? 'lock' : reviewLocked ? 'reviewing' : isLinked ? 'linked' : 'role'
         }
@@ -946,13 +946,18 @@ const ItemEditorPage = () => {
       {addItemsFiles && collection && (
         <AddItemsModal collection={collection} address={address} files={addItemsFiles} onClose={closeAddItems} />
       )}
-      {isActivityOpen && collection && (
-        <CollectionActivityModal
+      {mode === 'edit' && canManage && autoCuration && collection && address && (
+        <ReviewFlow
           collection={collection}
           address={address}
+          curation={reviewCuration.data ?? null}
+          events={reviewEvents}
+          reviewsUsedToday={reviewsUsedToday}
           items={items}
-          commentAs={canManage && hasReviewConversation(reviewCuration.data ?? null) ? 'creator' : undefined}
-          onClose={() => setActivityOpen(false)}
+          canManage={canManage}
+          request={reviewRequest}
+          onRequestHandled={clearReviewRequest}
+          modalsOnly
         />
       )}
       {isRenameOpen && collection && (

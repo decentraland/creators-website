@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { TranslationProvider } from '~/intl'
 import { BuilderServerError, ValidationLimitError } from '~/lib/builder'
 import { type Collection } from '~/lib/collections'
-import { type CollectionCuration } from '~/lib/curation'
+import { ReviewStage, type CollectionCuration } from '~/lib/curation'
 import { type CollectionEvent } from '~/lib/events'
 import { type Item } from '~/lib/items'
 import { ReviewFlow, type ReviewFlowRequest } from './ReviewFlow'
@@ -94,6 +94,7 @@ const verdict = () =>
   })
 
 type Options = {
+  reviewsUsedToday?: number
   canManage?: boolean
   request?: ReviewFlowRequest | null
   onRequestHandled?: () => void
@@ -111,6 +112,7 @@ function renderFlow(curation: CollectionCuration | null, events: CollectionEvent
         address="0xme"
         curation={curation}
         events={events}
+        reviewsUsedToday={options.reviewsUsedToday ?? 0}
         items={options.items ?? items}
         canManage={options.canManage ?? true}
         request={options.request ?? null}
@@ -122,9 +124,17 @@ function renderFlow(curation: CollectionCuration | null, events: CollectionEvent
 
 const handled = () => undefined
 
-/** The page's "Review again", on a rejection whose failed item was saved since. */
-function reviewAgain(events: CollectionEvent[], onRequestHandled = handled) {
-  return renderFlow(rejectedByValidator, events, { items: editedItems(), request: 'validate', onRequestHandled })
+/** The page's "Request review again", confirmed, on a rejection whose failed item was saved since. */
+function reviewAgain(events: CollectionEvent[], onRequestHandled = handled, reviewsUsedToday = 0) {
+  const view = renderFlow(rejectedByValidator, events, {
+    items: editedItems(),
+    request: 'validate',
+    onRequestHandled,
+    reviewsUsedToday
+  })
+  const confirm = screen.queryByTestId('validate-again-confirm')
+  if (confirm) fireEvent.click(confirm)
+  return view
 }
 
 describe('ReviewFlow', () => {
@@ -181,6 +191,22 @@ describe('ReviewFlow', () => {
     expect(screen.queryByTestId('review-notice')).toBeNull()
   })
 
+  it('keeps showing the findings once their item was saved, while the creator fixes it', () => {
+    renderFlow(rejectedByValidator, [verdict()], { items: editedItems(), request: 'issues' })
+    expect(screen.getByTestId('automated-issues-i1-card')).toBeInTheDocument()
+  })
+
+  it('asks to confirm another automated review, saying a curator reviews it after', () => {
+    renderFlow(rejectedByValidator, [verdict(), event('review.automated_started', { trigger: 'publish' }, 1000)], {
+      items: editedItems(),
+      request: 'validate'
+    })
+    expect(screen.getByTestId('validate-again-modal')).toHaveTextContent(
+      'An automated review checks your collection again first, then the curation committee reviews it.'
+    )
+    expect(mocks.validate).not.toHaveBeenCalled()
+  })
+
   it('starts another automated review when the page asks for one', () => {
     const onRequestHandled = vi.fn()
     reviewAgain([verdict(), event('review.automated_started', { trigger: 'publish' }, 1000)], onRequestHandled)
@@ -188,14 +214,11 @@ describe('ReviewFlow', () => {
     expect(onRequestHandled).toHaveBeenCalled()
   })
 
-  it('opens the daily limit modal at the limit, and sends the creator to a curator from it', () => {
-    const events = [
-      verdict(),
-      ...[1000, 2000, 3000, 4000].map(at => event('review.automated_started', { trigger: 'retry' }, at)),
-      event('review.automated_started', { trigger: 'publish' }, 5000)
-    ]
-    reviewAgain(events)
-    expect(mocks.validate).not.toHaveBeenCalled()
+  it('opens the daily limit modal when the server refuses the review, and sends the creator to a curator from it', () => {
+    mocks.validate.mockImplementationOnce((_vars: unknown, { onError }: { onError: (error: Error) => void }) =>
+      onError(new ValidationLimitError(new BuilderServerError('Limit', 429, { retryAt: '2026-09-30T00:00:00Z' })))
+    )
+    reviewAgain([verdict(), event('review.automated_started', { trigger: 'publish' }, 1000)], handled, 5)
     expect(screen.getByTestId('daily-limit-attempts')).toHaveTextContent('5 of 5 used today')
 
     mocks.appeal.mockImplementationOnce((_, { onSuccess }) => onSuccess())
@@ -210,6 +233,20 @@ describe('ReviewFlow', () => {
     expect(mocks.validate).not.toHaveBeenCalled()
     expect(screen.queryByTestId('daily-limit-modal')).toBeNull()
     expect(mocks.toast).toHaveBeenCalledWith(expect.any(String), { type: 'warn' })
+  })
+
+  it('counts the day as used up when the server refuses for the limit, whatever the cached count says', () => {
+    mocks.validate.mockImplementationOnce((_vars: unknown, { onError }: { onError: (error: Error) => void }) =>
+      onError(new ValidationLimitError(new BuilderServerError('Limit', 429, { retryAt: '2026-09-30T00:00:00Z' })))
+    )
+    reviewAgain([verdict(), event('review.automated_started', { trigger: 'publish' }, 1000)], handled, 3)
+    expect(screen.getByTestId('daily-limit-attempts')).toHaveTextContent('5 of 5 used today')
+  })
+
+  it('keeps the way to the findings once every flagged item was saved', () => {
+    renderFlow(rejectedByValidator, [verdict()], { items: editedItems() })
+    fireEvent.click(screen.getByTestId('review-see-issues'))
+    expect(screen.getByTestId('automated-issues-i1-card')).toBeInTheDocument()
   })
 
   it('only asks the creator to wait when submitted changes hit the limit outside a rejection', () => {
@@ -291,7 +328,7 @@ describe('ReviewFlow', () => {
   it('shows the reviewing and the limit modals the page asks for, once', async () => {
     const onRequestHandled = vi.fn()
     const events = [event('review.automated_started', { trigger: 'publish' })]
-    const { rerender } = renderFlow(pending, events, { request: 'reviewing', onRequestHandled })
+    const { rerender } = renderFlow(pending, events, { request: 'reviewing', onRequestHandled, reviewsUsedToday: 1 })
     expect(screen.getByTestId('reviewing-attempts')).toHaveTextContent('1 of 5 used today')
     await waitFor(() => expect(onRequestHandled).toHaveBeenCalled())
 
@@ -302,6 +339,7 @@ describe('ReviewFlow', () => {
           address="0xme"
           curation={pending}
           events={events}
+          reviewsUsedToday={1}
           items={items}
           canManage
           request="limit"
@@ -312,10 +350,39 @@ describe('ReviewFlow', () => {
     expect(screen.getByTestId('daily-limit-modal')).toBeInTheDocument()
   })
 
+  it("shows the day's count after a publish only once the published collection's timeline loads", () => {
+    const { rerender } = renderFlow(null, null, { request: 'reviewing' })
+    expect(screen.getByTestId('reviewing-modal-title')).toBeInTheDocument()
+    expect(screen.queryByTestId('reviewing-attempts')).toBeNull()
+
+    rerender(
+      <TranslationProvider>
+        <ReviewFlow
+          collection={collection}
+          address="0xme"
+          curation={pending}
+          events={[event('review.automated_started', { trigger: 'publish' })]}
+          reviewsUsedToday={3}
+          items={items}
+          canManage
+          request={null}
+          onRequestHandled={handled}
+        />
+      </TranslationProvider>
+    )
+    expect(screen.getByTestId('reviewing-attempts')).toHaveTextContent('3 of 5 used today')
+  })
+
   it('offers viewers without rights neither actions nor the findings modal', () => {
     renderFlow(rejectedByValidator, [verdict()], { canManage: false })
     expect(screen.queryByTestId('automated-issues-modal')).toBeNull()
     expect(screen.getByTestId('review-notice')).toHaveAttribute('data-stage', 'rejected_by_validator')
+  })
+
+  it('shows neither a notice nor the additional review modal when the changes went to a curator at the daily limit', () => {
+    renderFlow(pending, [event('review.human_required', { reason: 'limit_reached' })])
+    expect(screen.queryByTestId('review-notice')).toBeNull()
+    expect(screen.queryByTestId('additional-review-modal-title')).toBeNull()
   })
 
   it('shows no notice without a timeline, as without auto curation', () => {
@@ -363,6 +430,24 @@ describe('ReviewFlow', () => {
     expect(screen.getByTestId('review-reply')).toBeInTheDocument()
   })
 
+  it('keeps a newer automated rejection ahead of an older curator comment, even once its findings were read', () => {
+    const comment = { ...event('review.comment', { message: 'Terrible issues, uh?' }, 1000), actor: 'curator' as const }
+    const latest = { ...verdict(), id: 'verdict-after-comment' }
+    const { unmount } = renderFlow(rejectedByValidator, [latest, comment])
+    fireEvent.click(screen.getByTestId('review-see-issues'))
+    fireEvent.click(screen.getByTestId('automated-issues-back'))
+    unmount()
+
+    renderFlow(rejectedByValidator, [latest, comment])
+    const notice = screen.getByTestId('review-notice')
+    expect(notice).toHaveAttribute('data-stage', ReviewStage.REJECTED_BY_VALIDATOR)
+    expect(screen.getByTestId('review-see-issues')).toBeInTheDocument()
+    // Next to the findings, the count is the way to the comment: one button in the notice.
+    expect(screen.queryByTestId('review-reply')).toBeNull()
+    fireEvent.click(screen.getByTestId('review-comment-count'))
+    expect(screen.getByTestId('activity-modal-stub')).toBeInTheDocument()
+  })
+
   it('tells the creator in green that the automated review passed', () => {
     renderFlow(pending, [event('review.automated_passed', { verdict: 'passed', items: [] })])
     expect(screen.getByTestId('review-notice')).toHaveAttribute('data-tone', 'success')
@@ -370,7 +455,7 @@ describe('ReviewFlow', () => {
 
   it('shows the reviews used today, the new one included, once another automated review starts', () => {
     mocks.validate.mockImplementationOnce((_vars: unknown, options: { onSuccess: () => void }) => options.onSuccess())
-    reviewAgain([verdict(), event('review.automated_started', { trigger: 'publish' }, 1000)])
+    reviewAgain([verdict(), event('review.automated_started', { trigger: 'publish' }, 1000)], handled, 1)
     expect(screen.getByTestId('reviewing-attempts')).toHaveTextContent('2 of 5 used today')
   })
 
@@ -382,6 +467,9 @@ describe('ReviewFlow', () => {
     }
     renderFlow(pending, [comment, event('review.automated_passed', { verdict: 'passed', items: [] }, 1000)])
     expect(screen.getByTestId('review-comment-count')).toHaveTextContent('1')
+    // The comment replaces the passed review's notice: the pill already says a curator has it.
+    expect(screen.getByTestId('review-notice')).toHaveAttribute('data-tone', 'info')
+    expect(screen.getByTestId('review-notice')).toHaveTextContent('A curator left you a comment')
     expect(screen.getByTestId('review-notice')).not.toHaveTextContent('Is the tail meant to be a tiara?')
     const reply = screen.getByTestId('review-reply')
     expect(reply).toHaveTextContent('View comment')

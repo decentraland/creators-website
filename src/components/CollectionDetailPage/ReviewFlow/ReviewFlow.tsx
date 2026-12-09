@@ -3,7 +3,8 @@ import {
   ChatBubbleOutlineIcon as CommentIcon,
   CheckCircleOutlineIcon as CheckIcon,
   ErrorOutlineIcon as ErrorIcon,
-  InfoOutlinedIcon as InfoIcon
+  InfoOutlinedIcon as InfoIcon,
+  SyncIcon
 } from '~/components/Icons'
 import { useTranslation } from '~/intl'
 import { Button } from '~/components/Button'
@@ -28,16 +29,17 @@ import {
 } from '~/lib/curation'
 import {
   countUnansweredComments,
-  countValidationAttempts,
   getAutomatedIssuesByItem,
-  getValidationAttemptsLeft,
   getLatestVerdict,
+  getUnansweredComment,
+  VALIDATION_ATTEMPTS_PER_DAY,
+  getVerdictChecks,
   hasOpenAppeal,
   isFinalValidationError,
+  isLimitReachedHandoff,
   isUnsupportedItemsReview,
   isValidationInProgress,
   latestStageEvent,
-  startOfUtcDay,
   type CollectionEvent
 } from '~/lib/events'
 import { hasUpdatesSinceRejection } from '~/lib/itemSync'
@@ -45,12 +47,13 @@ import { type Item } from '~/lib/items'
 import { useNotifications } from '~/lib/notifications'
 import {
   AdditionalReviewModal,
-  AutomatedIssuesModal,
   DailyLimitModal,
   RequestCuratorReviewModal,
   ReviewingModal,
   SentForReviewModal
 } from './ReviewModals'
+import { AutomatedIssuesModal } from '~/components/AutomatedIssuesModal'
+import { ConfirmModal } from '~/components/ConfirmModal'
 import {
   dismissReviewNotice,
   markReviewModalSeen,
@@ -61,10 +64,9 @@ import { type ItemCheck } from '~/lib/validation'
 import styles from './ReviewFlow.module.css'
 
 /** What the page asks for: a modal (right after publishing, or at the daily limit), another automated review, or a curator's. */
-export type ReviewFlowRequest = 'reviewing' | 'limit' | 'validate' | 'appeal'
+export type ReviewFlowRequest = 'reviewing' | 'limit' | 'validate' | 'appeal' | 'issues' | 'activity'
 
-type ReviewModal =
-  Exclude<ReviewFlowRequest, 'validate' | 'appeal'> | 'issues' | 'request' | 'sent' | 'additional' | 'activity'
+type ReviewModal = Exclude<ReviewFlowRequest, 'appeal'> | 'request' | 'sent' | 'additional'
 
 type Props = {
   collection: Collection
@@ -72,11 +74,15 @@ type Props = {
   curation: CollectionCuration | null
   /** `null` while the timeline is unavailable: no notice shows then, as without auto curation. */
   events: CollectionEvent[] | null
+  /** Across every collection of the creator, as the server counts them. */
+  reviewsUsedToday: number
   items: Item[]
   /** Owner or collaborator: may review again and ask for a curator. */
   canManage: boolean
   request: ReviewFlowRequest | null
   onRequestHandled: () => void
+  /** Only the modals the page asks for, for pages that show the review state their own way (the item editor). */
+  modalsOnly?: boolean
 }
 
 /**
@@ -88,18 +94,21 @@ export function ReviewFlow({
   address,
   curation,
   events,
+  reviewsUsedToday,
   items,
   canManage,
   request,
-  onRequestHandled
+  onRequestHandled,
+  modalsOnly = false
 }: Props) {
   const { t } = useTranslation()
   const showToast = useNotifications(state => state.showToast)
   const requestValidation = useRequestValidation(address)
   const appeal = useAppealCuration(address)
   const [modal, setModal] = useState<ReviewModal | null>(null)
-  // The run just started is counted before the refreshed timeline lists it.
-  const [startedRuns, setStartedRuns] = useState(1)
+  // A run started here is counted before the refreshed timeline lists it. After a publish nothing is known
+  // until the published collection's timeline loads, and that count already includes the run.
+  const [startedRuns, setStartedRuns] = useState<number | null>(null)
 
   const timeline = useMemo(() => events ?? [], [events])
   const stage = useMemo(() => getReviewStage(collection, curation, events), [collection, curation, events])
@@ -108,13 +117,20 @@ export function ReviewFlow({
     const byItem = getAutomatedIssuesByItem(timeline, items)
     return items.filter(item => byItem.has(item.id)).map(item => ({ item, issues: byItem.get(item.id)! }))
   }, [timeline, items])
-  // The allowance resets at 00:00 UTC, so the count is redone when the day changes, not only when events do.
-  const today = startOfUtcDay(Date.now())
-  const attemptsUsed = useMemo(() => countValidationAttempts(timeline, today), [timeline, today])
+  // The modal keeps what the run found after an item is saved, so the creator can still check it while fixing.
+  const verdictFindings = useMemo(
+    () => (verdict?.payload.verdict === 'rejected' ? getVerdictChecks(verdict.payload, items) : []),
+    [verdict, items]
+  )
+  const attemptsUsed = reviewsUsedToday
   const running = useMemo(() => isValidationInProgress(timeline), [timeline])
   const appealOpen = useMemo(() => hasOpenAppeal(timeline), [timeline])
   const cause = useMemo(() => latestStageEvent(timeline), [timeline])
   const curatorComments = useMemo(() => countUnansweredComments(timeline, 'creator'), [timeline])
+  const commentAfterStage = useMemo(() => {
+    const comment = getUnansweredComment(timeline, 'creator')
+    return !!comment && (!cause || timeline.indexOf(comment) < timeline.indexOf(cause))
+  }, [timeline, cause])
 
   const open = useCallback(
     (next: ReviewModal) => {
@@ -130,28 +146,27 @@ export function ReviewFlow({
       showToast(t('review_flow.running'), { type: 'warn' })
       return
     }
-    // Counted now, not from the last render: a tab left open past 00:00 UTC has its allowance back.
-    if (getValidationAttemptsLeft(timeline) === 0) {
-      open('limit')
-      return
-    }
     startValidation(
-      { collection, events: timeline },
+      { collection, reviewsUsedToday },
       {
         onSuccess: () => {
-          setStartedRuns(countValidationAttempts(timeline) + 1)
+          setStartedRuns(reviewsUsedToday + 1)
           open('reviewing')
         },
         onError: error => {
-          if (error instanceof ValidationLimitError) open('limit')
-          else if (isValidationRunning(error)) showToast(t('review_flow.running'), { type: 'warn' })
+          if (error instanceof ValidationLimitError) {
+            open('limit')
+            return
+          }
+          setModal(null)
+          if (isValidationRunning(error)) showToast(t('review_flow.running'), { type: 'warn' })
           else if (isReviewConflict(error)) showToast(t('review_flow.nothing_to_validate'), { type: 'warn' })
           else if (isCollectionBusy(error)) showToast(t('review_flow.busy'), { type: 'warn' })
           else showToast(t('review_flow.validation_error'), { type: 'error' })
         }
       }
     )
-  }, [running, timeline, collection, startValidation, showToast, t, open])
+  }, [running, reviewsUsedToday, collection, startValidation, showToast, t, open])
 
   const requestReview = useCallback(() => {
     if (appealOpen) {
@@ -163,27 +178,32 @@ export function ReviewFlow({
 
   useEffect(() => {
     if (!request) return
-    if (request === 'validate') validateAgain()
-    else if (request === 'appeal') requestReview()
-    else open(request)
+    if (request === 'validate') {
+      if (running) showToast(t('review_flow.running'), { type: 'warn' })
+      else open('validate')
+    } else if (request === 'appeal') requestReview()
+    else {
+      if (request === 'reviewing') setStartedRuns(null)
+      open(request)
+    }
     onRequestHandled()
-  }, [request, open, validateAgain, requestReview, onRequestHandled])
+  }, [request, running, open, requestReview, onRequestHandled, showToast, t])
 
   // The verdict and the hand-off announce themselves once; the notice reopens the findings any time.
   useEffect(() => {
-    if (modal || !canManage) return
+    if (modal || !canManage || modalsOnly) return
     if (stage === ReviewStage.REJECTED_BY_VALIDATOR && verdict && automatedResults.length > 0) {
       const key = `verdict:${verdict.id}`
       if (wasReviewModalSeen(collection.id, key)) return
       markReviewModalSeen(collection.id, key)
       open('issues')
-    } else if (stage === ReviewStage.NEEDS_CURATOR && cause) {
+    } else if (stage === ReviewStage.NEEDS_CURATOR && cause && !isLimitReachedHandoff(cause)) {
       const key = `handoff:${cause.id}`
       if (wasReviewModalSeen(collection.id, key)) return
       markReviewModalSeen(collection.id, key)
       open('additional')
     }
-  }, [modal, canManage, stage, verdict, automatedResults.length, cause, collection.id, open])
+  }, [modal, canManage, modalsOnly, stage, verdict, automatedResults.length, cause, collection.id, open])
 
   // Once the feedback behind a rejection was read, the notice goes away: the feedback stays in the activity and the editor.
   const noticeKey =
@@ -229,10 +249,35 @@ export function ReviewFlow({
 
   const modals = (
     <>
-      {modal === 'reviewing' && <ReviewingModal attemptsUsed={Math.max(attemptsUsed, startedRuns)} onDone={close} />}
+      {modal === 'reviewing' && (
+        <ReviewingModal
+          attemptsUsed={startedRuns !== null ? Math.max(attemptsUsed, startedRuns) : events ? attemptsUsed : null}
+          onDone={close}
+        />
+      )}
+      {modal === 'validate' && (
+        <ConfirmModal
+          icon={<SyncIcon />}
+          title={t('collection_detail_page.request_review.title')}
+          description={t('collection_detail_page.request_review.description_automated')}
+          busy={requestValidation.isPending}
+          onClose={close}
+          cancel={{
+            label: t('collection_detail_page.request_review.cancel'),
+            onClick: close,
+            testId: 'validate-again-cancel'
+          }}
+          confirm={{
+            label: t('collection_detail_page.request_review.confirm'),
+            onClick: validateAgain,
+            testId: 'validate-again-confirm'
+          }}
+          testId="validate-again-modal"
+        />
+      )}
       {modal === 'issues' && (
         <AutomatedIssuesModal
-          results={automatedResults}
+          results={verdictFindings}
           onRequestReview={canManage ? requestReview : undefined}
           onClose={close}
         />
@@ -249,7 +294,8 @@ export function ReviewFlow({
       {modal === 'sent' && <SentForReviewModal onDone={close} />}
       {modal === 'limit' && (
         <DailyLimitModal
-          attemptsUsed={attemptsUsed}
+          // Only the server's refusal opens it, and the cached count may not include the other collections' runs yet.
+          attemptsUsed={Math.max(attemptsUsed, VALIDATION_ATTEMPTS_PER_DAY)}
           busy={appeal.isPending}
           error={appealError}
           onRequestReview={canAppeal ? requestReviewNow : undefined}
@@ -263,13 +309,14 @@ export function ReviewFlow({
           address={address}
           items={items}
           commentAs={canManage && hasReviewConversation(curation) ? 'creator' : undefined}
+          onRequestReview={canManage && stage === ReviewStage.REJECTED_BY_VALIDATOR ? requestReview : undefined}
           onClose={close}
         />
       )}
     </>
   )
 
-  if (!collection.isPublished) return modals
+  if (modalsOnly || !collection.isPublished) return modals
 
   let text: string | null = null
   let tone: 'info' | 'success' | 'error' | undefined
@@ -283,6 +330,8 @@ export function ReviewFlow({
       tone = 'success'
       break
     case ReviewStage.NEEDS_CURATOR:
+      // The creator chose the curator at the daily limit: the Under review pill says it, as after an appeal.
+      if (isLimitReachedHandoff(cause)) break
       text = t(
         isUnsupportedItemsReview(cause) || isFinalValidationError(cause)
           ? 'review_flow.notice.needs_curator'
@@ -299,29 +348,34 @@ export function ReviewFlow({
       tone = 'error'
       break
   }
-  // A read rejection leaves only the comments hint, if a curator wrote since.
-  if (noticeDismissed) {
+  // The newer of the stage's outcome and the curator's unanswered comment leads the notice; the count stays either way.
+  const commentIsNewer = curatorComments > 0 && commentAfterStage
+  const withCurator = stage === ReviewStage.AWAITING_CURATOR || stage === ReviewStage.NEEDS_CURATOR
+  // A read rejection leaves only the comments hint, if a curator wrote since; an older comment brings the outcome back.
+  const outcomeHidden = noticeDismissed && (curatorComments === 0 || commentIsNewer)
+  if (outcomeHidden || (withCurator && canManage && commentIsNewer)) {
     text = null
     tone = 'info'
   }
   if (!text && curatorComments === 0) return modals
 
   // The findings modal carries the creator's next steps, so the notice only opens it.
-  const hasIssues = !noticeDismissed && stage === ReviewStage.REJECTED_BY_VALIDATOR && automatedResults.length > 0
+  const hasIssues = !outcomeHidden && stage === ReviewStage.REJECTED_BY_VALIDATOR && verdictFindings.length > 0
   // A curator's reasons and message are read in the activity, and the next review is asked for from the page.
-  const curatorFixes = !noticeDismissed && stage === ReviewStage.REJECTED_BY_CURATOR
+  const curatorFixes = !outcomeHidden && stage === ReviewStage.REJECTED_BY_CURATOR
   // Reading the feedback comes first; once items were updated, asking for the review does.
   const fixesMade = curatorFixes && hasUpdatesSinceRejection(curation, items)
   // Only a curator's unanswered comments are flagged here; writing first is done from the activity.
   const canReply = canManage && events !== null && curatorComments > 0
   const commentsHint = t('review_flow.notice.curator_comments', { count: curatorComments })
+  const otherAction = hasIssues || curatorFixes
 
   return (
     <>
       <div
         className={styles.notice}
         data-testid="review-notice"
-        data-stage={(!noticeDismissed && stage) || undefined}
+        data-stage={(!outcomeHidden && stage) || undefined}
         data-tone={tone ?? 'info'}
       >
         <p className={styles.noticeText}>
@@ -339,6 +393,25 @@ export function ReviewFlow({
         )}
         {(hasIssues || curatorFixes || canReply) && (
           <div className={styles.noticeActions}>
+            {/* Next to another action the count itself opens the comments, so the notice keeps one button. */}
+            {canReply && otherAction && (
+              <Tooltip
+                content={t('review_flow.view_comments', { count: curatorComments })}
+                asChild
+                testId="review-comment-count-tooltip"
+              >
+                <button
+                  type="button"
+                  className={styles.commentCount}
+                  data-testid="review-comment-count"
+                  aria-label={commentsHint}
+                  onClick={() => open('activity')}
+                >
+                  <CommentIcon fontSize="small" aria-hidden />
+                  {curatorComments}
+                </button>
+              </Tooltip>
+            )}
             {hasIssues && (
               <Button
                 type="button"
@@ -350,27 +423,6 @@ export function ReviewFlow({
                 {t('review_flow.issues.see')}
               </Button>
             )}
-            {canReply && (
-              <>
-                <Tooltip content={commentsHint} describeChild asChild testId="review-comment-count-tooltip">
-                  <span className={styles.commentCount} tabIndex={0} data-testid="review-comment-count">
-                    <CommentIcon fontSize="small" aria-hidden />
-                    {curatorComments}
-                  </span>
-                </Tooltip>
-                {!curatorFixes && (
-                  <Button
-                    type="button"
-                    variant="dark"
-                    size="sm"
-                    data-testid="review-reply"
-                    onClick={() => open('activity')}
-                  >
-                    {t('review_flow.view_comments', { count: curatorComments })}
-                  </Button>
-                )}
-              </>
-            )}
             {curatorFixes && (
               <Button
                 type="button"
@@ -381,6 +433,25 @@ export function ReviewFlow({
               >
                 {t('review_flow.issues.see')}
               </Button>
+            )}
+            {canReply && !otherAction && (
+              <>
+                <Tooltip content={commentsHint} describeChild asChild testId="review-comment-count-tooltip">
+                  <span className={styles.commentCount} tabIndex={0} data-testid="review-comment-count">
+                    <CommentIcon fontSize="small" aria-hidden />
+                    {curatorComments}
+                  </span>
+                </Tooltip>
+                <Button
+                  type="button"
+                  variant="dark"
+                  size="sm"
+                  data-testid="review-reply"
+                  onClick={() => open('activity')}
+                >
+                  {t('review_flow.view_comments', { count: curatorComments })}
+                </Button>
+              </>
             )}
           </div>
         )}
