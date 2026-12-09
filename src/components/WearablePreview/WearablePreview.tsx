@@ -8,11 +8,8 @@ import type {
   TranslationControlsProps
 } from './types'
 
-// TEMP(QA): the wearable-preview #230 branch preview, which forwards freeOrbit. Revert before merging.
-const QA_WEARABLE_PREVIEW_URL = 'https://wearable-preview-git-feat-unity-free-orbit-decentraland1.vercel.app'
-
 export function WearablePreview(props: WearablePreviewProps) {
-  return <Ui2WearablePreview {...props} baseUrl={QA_WEARABLE_PREVIEW_URL} />
+  return <Ui2WearablePreview {...props} />
 }
 
 export function createWearablePreviewController(id: string): WearablePreviewController {
