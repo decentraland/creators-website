@@ -428,7 +428,10 @@ describe('ReviewFlow', () => {
     const notice = screen.getByTestId('review-notice')
     expect(notice).toHaveAttribute('data-stage', ReviewStage.REJECTED_BY_VALIDATOR)
     expect(screen.getByTestId('review-see-issues')).toBeInTheDocument()
-    expect(screen.getByTestId('review-comment-count')).toHaveTextContent('1')
+    // Next to the findings, the count is the way to the comment: one button in the notice.
+    expect(screen.queryByTestId('review-reply')).toBeNull()
+    fireEvent.click(screen.getByTestId('review-comment-count'))
+    expect(screen.getByTestId('activity-modal-stub')).toBeInTheDocument()
   })
 
   it('tells the creator in green that the automated review passed', () => {

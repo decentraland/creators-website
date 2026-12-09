@@ -366,6 +366,7 @@ export function ReviewFlow({
   // Only a curator's unanswered comments are flagged here; writing first is done from the activity.
   const canReply = canManage && events !== null && curatorComments > 0
   const commentsHint = t('review_flow.notice.curator_comments', { count: curatorComments })
+  const otherAction = hasIssues || curatorFixes
 
   return (
     <>
@@ -390,6 +391,25 @@ export function ReviewFlow({
         )}
         {(hasIssues || curatorFixes || canReply) && (
           <div className={styles.noticeActions}>
+            {/* Next to another action the count itself opens the comments, so the notice keeps one button. */}
+            {canReply && otherAction && (
+              <Tooltip
+                content={t('review_flow.view_comments', { count: curatorComments })}
+                asChild
+                testId="review-comment-count-tooltip"
+              >
+                <button
+                  type="button"
+                  className={styles.commentCount}
+                  data-testid="review-comment-count"
+                  aria-label={commentsHint}
+                  onClick={() => open('activity')}
+                >
+                  <CommentIcon fontSize="small" aria-hidden />
+                  {curatorComments}
+                </button>
+              </Tooltip>
+            )}
             {hasIssues && (
               <Button
                 type="button"
@@ -401,27 +421,6 @@ export function ReviewFlow({
                 {t('review_flow.issues.see')}
               </Button>
             )}
-            {canReply && (
-              <>
-                <Tooltip content={commentsHint} describeChild asChild testId="review-comment-count-tooltip">
-                  <span className={styles.commentCount} tabIndex={0} data-testid="review-comment-count">
-                    <CommentIcon fontSize="small" aria-hidden />
-                    {curatorComments}
-                  </span>
-                </Tooltip>
-                {!curatorFixes && (
-                  <Button
-                    type="button"
-                    variant="dark"
-                    size="sm"
-                    data-testid="review-reply"
-                    onClick={() => open('activity')}
-                  >
-                    {t('review_flow.view_comments', { count: curatorComments })}
-                  </Button>
-                )}
-              </>
-            )}
             {curatorFixes && (
               <Button
                 type="button"
@@ -432,6 +431,25 @@ export function ReviewFlow({
               >
                 {t('review_flow.issues.see')}
               </Button>
+            )}
+            {canReply && !otherAction && (
+              <>
+                <Tooltip content={commentsHint} describeChild asChild testId="review-comment-count-tooltip">
+                  <span className={styles.commentCount} tabIndex={0} data-testid="review-comment-count">
+                    <CommentIcon fontSize="small" aria-hidden />
+                    {curatorComments}
+                  </span>
+                </Tooltip>
+                <Button
+                  type="button"
+                  variant="dark"
+                  size="sm"
+                  data-testid="review-reply"
+                  onClick={() => open('activity')}
+                >
+                  {t('review_flow.view_comments', { count: curatorComments })}
+                </Button>
+              </>
             )}
           </div>
         )}
