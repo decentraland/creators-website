@@ -4,7 +4,7 @@
 import { TradeAssetType } from '@dcl/schemas'
 import { config } from '~/config'
 import { signedFetch } from '~/lib/auth'
-import { type SalePrice } from '~/lib/sales'
+import { usdWeiToCredits, type SalePrice } from '~/lib/sales'
 
 /** A primary listing cancelled by the signature-index bump, with the price it asked for. */
 export type CancelledListing = {
@@ -24,7 +24,6 @@ type WireCancelledTrade = {
 }
 
 const PAGE_SIZE = 100
-const USD_WEI_PER_CREDIT = 10n ** 17n
 const WEI = /^\d+$/
 const AUTH_METADATA = { signer: 'dcl:builder' }
 
@@ -32,8 +31,7 @@ function toPrice(price: WireCancelledTrade['price']): SalePrice | null {
   if (!price || !WEI.test(price.amount)) return null
   const amount = BigInt(price.amount)
   if (price.assetType === TradeAssetType.USD_PEGGED_MANA) {
-    // marketplace-server rounds a USD price up to whole credits, so the creator sees the same number here.
-    return { kind: 'credits', credits: Number((amount + USD_WEI_PER_CREDIT - 1n) / USD_WEI_PER_CREDIT) }
+    return { kind: 'credits', credits: usdWeiToCredits(amount) }
   }
   if (price.assetType === TradeAssetType.ERC20)
     return amount === 0n ? { kind: 'free' } : { kind: 'mana', manaWei: amount }

@@ -18,19 +18,19 @@ export function CancelledCollectionsNotice({ address, listings }: Props) {
   const groups = useMemo(() => cancelledContracts(listings), [listings])
   const contracts = useMemo(() => groups.map(group => group.contractAddress), [groups])
   const collections = useCollectionsByContract(address, contracts)
-  // Only collections the wallet can open are named, so the count matches the list.
-  const rows = useMemo(
-    () =>
-      collections.map(collection => ({
-        collection,
-        count: groups.find(group => group.contractAddress === collection.contractAddress?.toLowerCase())?.count ?? 0
-      })),
-    [collections, groups]
-  )
-  const listingIds = useMemo(() => {
-    const shown = new Set(collections.map(collection => collection.contractAddress?.toLowerCase()))
-    return listings.filter(listing => shown.has(listing.contractAddress)).map(listing => listing.id)
-  }, [collections, listings])
+  // Shown once every lookup settled, and only the collections the wallet can open, so the count matches the list.
+  const { rows, listingIds } = useMemo(() => {
+    const counts = new Map(groups.map(group => [group.contractAddress, group.count]))
+    const found = (collections ?? []).map(collection => ({
+      collection,
+      count: counts.get(collection.contractAddress?.toLowerCase() ?? '') ?? 0
+    }))
+    const shown = new Set(found.map(row => row.collection.contractAddress?.toLowerCase()))
+    return {
+      rows: found,
+      listingIds: listings.filter(listing => shown.has(listing.contractAddress)).map(listing => listing.id)
+    }
+  }, [collections, groups, listings])
 
   return (
     <CancelledListingsNotice

@@ -154,9 +154,9 @@ const CollectionDetailPage = () => {
   const topUpReturn = useMemo(() => parseTopUpReturn(searchParams), [searchParams])
   const [addItemsFiles, setAddItemsFiles] = useState<File[] | null>(null)
   const [isDragging, setDragging] = useState(false)
-  const [sellingItem, setSellingItem] = useState<Item | null>(null)
-  // The price of a cancelled listing the creator is putting on sale again, which the sell form starts from.
-  const [relistPrice, setRelistPrice] = useState<SalePrice | null>(null)
+  // `price` prefills the form when the creator puts a cancelled listing on sale again.
+  const [selling, setSelling] = useState<{ item: Item; price?: SalePrice | null } | null>(null)
+  const setSellingItem = useCallback((item: Item) => setSelling({ item }), [])
   // The price dialog keeps the listing it opened with: the flow rewrites the listings cache itself.
   const [priceEdit, setPriceEdit] = useState<{ item: Item; listing: ItemListing & { tradeId: string } } | null>(null)
   const filesInputRef = useRef<HTMLInputElement>(null)
@@ -245,10 +245,7 @@ const CollectionDetailPage = () => {
   const [isTransferring, setTransferring] = useState(false)
   const listingsQuery = useCollectionListings(withMarket ? standardCollection.contractAddress : undefined)
   const cancelledListings = useCancelledListings(withMarket && isSeller ? address : undefined)
-  const relist = useCallback((item: Item, price: SalePrice | null) => {
-    setRelistPrice(price)
-    setSellingItem(item)
-  }, [])
+  const relist = useCallback((item: Item, price: SalePrice | null) => setSelling({ item, price }), [])
   const listings = listingsQuery.data
   // `undefined` keeps the price cell blank while the catalog loads; a failed request shows no price rather than an error.
   const listingFor = (item: Item) =>
@@ -851,7 +848,7 @@ const CollectionDetailPage = () => {
             />
           )}
 
-          {address && withMarket && isSeller && allItems && cancelledListings.length > 0 && (
+          {address && standardCollection && allItems && cancelledListings.length > 0 && (
             <CancelledItemsNotice
               address={address}
               collection={standardCollection}
@@ -1213,17 +1210,14 @@ const CollectionDetailPage = () => {
               onClose={() => setEndingDiscount(null)}
             />
           )}
-          {sellingItem && session && (
+          {selling && session && (
             <SellItemFlow
-              item={sellingItem}
+              item={selling.item}
               collection={collection}
               session={session}
-              hasPendingChanges={hasPendingChanges(syncs.get(sellingItem.id)?.status)}
-              initialValues={relistPrice ? sellValuesForPrice(relistPrice) : undefined}
-              onClose={() => {
-                setSellingItem(null)
-                setRelistPrice(null)
-              }}
+              hasPendingChanges={hasPendingChanges(syncs.get(selling.item.id)?.status)}
+              initialValues={selling.price ? sellValuesForPrice(selling.price) : undefined}
+              onClose={() => setSelling(null)}
             />
           )}
         </>

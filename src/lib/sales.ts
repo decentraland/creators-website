@@ -111,6 +111,11 @@ export function creditsToUsdWei(credits: number): string {
   return (BigInt(credits) * USD_WEI_PER_CREDIT).toString()
 }
 
+/** A USD-pegged amount in whole credits, rounded up as marketplace-server rounds it. */
+export function usdWeiToCredits(usdWei: bigint): number {
+  return Number((usdWei + USD_WEI_PER_CREDIT - 1n) / USD_WEI_PER_CREDIT)
+}
+
 function formatUsd(dollars: number): string {
   return dollars.toLocaleString('en-US', {
     style: 'currency',

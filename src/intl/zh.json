@@ -2270,13 +2270,13 @@
   "cancelled_listings": {
     "dismiss": "关闭",
     "collections": {
-      "title": "{count, plural, other {您有 # 个物品的出售已被取消}}",
-      "description": "Decentraland 升级了 Marketplace，旧版本上签署的出售因此被取消。请打开每个系列，重新上架其中的物品。",
-      "listings": "{count, plural, other {# 个出售}}"
+      "title": "{count, plural, other {您有 # 个物品挂单已被取消}}",
+      "description": "Decentraland 升级了 Marketplace，旧版本上签署的挂单因此被取消。请打开每个系列，重新上架其中的物品。",
+      "listings": "{count, plural, other {# 个挂单}}"
     },
     "collection": {
-      "title": "{count, plural, other {此系列中有 # 个出售已被取消}}",
-      "description": "Decentraland 升级了 Marketplace，旧版本上签署的出售因此被取消。请重新上架这些物品，让买家可以继续获得它们。",
+      "title": "{count, plural, other {此系列中有 # 个挂单已被取消}}",
+      "description": "Decentraland 升级了 Marketplace，旧版本上签署的挂单因此被取消。请重新上架这些物品，让买家可以继续获得它们。",
       "previous_price": "原价：",
       "put_on_sale": "重新上架出售"
     }
