@@ -120,7 +120,7 @@ describe('CollectionActivityModal', () => {
     const lines = screen.getAllByTestId('activity-line').map(line => line.textContent)
     expect(lines).toEqual([
       'requested fixes',
-      'requested a human review',
+      'requested a curator review',
       'Automated review found issues in 1 item',
       'assigned the review to Curator Jane',
       'Automated review started (requested by the creator)',

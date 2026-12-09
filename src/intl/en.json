@@ -2237,7 +2237,7 @@
       "review.automated_rejected": "Automated review found issues in {count, plural, one {# item} other {# items}}",
       "review.automated_error": "Automated review restarted",
       "review.automated_error_curator": "Automated review failed and will be retried",
-      "review.appeal_requested": "requested a human review",
+      "review.appeal_requested": "requested a curator review",
       "review.assigned": "assigned the review to {assignee}",
       "review.unassigned": "unassigned the review",
       "review.approved": "approved the collection",

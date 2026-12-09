@@ -2237,7 +2237,7 @@
       "review.automated_rejected": "La revisión automática encontró problemas en {count, plural, one {# ítem} other {# ítems}}",
       "review.automated_error": "Revisión automática reiniciada",
       "review.automated_error_curator": "La revisión automática falló y se reintentará",
-      "review.appeal_requested": "pidió una revisión humana",
+      "review.appeal_requested": "pidió una revisión de un curador",
       "review.assigned": "asignó la revisión a {assignee}",
       "review.unassigned": "quitó la asignación de la revisión",
       "review.approved": "aprobó la colección",

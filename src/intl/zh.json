@@ -2237,7 +2237,7 @@
       "review.automated_rejected": "自动审核在 {count, plural, other {# 个物品}}中发现了问题",
       "review.automated_error": "自动审核已重新开始",
       "review.automated_error_curator": "自动审核失败，将会重试",
-      "review.appeal_requested": "申请了人工审核",
+      "review.appeal_requested": "申请了审核员审核",
       "review.assigned": "将审核指派给了 {assignee}",
       "review.unassigned": "取消了审核指派",
       "review.approved": "批准了该系列",
