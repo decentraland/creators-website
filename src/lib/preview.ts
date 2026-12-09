@@ -240,6 +240,8 @@ export function getPreviewZoom(emote: PreviewEmote | undefined): number {
   return ((multiplier - MIN_ZOOM) / (MAX_ZOOM - MIN_ZOOM)) * 100
 }
 
+export type EditorPreviewOptions = PreviewOptions & { freeOrbit?: boolean }
+
 /**
  * The full option set the iframe needs to dress and animate the avatar. Sent whole on every change:
  * wearable-preview replaces its overrides with each UPDATE rather than merging them.
@@ -249,9 +251,9 @@ export function buildPreviewOptions(
   avatar: AvatarAttributes,
   emote: PreviewEmote,
   showSceneBoundaries = false
-): PreviewOptions {
+): EditorPreviewOptions {
   const emoteSubject = isEmoteSubject(source)
-  const options: PreviewOptions = {
+  const options: EditorPreviewOptions = {
     bodyShape: avatar.bodyShape,
     skin: avatar.skin,
     eyes: avatar.eyes,
@@ -277,6 +279,8 @@ export function buildPreviewOptions(
   options.zoom = getPreviewZoom(emoteSubject ? undefined : emote)
   // ui2 has no prop for it, so it only reaches the iframe through the UPDATE message.
   options.zoomScale = PREVIEW_ZOOM_SCALE
+  // Unity only, and unknown to @dcl/schemas: lets the camera orbit vertically as far as Babylon's does.
+  options.freeOrbit = true
   if (!emoteSubject) options.emote = emote
   return options
 }
