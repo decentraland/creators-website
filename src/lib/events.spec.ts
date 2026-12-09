@@ -168,9 +168,10 @@ describe('getValidationResetIn', () => {
 })
 
 describe('countValidationAttempts', () => {
-  it('counts the runs the creator caused, never the sweep re-sends nor the verdicts', () => {
+  it('counts the runs the creator caused, never the server-started runs nor the verdicts', () => {
     const events = [
       event('review.automated_started', NOW, { trigger: 'sweep' }),
+      event('review.automated_started', NOW, { trigger: 'edit' }),
       event('review.automated_rejected', NOW - 1000),
       event('review.automated_started', NOW - 2000, { trigger: 'retry' }),
       event('review.automated_error', NOW - 3000),

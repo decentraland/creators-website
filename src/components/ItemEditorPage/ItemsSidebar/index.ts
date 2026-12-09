@@ -1,1 +1,1 @@
-export { ItemsSidebar, type EditorBack } from './ItemsSidebar'
+export { ItemsSidebar, type EditorBack, type ReviewFeedback } from './ItemsSidebar'

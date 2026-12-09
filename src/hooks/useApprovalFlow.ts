@@ -124,13 +124,9 @@ export function useApprovalFlow(
   collection: Collection,
   curation: CollectionCuration | null,
   mode: ApprovalMode,
-  reviewed: Item[],
-  /** What the curator tells the creator along with the approval; read when the request is approved. */
-  note = ''
+  reviewed: Item[]
 ) {
   const queryClient = useQueryClient()
-  const approvalNote = useRef(note)
-  approvalNote.current = note
   const address = session.address
   const chainId = getMaticChainId()
   const [view, setView] = useState<ApprovalView>({ kind: 'loading' })
@@ -240,19 +236,12 @@ export function useApprovalFlow(
             // A failed approval below must find this one on retry, not open another (builder-server answers 400).
             queryClient.setQueryData(key, opened)
           }
-          const text = approvalNote.current.trim()
-          queryClient.setQueryData(
-            key,
-            await updateCollectionCuration(address, collection.id, {
-              status: 'approved',
-              ...(text ? { note: text } : {})
-            })
-          )
+          queryClient.setQueryData(key, await updateCollectionCuration(address, collection.id, { status: 'approved' }))
         } catch (error) {
           void queryClient.invalidateQueries({ queryKey: key })
           throw error
         }
-        track('Approve curation', { collectionId: collection.id, has_note: !!approvalNote.current.trim() })
+        track('Approve curation', { collectionId: collection.id })
       }
       refresh()
       track('Approval flow completed', { collectionId: collection.id, mode })

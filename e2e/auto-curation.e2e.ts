@@ -86,23 +86,39 @@ describe('automated review', () => {
     await clickTestId(page, 'automated-issues-back')
     await page.waitForFunction(() => !document.querySelector('[data-testid="automated-issues-modal"]'))
 
-    // Seen once: while the rejection still stands, a reload shows the page, not the same verdict again.
+    // Read once: while the rejection still stands, a reload shows neither the verdict nor its notice again.
     await page.reload({ waitUntil: 'networkidle2' })
-    await waitForTestId(page, 'review-notice', 30_000)
+    await waitForTestId(page, 'request-curator-review-page', 30_000)
     expect(await isShown(page, 'automated-issues-modal')).toBe(false)
+    expect(await isShown(page, 'review-notice')).toBe(false)
 
     const chip = await waitForTestId(page, 'item-row-validation')
     expect(await chip.evaluate(el => el.getAttribute('data-status'))).toBe('errors')
     expect(await isShown(page, 'item-row-edit-name')).toBe(true)
 
-    await clickTestId(page, 'review-see-issues')
-    await clickTestId(page, 'automated-issues-request-review')
+    await clickTestId(page, 'request-curator-review-page')
     await waitForTestId(page, 'request-review-modal')
     await clickTestId(page, 'request-review-confirm')
     await waitForTestId(page, 'sent-for-review-modal-modal')
     expect(app.builder.curations.get(collection.id)?.status).toBe('pending')
     expect(app.builder.events.map(row => row.type)).toContain('review.appeal_requested')
     await app.waitForEvent('Appeal curation', { collectionId: collection.id })
+  })
+
+  it('keeps the feedback at hand in the editor and opens the activity from it', async () => {
+    const builder = {
+      collections: [collection],
+      items: [hat],
+      curations: [rejectedByValidator],
+      events: [start, rejection]
+    }
+    app = await launchApp({ path: `/collections/editor?collection=${collection.id}`, builder, flags: FLAGS })
+    const { page } = app
+
+    const card = await waitForTestId(page, 'items-sidebar-feedback', 30_000)
+    expect(await card.evaluate(el => el.getAttribute('data-source'))).toBe('automated')
+    await clickTestId(page, 'items-sidebar-feedback-open')
+    await waitForTestId(page, 'activity-modal')
   })
 
   it('pauses item editing while the automated review runs', async () => {

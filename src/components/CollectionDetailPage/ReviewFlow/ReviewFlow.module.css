@@ -15,6 +15,11 @@
     color: var(--color-info-lighter);
   }
 
+  &[data-tone="success"] {
+    background: var(--color-success-overlay);
+    color: var(--color-green);
+  }
+
   &[data-tone="error"] {
     background: var(--color-error-overlay);
     color: var(--color-error-text);

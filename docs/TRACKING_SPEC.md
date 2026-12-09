@@ -209,10 +209,10 @@ Committee actions keep the legacy names (the on-chain disable was "Reject collec
 | `Approval error details copied` | the curator copied a failure's raw details for support | `collectionId` |
 | `Approve collection` | the collection was approved (or enabled) on chain | `collectionId`, `txHash` |
 | `Approve collection error` |  | `collectionId`, `error` |
-| `Approve curation` | the pending review request was marked approved | `collectionId`, `has_note` |
+| `Approve curation` | the pending review request was marked approved | `collectionId` |
 | `Push curation` | a creator sent a collection back to the committee: an approved one's changes, or a rejected first review again | `collectionId`, `first_review`, `has_note` |
 | `Push curation error` |  | `collectionId`, `error` |
-| `Review Validation Result` | the review bar's checks of a collection's pending items first settle, once per collection opened (cached results included) | `collectionId`, `itemCount`, `errors`, `warnings`, `itemsWithIssues`, `durationMs` (from opening) |
+| `Review Validation Result` | the review bar's checks of a collection's pending items first settle, once per collection opened (cached results included); not sent when the automated review already has a verdict, since the bar runs no checks then | `collectionId`, `itemCount`, `errors`, `warnings`, `itemsWithIssues`, `durationMs` (from opening) |
 | `Review Validation Opened` | the curator opened the collection's validation results | `collectionId`, `status` (`warnings` \| `errors`) |
 | `Review Preview In World` | a **Preview in World** launch from the editor in review mode settles (desktop only) | `collectionId`, `itemCount`, `launched` (the desktop explorer opened; `false` = sent to the download page) |
 

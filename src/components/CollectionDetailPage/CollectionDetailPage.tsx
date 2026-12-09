@@ -793,6 +793,17 @@ const CollectionDetailPage = () => {
                   </Button>
                 </Tooltip>
               )}
+              {showReviewAgain && (
+                <Button
+                  type="button"
+                  variant="dark"
+                  data-desktop-only
+                  data-testid="request-curator-review-page"
+                  onClick={() => setReviewRequest('appeal')}
+                >
+                  {t('review_flow.request_review')}
+                </Button>
+              )}
               {address && (
                 <CollectionActionsMenu
                   collection={collection}

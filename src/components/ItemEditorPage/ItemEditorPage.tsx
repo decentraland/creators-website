@@ -23,6 +23,7 @@ import {
 } from '~/hooks/useCollection'
 import { useCommittee } from '~/hooks/useCommittee'
 import { useCollectionCuration } from '~/hooks/useCuration'
+import { CollectionActivityModal } from '~/components/CollectionActivityModal'
 import { useFeatureFlag } from '~/hooks/useFeatureFlag'
 import { FeatureFlag } from '~/lib/featureFlags'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
@@ -48,7 +49,7 @@ import {
   type Collection
 } from '~/lib/collections'
 import { parseUuidParam } from '~/lib/ids'
-import { ReviewStage, getCurationState, getReviewStage, curationListUrl } from '~/lib/curation'
+import { ReviewStage, getCurationState, getReviewStage, curationListUrl, hasReviewConversation } from '~/lib/curation'
 import { useCollectionEvents } from '~/hooks/useCollectionEvents'
 import { getAutomatedIssuesByItem } from '~/lib/events'
 import { toFileChangeSaveable, toPreviewItem, toSaveableItem, type ItemFileChange } from '~/lib/itemDraft'
@@ -79,7 +80,7 @@ import { useWallet } from '~/store/wallet'
 import { media } from '~/styles/theme'
 import { AvatarCustomizerDrawer, AvatarCustomizerToggle } from './AvatarCustomizer'
 import { CollectionPicker } from './CollectionPicker'
-import { ItemsSidebar, type EditorBack } from './ItemsSidebar'
+import { ItemsSidebar, type EditorBack, type ReviewFeedback } from './ItemsSidebar'
 import { MobilePreview } from './MobilePreview'
 import { SceneBoundariesToggle } from './SceneBoundariesToggle'
 import { PlaybackBar } from './PlaybackBar'
@@ -158,6 +159,8 @@ const ItemEditorPage = () => {
   const collection = collectionQuery.data
   // Linked collections have no owner: their third party's managers are who works on them.
   const hasRole = !!collection && (isLinked ? isManager : hasCollectionRole(collection, address))
+  // Review feedback and the creator's side of the conversation are for who manages the items, as on the detail page.
+  const canManage = !!collection && !isLinked && canManageCollectionItems(collection, address)
   // The automated review locks the items it judges and dresses them with its findings.
   const autoCuration = useFeatureFlag(FeatureFlag.AUTO_CURATION_REVIEW_FLOW).enabled
   const reviewCuration = useCollectionCuration(
@@ -179,6 +182,15 @@ const ItemEditorPage = () => {
     () => getAutomatedIssuesByItem(reviewEvents ?? [], itemsQuery.data ?? EMPTY_ITEMS),
     [reviewEvents, itemsQuery.data]
   )
+  const [isActivityOpen, setActivityOpen] = useState(false)
+  const reviewFeedback = useMemo<ReviewFeedback | undefined>(() => {
+    if (mode !== 'edit' || !canManage) return undefined
+    if (reviewStage === ReviewStage.REJECTED_BY_VALIDATOR)
+      return { source: 'automated', itemCount: automatedIssues.size, onOpen: () => setActivityOpen(true) }
+    if (reviewStage === ReviewStage.REJECTED_BY_CURATOR)
+      return { source: 'curator', itemCount: 0, onOpen: () => setActivityOpen(true) }
+    return undefined
+  }, [mode, canManage, reviewStage, automatedIssues])
   const items = itemsQuery.data ?? EMPTY_ITEMS
   // A linked collection under review: the sidebar sets apart the items this review is about.
   const pendingLinked = usePendingLinkedItems(address, mode === 'review' && isLinked ? collection : undefined)
@@ -868,6 +880,7 @@ const ItemEditorPage = () => {
       collapsed={sidebarCollapsed}
       onToggleCollapsed={toggleSidebar}
       review={sidebarReview}
+      feedback={reviewFeedback}
       canAddItems={isLinked ? canGrow : isDraftCollection && canManageCollectionItems(collection, address)}
       onRename={
         (isLinked ? canRename : isDraftCollection && canManageCollectionItems(collection, address))
@@ -932,6 +945,15 @@ const ItemEditorPage = () => {
 
       {addItemsFiles && collection && (
         <AddItemsModal collection={collection} address={address} files={addItemsFiles} onClose={closeAddItems} />
+      )}
+      {isActivityOpen && collection && (
+        <CollectionActivityModal
+          collection={collection}
+          address={address}
+          items={items}
+          commentAs={canManage && hasReviewConversation(reviewCuration.data ?? null) ? 'creator' : undefined}
+          onClose={() => setActivityOpen(false)}
+        />
       )}
       {isRenameOpen && collection && (
         <CollectionNameModal

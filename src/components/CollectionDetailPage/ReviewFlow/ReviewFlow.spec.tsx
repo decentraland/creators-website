@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { markReviewModalSeen } from '~/lib/reviewModalMemory'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { TranslationProvider } from '~/intl'
 import { BuilderServerError, ValidationLimitError } from '~/lib/builder'
@@ -27,8 +28,10 @@ vi.mock('~/hooks/useCollectionEvents', () => ({
   })
 }))
 vi.mock('~/components/CollectionActivityModal', () => ({
-  CollectionActivityModal: ({ commentAs }: { commentAs?: string }) => (
-    <div data-testid="activity-modal-stub" data-comment-as={commentAs} />
+  CollectionActivityModal: ({ commentAs, onClose }: { commentAs?: string; onClose: () => void }) => (
+    <div data-testid="activity-modal-stub" data-comment-as={commentAs}>
+      <button type="button" data-testid="activity-modal-stub-close" onClick={onClose} />
+    </div>
   )
 }))
 vi.mock('~/lib/notifications', () => ({
@@ -145,7 +148,7 @@ describe('ReviewFlow', () => {
     expect(screen.getByTestId('review-notice')).toHaveAttribute('data-stage', 'automated_reviewing')
   })
 
-  it("opens the validator's findings once per verdict and lets the creator reopen them", () => {
+  it("opens the validator's findings once per verdict, then leaves them to the activity", () => {
     const sameVerdict = verdict()
     const { unmount } = renderFlow(rejectedByValidator, [sameVerdict])
     expect(screen.getByTestId('automated-issues-title')).toHaveTextContent('Some items need your attention')
@@ -159,19 +162,23 @@ describe('ReviewFlow', () => {
 
     fireEvent.click(screen.getByTestId('automated-issues-back'))
     expect(screen.queryByTestId('automated-issues-modal')).toBeNull()
+    expect(screen.queryByTestId('review-notice')).toBeNull()
     unmount()
 
     renderFlow(rejectedByValidator, [sameVerdict])
     expect(screen.queryByTestId('automated-issues-modal')).toBeNull()
-    fireEvent.click(screen.getByTestId('review-see-issues'))
-    expect(screen.getByTestId('automated-issues-modal')).toBeInTheDocument()
+    expect(screen.queryByTestId('review-notice')).toBeNull()
   })
 
-  it('leaves only the way into the findings on the notice of an automated rejection', () => {
-    renderFlow(rejectedByValidator, [verdict()])
-    fireEvent.click(screen.getByTestId('automated-issues-back'))
-    expect(screen.getByTestId('review-see-issues')).toBeInTheDocument()
+  it('shows the notice of a new automated rejection until its findings are read', () => {
+    markReviewModalSeen('c1', 'verdict:unread')
+    const unread = { ...verdict(), id: 'unread' }
+    renderFlow(rejectedByValidator, [unread])
+    expect(screen.queryByTestId('automated-issues-modal')).toBeNull()
     expect(screen.queryByTestId('request-curator-review')).toBeNull()
+    fireEvent.click(screen.getByTestId('review-see-issues'))
+    fireEvent.click(screen.getByTestId('automated-issues-back'))
+    expect(screen.queryByTestId('review-notice')).toBeNull()
   })
 
   it('starts another automated review when the page asks for one', () => {
@@ -330,6 +337,41 @@ describe('ReviewFlow', () => {
     expect(screen.queryByTestId('request-curator-review')).toBeNull()
     fireEvent.click(screen.getByTestId('review-view-feedback'))
     expect(screen.getByTestId('activity-modal-stub')).toHaveAttribute('data-comment-as', 'creator')
+  })
+
+  // The dismissal outlives localStorage.clear() for the module's lifetime, so these use a request of their own.
+  it("hides a curator's rejection notice once the creator read the feedback", () => {
+    renderFlow({ ...rejectedByCurator, id: 'read-feedback' }, [event('review.rejected')])
+    fireEvent.click(screen.getByTestId('review-view-feedback'))
+    fireEvent.click(screen.getByTestId('activity-modal-stub-close'))
+    expect(screen.queryByTestId('review-notice')).toBeNull()
+  })
+
+  it('brings back only the reply for a curator comment written after the rejection was read', () => {
+    const rejection = { ...rejectedByCurator, id: 'read-then-comment' }
+    const { unmount } = renderFlow(rejection, [event('review.rejected')])
+    fireEvent.click(screen.getByTestId('review-view-feedback'))
+    fireEvent.click(screen.getByTestId('activity-modal-stub-close'))
+    unmount()
+
+    const comment = { ...event('review.comment', { message: 'Any news?' }), actor: 'curator' as const }
+    renderFlow(rejection, [comment, event('review.rejected', {}, 1000)])
+    const notice = screen.getByTestId('review-notice')
+    expect(notice).toHaveAttribute('data-tone', 'info')
+    expect(notice).not.toHaveAttribute('data-stage')
+    expect(screen.queryByTestId('review-view-feedback')).toBeNull()
+    expect(screen.getByTestId('review-reply')).toBeInTheDocument()
+  })
+
+  it('tells the creator in green that the automated review passed', () => {
+    renderFlow(pending, [event('review.automated_passed', { verdict: 'passed', items: [] })])
+    expect(screen.getByTestId('review-notice')).toHaveAttribute('data-tone', 'success')
+  })
+
+  it('shows the reviews used today, the new one included, once another automated review starts', () => {
+    mocks.validate.mockImplementationOnce((_vars: unknown, options: { onSuccess: () => void }) => options.onSuccess())
+    reviewAgain([verdict(), event('review.automated_started', { trigger: 'publish' }, 1000)])
+    expect(screen.getByTestId('reviewing-attempts')).toHaveTextContent('2 of 5 used today')
   })
 
   it('flags a curator comment waiting for an answer and opens the timeline to read it', () => {

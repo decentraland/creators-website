@@ -1,4 +1,6 @@
 import { useMemo } from 'react'
+import { ChatBubbleOutlineIcon as CommentIcon } from '~/components/Icons'
+import { Tooltip } from '~/components/Tooltip'
 import { useTranslation } from '~/intl'
 import { useRecentCollectionEvents } from '~/hooks/useCollectionEvents'
 import {
@@ -25,9 +27,12 @@ export function ReviewReplyBadge({ collection, address, className }: Props) {
   const recent = useRecentCollectionEvents(address, collection.id, inReview)
   const awaited = useMemo(() => !!recent.data && getAwaitedReply(recent.data) === 'creator', [recent.data])
   if (!awaited) return null
+  const label = t('review_flow.curator_replied')
   return (
-    <span className={cx(styles.badge, className)} data-testid="review-reply-badge">
-      {t('review_flow.curator_replied')}
-    </span>
+    <Tooltip content={label} asChild testId="review-reply-badge-tooltip">
+      <span className={cx(styles.badge, className)} role="img" aria-label={label} data-testid="review-reply-badge">
+        <CommentIcon fontSize="small" aria-hidden />
+      </span>
+    </Tooltip>
   )
 }
