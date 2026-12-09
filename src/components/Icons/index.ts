@@ -1,3 +1,4 @@
+export { AlertIcon } from './AlertIcon'
 export { ChevronDownIcon } from './ChevronDownIcon'
 export { CircleAndArrowIcon } from './CircleAndArrowIcon'
 export { ClockIcon } from './ClockIcon'
