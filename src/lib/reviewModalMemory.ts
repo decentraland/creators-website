@@ -29,3 +29,24 @@ export function markReviewModalSeen(collectionId: string, key: string): void {
     // Private windows may refuse writes: the modal then shows again on the next visit only.
   }
 }
+
+const DISMISSED_PREFIX = 'review-notice-dismissed:'
+
+/** Whether the creator already read the feedback behind this rejection notice, which then stays hidden. */
+export function wasReviewNoticeDismissed(collectionId: string, key: string): boolean {
+  if (seenThisVisit.has(`notice:${collectionId}:${key}`)) return true
+  try {
+    return storage()?.getItem(DISMISSED_PREFIX + collectionId) === key
+  } catch {
+    return false
+  }
+}
+
+export function dismissReviewNotice(collectionId: string, key: string): void {
+  seenThisVisit.add(`notice:${collectionId}:${key}`)
+  try {
+    storage()?.setItem(DISMISSED_PREFIX + collectionId, key)
+  } catch {
+    // Best effort, as for the modals.
+  }
+}

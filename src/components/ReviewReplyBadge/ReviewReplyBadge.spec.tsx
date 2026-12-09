@@ -35,7 +35,7 @@ describe('ReviewReplyBadge', () => {
   it('marks a collection under review whose curator is waiting for an answer', () => {
     recent.events = [{ type: 'review.comment', actor: 'curator' }]
     renderBadge(underReview)
-    expect(screen.getByTestId('review-reply-badge')).toHaveTextContent('Curator comment')
+    expect(screen.getByTestId('review-reply-badge')).toHaveAccessibleName('A curator is waiting for your reply')
   })
 
   it('shows nothing once the creator answered', () => {

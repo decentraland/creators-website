@@ -38,6 +38,8 @@ function totals(checks: ItemCheck[]) {
 export function ValidationGate({ collectionId, flow, validation, blockOnErrors, onPass, onClose }: Props) {
   const { t } = useTranslation()
   const [decided, setDecided] = useState(false)
+  // A render that runs ahead of the decision's state update (the parent re-rendering urgently) must not decide again.
+  const decidedRef = useRef(false)
   const openedAt = useRef(Date.now())
   // The items the issues view lists: those with issues when it opened, errors first. A re-run that clears
   // one keeps its card so the creator sees it pass.
@@ -83,7 +85,8 @@ export function ValidationGate({ collectionId, flow, validation, blockOnErrors, 
   const blocking = blockOnErrors || oversizedCount > 0
 
   useEffect(() => {
-    if (decided || validation.isValidating || sizes.isMeasuring) return
+    if (decidedRef.current || validation.isValidating || sizes.isMeasuring) return
+    decidedRef.current = true
     const flagged = checks.filter(check => check.issues.length > 0)
     const { errors, warnings } = totals(flagged)
     track('Publish Validation Result', {
@@ -104,17 +107,7 @@ export function ValidationGate({ collectionId, flow, validation, blockOnErrors, 
     const withErrors = flagged.filter(check => hasErrors(check.issues))
     const withWarnings = flagged.filter(check => !hasErrors(check.issues))
     setFlaggedIds([...withErrors, ...withWarnings].map(({ item }) => item.id))
-  }, [
-    decided,
-    validation.isValidating,
-    sizes.isMeasuring,
-    checks,
-    oversizedCount,
-    blocking,
-    collectionId,
-    flow,
-    onPass
-  ])
+  }, [validation.isValidating, sizes.isMeasuring, checks, oversizedCount, blocking, collectionId, flow, onPass])
 
   const flaggedChecks = useMemo(() => {
     const byId = new Map(checks.map(check => [check.item.id, check]))

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { BodyShape } from '@dcl/schemas'
 import { ValidationSeverity } from '~/lib/validation'
 import {
-  countValidationAttempts,
   getAutomatedIssuesByItem,
   getCuratorVerdict,
   getCurrentVerdict,
@@ -13,13 +12,11 @@ import {
   getUnansweredComment,
   getFailedItems,
   getLatestVerdict,
-  getValidationAttemptsLeft,
   groupVerdictItems,
   hasOpenAppeal,
   isFinalValidationError,
   isValidationInProgress,
   mergeBodyShapeFindings,
-  startOfUtcDay,
   toCuratorIssues,
   type CollectionEvent,
   type ValidationFinding,
@@ -27,7 +24,6 @@ import {
 } from './events'
 
 const NOW = Date.UTC(2026, 8, 29, 15, 0, 0)
-const TODAY = Date.UTC(2026, 8, 29, 0, 0, 0)
 
 let counter = 0
 function event(type: string, createdAt: number, payload: CollectionEvent['payload'] = {}): CollectionEvent {
@@ -164,64 +160,6 @@ describe('getValidationResetIn', () => {
   it('switches to minutes in the last hour', () => {
     expect(getValidationResetIn(Date.UTC(2026, 10, 14, 23, 0))).toEqual({ unit: 'minutes', count: 60 })
     expect(getValidationResetIn(Date.UTC(2026, 10, 14, 23, 59, 30))).toEqual({ unit: 'minutes', count: 1 })
-  })
-})
-
-describe('countValidationAttempts', () => {
-  it('counts the runs the creator caused, never the sweep re-sends nor the verdicts', () => {
-    const events = [
-      event('review.automated_started', NOW, { trigger: 'sweep' }),
-      event('review.automated_rejected', NOW - 1000),
-      event('review.automated_started', NOW - 2000, { trigger: 'retry' }),
-      event('review.automated_error', NOW - 3000),
-      event('review.automated_started', NOW - 4000, { trigger: 'changes' }),
-      event('review.automated_passed', NOW - 5000),
-      event('review.automated_started', NOW - 6000, { trigger: 'publish' })
-    ]
-    expect(countValidationAttempts(events, NOW)).toBe(3)
-    expect(getValidationAttemptsLeft(events, NOW)).toBe(2)
-  })
-
-  it("doesn't count a run whose request never reached the validator", () => {
-    const events = [
-      event('review.automated_error', NOW, { reason: 'publish_failed' }),
-      event('review.automated_started', NOW - 1, { trigger: 'retry' }),
-      event('review.automated_started', NOW - 1000, { trigger: 'publish' })
-    ]
-    expect(countValidationAttempts(events, NOW)).toBe(1)
-  })
-
-  it('reads one review used right after publishing', () => {
-    const events = [
-      event('review.automated_started', NOW, { trigger: 'publish' }),
-      event('collection.published', NOW - 1)
-    ]
-    expect(countValidationAttempts(events, NOW)).toBe(1)
-    expect(getValidationAttemptsLeft(events, NOW)).toBe(4)
-  })
-
-  it('resets at 00:00 UTC', () => {
-    const events = [
-      event('review.automated_started', TODAY + 1, { trigger: 'retry' }),
-      event('review.automated_started', TODAY - 1, { trigger: 'retry' })
-    ]
-    expect(startOfUtcDay(NOW)).toBe(TODAY)
-    expect(countValidationAttempts(events, NOW)).toBe(1)
-  })
-
-  it('resets after a curator decision', () => {
-    const events = [
-      event('review.automated_started', NOW - 1000, { trigger: 'retry' }),
-      event('review.approved', NOW - 2000),
-      event('review.automated_started', NOW - 3000, { trigger: 'retry' }),
-      event('review.automated_started', NOW - 4000, { trigger: 'publish' })
-    ]
-    expect(countValidationAttempts(events, NOW)).toBe(1)
-  })
-
-  it('clamps the attempts left at zero', () => {
-    const events = Array.from({ length: 6 }, (_, i) => event('review.automated_started', NOW - i, { trigger: 'retry' }))
-    expect(getValidationAttemptsLeft(events, NOW)).toBe(0)
   })
 })
 

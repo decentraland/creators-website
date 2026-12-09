@@ -97,6 +97,7 @@ export type RemoteCollectionEventsPage = {
   total: number
   page: number
   limit: number
+  reviewsUsedToday: number
 }
 
 export type RemoteItemCuration = {

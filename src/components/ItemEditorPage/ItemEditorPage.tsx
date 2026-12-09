@@ -23,6 +23,7 @@ import {
 } from '~/hooks/useCollection'
 import { useCommittee } from '~/hooks/useCommittee'
 import { useCollectionCuration } from '~/hooks/useCuration'
+import { ReviewFlow, type ReviewFlowRequest } from '~/components/CollectionDetailPage/ReviewFlow'
 import { useFeatureFlag } from '~/hooks/useFeatureFlag'
 import { FeatureFlag } from '~/lib/featureFlags'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
@@ -79,7 +80,7 @@ import { useWallet } from '~/store/wallet'
 import { media } from '~/styles/theme'
 import { AvatarCustomizerDrawer, AvatarCustomizerToggle } from './AvatarCustomizer'
 import { CollectionPicker } from './CollectionPicker'
-import { ItemsSidebar, type EditorBack } from './ItemsSidebar'
+import { ItemsSidebar, type EditorBack, type ReviewFeedback } from './ItemsSidebar'
 import { MobilePreview } from './MobilePreview'
 import { SceneBoundariesToggle } from './SceneBoundariesToggle'
 import { PlaybackBar } from './PlaybackBar'
@@ -158,27 +159,39 @@ const ItemEditorPage = () => {
   const collection = collectionQuery.data
   // Linked collections have no owner: their third party's managers are who works on them.
   const hasRole = !!collection && (isLinked ? isManager : hasCollectionRole(collection, address))
+  // Review feedback and the creator's side of the conversation are for who manages the items, as on the detail page.
+  const canManage = !!collection && !isLinked && canManageCollectionItems(collection, address)
   // The automated review locks the items it judges and dresses them with its findings.
   const autoCuration = useFeatureFlag(FeatureFlag.AUTO_CURATION_REVIEW_FLOW).enabled
   const reviewCuration = useCollectionCuration(
     mode === 'review' || (canReadCuration && autoCuration) ? address : undefined,
     collection
   )
-  const { events: reviewEvents } = useCollectionEvents(canReadCuration ? address : undefined, collection)
+  const { events: reviewEvents, reviewsUsedToday } = useCollectionEvents(
+    canReadCuration ? address : undefined,
+    collection
+  )
   const reviewStage = useMemo(
     () => (collection ? getReviewStage(collection, reviewCuration.data ?? null, reviewEvents) : null),
     [collection, reviewCuration.data, reviewEvents]
   )
   const reviewLocked = reviewStage === ReviewStage.AUTOMATED_REVIEWING
-  const curatorRequest = useMemo(() => {
-    const request = reviewCuration.data
-    if (mode === 'review' || reviewStage !== ReviewStage.REJECTED_BY_CURATOR || !request) return undefined
-    return { reasons: request.rejectionReasons ?? [], message: request.rejectionMessage }
-  }, [mode, reviewStage, reviewCuration.data])
   const automatedIssues = useMemo(
     () => getAutomatedIssuesByItem(reviewEvents ?? [], itemsQuery.data ?? EMPTY_ITEMS),
     [reviewEvents, itemsQuery.data]
   )
+  // The automated review's findings open in the modal that announced them, with the request for a curator;
+  // a curator's request for fixes is read in the activity.
+  const [reviewRequest, setReviewRequest] = useState<ReviewFlowRequest | null>(null)
+  const clearReviewRequest = useCallback(() => setReviewRequest(null), [])
+  const reviewFeedback = useMemo<ReviewFeedback | undefined>(() => {
+    if (mode !== 'edit' || !canManage) return undefined
+    if (reviewStage === ReviewStage.REJECTED_BY_VALIDATOR)
+      return { source: 'automated', itemCount: automatedIssues.size, onOpen: () => setReviewRequest('issues') }
+    if (reviewStage === ReviewStage.REJECTED_BY_CURATOR)
+      return { source: 'curator', itemCount: 0, onOpen: () => setReviewRequest('activity') }
+    return undefined
+  }, [mode, canManage, reviewStage, automatedIssues])
   const items = itemsQuery.data ?? EMPTY_ITEMS
   // A linked collection under review: the sidebar sets apart the items this review is about.
   const pendingLinked = usePendingLinkedItems(address, mode === 'review' && isLinked ? collection : undefined)
@@ -765,7 +778,6 @@ const ItemEditorPage = () => {
         address={address}
         editable={editable}
         showReadOnlyNote={mode !== 'review'}
-        curatorRequest={curatorRequest}
         readOnlyReason={
           isCollectionLocked(collection) ? 'lock' : reviewLocked ? 'reviewing' : isLinked ? 'linked' : 'role'
         }
@@ -868,6 +880,7 @@ const ItemEditorPage = () => {
       collapsed={sidebarCollapsed}
       onToggleCollapsed={toggleSidebar}
       review={sidebarReview}
+      feedback={reviewFeedback}
       canAddItems={isLinked ? canGrow : isDraftCollection && canManageCollectionItems(collection, address)}
       onRename={
         (isLinked ? canRename : isDraftCollection && canManageCollectionItems(collection, address))
@@ -932,6 +945,20 @@ const ItemEditorPage = () => {
 
       {addItemsFiles && collection && (
         <AddItemsModal collection={collection} address={address} files={addItemsFiles} onClose={closeAddItems} />
+      )}
+      {mode === 'edit' && canManage && autoCuration && collection && address && (
+        <ReviewFlow
+          collection={collection}
+          address={address}
+          curation={reviewCuration.data ?? null}
+          events={reviewEvents}
+          reviewsUsedToday={reviewsUsedToday}
+          items={items}
+          canManage={canManage}
+          request={reviewRequest}
+          onRequestHandled={clearReviewRequest}
+          modalsOnly
+        />
       )}
       {isRenameOpen && collection && (
         <CollectionNameModal

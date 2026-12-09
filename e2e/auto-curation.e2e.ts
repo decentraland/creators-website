@@ -86,23 +86,105 @@ describe('automated review', () => {
     await clickTestId(page, 'automated-issues-back')
     await page.waitForFunction(() => !document.querySelector('[data-testid="automated-issues-modal"]'))
 
-    // Seen once: while the rejection still stands, a reload shows the page, not the same verdict again.
+    // Read once: while the rejection still stands, a reload shows neither the verdict nor its notice again.
     await page.reload({ waitUntil: 'networkidle2' })
-    await waitForTestId(page, 'review-notice', 30_000)
+    await waitForTestId(page, 'request-curator-review-page', 30_000)
+    // Nothing changed since the verdict: another automated review would get the same result.
+    expect(await isShown(page, 'validate-again')).toBe(false)
     expect(await isShown(page, 'automated-issues-modal')).toBe(false)
+    expect(await isShown(page, 'review-notice')).toBe(false)
 
     const chip = await waitForTestId(page, 'item-row-validation')
     expect(await chip.evaluate(el => el.getAttribute('data-status'))).toBe('errors')
     expect(await isShown(page, 'item-row-edit-name')).toBe(true)
 
-    await clickTestId(page, 'review-see-issues')
-    await clickTestId(page, 'automated-issues-request-review')
+    await clickTestId(page, 'request-curator-review-page')
     await waitForTestId(page, 'request-review-modal')
     await clickTestId(page, 'request-review-confirm')
     await waitForTestId(page, 'sent-for-review-modal-modal')
     expect(app.builder.curations.get(collection.id)?.status).toBe('pending')
     expect(app.builder.events.map(row => row.type)).toContain('review.appeal_requested')
     await app.waitForEvent('Appeal curation', { collectionId: collection.id })
+  })
+
+  it("keeps the feedback at hand in the editor and opens the automated review's findings from it", async () => {
+    const builder = {
+      collections: [collection],
+      items: [hat],
+      curations: [rejectedByValidator],
+      events: [start, rejection]
+    }
+    app = await launchApp({ path: `/collections/editor?collection=${collection.id}`, builder, flags: FLAGS })
+    const { page } = app
+
+    const card = await waitForTestId(page, 'items-sidebar-feedback', 30_000)
+    expect(await card.evaluate(el => el.getAttribute('data-source'))).toBe('automated')
+    await clickTestId(page, 'items-sidebar-feedback-open')
+    await waitForTestId(page, `automated-issues-${hat.id}-card`)
+    await clickTestId(page, 'automated-issues-request-review')
+    await waitForTestId(page, 'request-review-modal')
+  })
+
+  it("counts the day's automated reviews across the creator's collections", async () => {
+    const other = publishedCollection({ name: 'Desert Gear', is_approved: false })
+    const otherRun = (minutes: number) => ({
+      ...event('review.automated_started', minutesAgo(minutes), { trigger: 'retry', itemIds: [] }),
+      collection_id: other.id
+    })
+    const builder = {
+      collections: [collection, other],
+      items: [{ ...hat, local_content_hash: 'bafyhat-edited' }],
+      curations: [rejectedByValidator],
+      events: [start, rejection, otherRun(12), otherRun(10)]
+    }
+    app = await launchApp({ path: `/collections/${collection.id}`, builder, flags: FLAGS })
+    const { page } = app
+
+    // After a fix, another automated review is the one way forward, and it says a curator follows.
+    await waitForTestId(page, 'validate-again', 30_000)
+    expect(await isShown(page, 'request-curator-review-page')).toBe(false)
+    expect(await isShown(page, 'push-changes')).toBe(false)
+    await clickTestId(page, 'validate-again')
+    await waitForTestId(page, 'validate-again-modal')
+    await clickTestId(page, 'validate-again-confirm')
+    const attempts = await waitForTestId(page, 'reviewing-attempts')
+    expect(await attempts.evaluate(el => el.textContent)).toContain('4 of 5 used today')
+  })
+
+  it("sends changes straight to a curator once the day's automated reviews are used", async () => {
+    const approved = publishedCollection({ name: 'Approved Gear', is_approved: true })
+    const scarf = publishedItem(approved, 0, { is_approved: true })
+    const other = publishedCollection({ name: 'Desert Gear', is_approved: false })
+    const otherRuns = [5, 4, 3, 2, 1].map(minutes => ({
+      ...event('review.automated_started', minutesAgo(minutes), { trigger: 'retry', itemIds: [] }),
+      id: `run-${minutes}`,
+      collection_id: other.id
+    }))
+    const builder = {
+      collections: [approved, other],
+      items: [scarf],
+      curations: [{ ...curation({ status: 'approved' }), id: `curation-${approved.id}`, collection_id: approved.id }],
+      events: otherRuns
+    }
+    app = await launchApp({ path: `/collections/${approved.id}`, builder, flags: FLAGS })
+    const { page } = app
+
+    await waitForTestId(page, 'push-changes', 30_000)
+    await clickTestId(page, 'push-changes')
+    await waitForTestId(page, 'daily-limit-modal', 30_000)
+    await clickTestId(page, 'daily-limit-continue')
+    await waitForTestId(page, 'push-changes-modal')
+    const confirm = await waitForTestId(page, 'push-changes-confirm')
+    expect(await confirm.evaluate(el => el.textContent)).toBe('Send to a curator')
+    await clickTestId(page, 'push-changes-confirm')
+    await page.waitForFunction(() => !document.querySelector('[data-testid="push-changes-modal"]'))
+
+    expect(app.builder.curations.get(approved.id)?.status).toBe('pending')
+    expect(app.builder.events.filter(row => row.collection_id === approved.id).map(row => row.type)).toEqual([
+      'changes.submitted',
+      'review.human_required'
+    ])
+    expect(await isShown(page, 'additional-review-modal-modal')).toBe(false)
   })
 
   it('pauses item editing while the automated review runs', async () => {

@@ -9,6 +9,7 @@ import {
   countFailedItems,
   getFailedItems,
   isRejectReasonCode,
+  isLimitReachedHandoff,
   isUnsupportedItemsReview,
   isValidationTrigger,
   type CollectionEvent,
@@ -25,6 +26,8 @@ type Props = {
   items: Item[]
   /** Committee members read the validator's own failure text. */
   isCurator: boolean
+  /** Opens the run's findings in their own modal instead of listing them in the row. */
+  onShowFindings?: () => void
 }
 
 /** Types whose line reads as "{actor} did X"; the rest are system sentences without a subject. */
@@ -51,7 +54,7 @@ function AssigneeName({ address }: { address: string }) {
   return <>{profile?.name || shortenAddress(address)}</>
 }
 
-export function EventRow({ event, items, isCurator }: Props) {
+export function EventRow({ event, items, isCurator, onShowFindings }: Props) {
   const { t } = useTranslation()
   const intl = useIntl()
   const [showFindings, setShowFindings] = useState(false)
@@ -82,6 +85,7 @@ export function EventRow({ event, items, isCurator }: Props) {
         )
       case 'review.human_required':
         if (isUnsupportedItemsReview(event)) return t('activity_modal.event.review.human_required_unsupported')
+        if (isLimitReachedHandoff(event)) return t('activity_modal.event.review.human_required_limit')
         if (isFinalValidationError(event)) return t('activity_modal.event.review.automated_error_final')
         return t('activity_modal.event.review.human_required')
       case 'review.assigned':
@@ -156,7 +160,7 @@ export function EventRow({ event, items, isCurator }: Props) {
                 type="button"
                 aria-expanded={showFindings}
                 data-testid="activity-toggle-findings"
-                onClick={() => setShowFindings(open => !open)}
+                onClick={() => (onShowFindings ? onShowFindings() : setShowFindings(open => !open))}
               >
                 {t(showFindings ? 'activity_modal.hide_findings' : 'activity_modal.show_findings')}
               </button>

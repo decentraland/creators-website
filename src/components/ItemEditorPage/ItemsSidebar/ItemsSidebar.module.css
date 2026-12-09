@@ -175,6 +175,58 @@
   }
 }
 
+.feedback {
+  display: flex;
+  margin: 0 4px;
+
+  [data-collapsed] & {
+    justify-content: center;
+    margin: 0;
+  }
+}
+
+.feedbackRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-btn-sm);
+  background: var(--color-error-overlay);
+  color: var(--color-error-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+
+  & > span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & > svg {
+    flex: none;
+  }
+
+  & > svg:first-child {
+    color: var(--color-err-light);
+  }
+
+  &:hover {
+    filter: brightness(1.15);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-soft-white);
+    outline-offset: 2px;
+  }
+}
+
 .headerMeta {
   display: flex;
   align-items: center;

@@ -13,7 +13,9 @@ import {
   GraphicEqIcon as PlayingIcon,
   KeyboardDoubleArrowLeftIcon as CollapseIcon,
   KeyboardDoubleArrowRightIcon as ExpandIcon,
+  ChevronRightIcon,
   EditIcon,
+  ErrorOutlineIcon as FeedbackIcon,
   FemaleIcon,
   MaleIcon,
   VisibilityIcon as DressedIcon,
@@ -67,7 +69,16 @@ type Props = {
    * changes) and the rest of the collection, ticking the ones the curator has opened.
    */
   review?: { pendingIds: ReadonlySet<string>; reviewedIds: ReadonlySet<string> }
+  /** The fixes the last review asked of the creator, kept at hand while they work; opens the activity. */
+  feedback?: ReviewFeedback
   testId?: string
+}
+
+export type ReviewFeedback = {
+  source: 'automated' | 'curator'
+  /** Items the automated review found issues in; a curator's request is about the whole collection. */
+  itemCount: number
+  onOpen: () => void
 }
 
 export function ItemsSidebar({
@@ -91,6 +102,7 @@ export function ItemsSidebar({
   onToggleDressed,
   onToggleEmotePlay,
   review,
+  feedback,
   testId = 'items-sidebar'
 }: Props) {
   const { t } = useTranslation()
@@ -306,6 +318,40 @@ export function ItemsSidebar({
               )}
             </div>
           </div>
+          {feedback && mode === 'edit' && (
+            <div className={styles.feedback} data-source={feedback.source} data-testid={`${testId}-feedback`}>
+              {collapsed ? (
+                <Tooltip
+                  content={t(`item_editor.sidebar.feedback.${feedback.source}`, { count: feedback.itemCount })}
+                  placement="right"
+                  asChild
+                  testId={`${testId}-feedback-tooltip`}
+                >
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon"
+                    aria-label={t('item_editor.sidebar.feedback.open')}
+                    data-testid={`${testId}-feedback-open`}
+                    onClick={feedback.onOpen}
+                  >
+                    <FeedbackIcon fontSize="small" />
+                  </Button>
+                </Tooltip>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.feedbackRow}
+                  data-testid={`${testId}-feedback-open`}
+                  onClick={feedback.onOpen}
+                >
+                  <FeedbackIcon fontSize="small" aria-hidden />
+                  <span>{t(`item_editor.sidebar.feedback.${feedback.source}`, { count: feedback.itemCount })}</span>
+                  <ChevronRightIcon fontSize="small" aria-hidden />
+                </button>
+              )}
+            </div>
+          )}
           {showAddItems && (
             <div className={styles.headerMeta}>
               {collapsed ? (

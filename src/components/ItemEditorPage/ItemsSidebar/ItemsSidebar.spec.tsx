@@ -127,6 +127,19 @@ describe('ItemsSidebar', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/collections/c1')
   })
 
+  it("keeps the review's feedback at hand and opens it", async () => {
+    const onOpen = vi.fn()
+    renderSidebar({ feedback: { source: 'automated', itemCount: 2, onOpen } })
+    expect(screen.getByTestId('items-sidebar-feedback')).toHaveTextContent('Issues found in 2 items')
+    await userEvent.click(screen.getByTestId('items-sidebar-feedback-open'))
+    expect(onOpen).toHaveBeenCalled()
+  })
+
+  it('shows no feedback to a curator reviewing the collection', () => {
+    renderSidebar({ mode: 'review', feedback: { source: 'curator', itemCount: 0, onOpen: vi.fn() } })
+    expect(screen.queryByTestId('items-sidebar-feedback')).toBeNull()
+  })
+
   it('shows no back link to a visitor with nowhere to go back to', () => {
     renderSidebar({ back: undefined })
     expect(screen.queryByTestId('items-sidebar-back')).not.toBeInTheDocument()
