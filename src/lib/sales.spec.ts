@@ -30,6 +30,7 @@ import {
   listingToSalePrice,
   parseManaAmount,
   sanitizeManaInput,
+  formatManaInput,
   toPricedSale,
   formatDateValue,
   isSalesEnabled,
@@ -116,6 +117,12 @@ describe('price and date helpers', () => {
     expect(isValidCredits(Number(MAX_SALE_CREDITS) + 1)).toBe(false)
     expect(isValidCredits(0)).toBe(false)
     expect(isValidCredits(1.5)).toBe(false)
+  })
+
+  it('writes a MANA price back as the input takes it, cutting decimals past the second', () => {
+    expect(formatManaInput(12_500_000_000_000_000_000n)).toBe('12.5')
+    expect(formatManaInput(3_000_000_000_000_000_000n)).toBe('3')
+    expect(formatManaInput(1_239_000_000_000_000_000n)).toBe('1.23')
   })
 
   it('takes MANA amounts with up to two decimals, from 1 MANA up to the catalog ceiling', () => {

@@ -11,6 +11,7 @@ import {
 import { errorCode, track } from '~/lib/analytics'
 import { type Collection } from '~/lib/collections'
 import { allCollectionItemsKey } from '~/hooks/useCollection'
+import { markRelisted } from '~/hooks/useCancelledListings'
 import { fetchFriends } from '~/lib/friends'
 import { type Item } from '~/lib/items'
 import { fetchItemTradeId, type ItemListing } from '~/lib/listings'
@@ -110,6 +111,9 @@ export function useSellItem(session: Session | null) {
     onSuccess: (listing, { collection, item, price }) => {
       track(LISTING_EVENT, { ...listingProps(collection, item, price), is_update: false })
       setListing(queryClient, collection, listing)
+      if (session && collection.contractAddress) {
+        markRelisted(queryClient, session.address, collection.contractAddress, listing.itemId)
+      }
     },
     onError: (error, { collection, item, price }) =>
       track(LISTING_FAILURE_EVENT, {

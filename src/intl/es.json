@@ -2266,5 +2266,19 @@
   },
   "item_thumbnail": {
     "generating": "Generando miniatura…"
+  },
+  "cancelled_listings": {
+    "dismiss": "Descartar",
+    "collections": {
+      "title": "{count, plural, one {Se canceló # de tus publicaciones de ítems} other {Se cancelaron # de tus publicaciones de ítems}}",
+      "description": "Decentraland actualizó su marketplace, lo que canceló las publicaciones firmadas en la versión anterior. Abre cada colección para volver a poner sus ítems en venta.",
+      "listings": "{count, plural, one {# publicación} other {# publicaciones}}"
+    },
+    "collection": {
+      "title": "{count, plural, one {Se canceló # publicación de esta colección} other {Se cancelaron # publicaciones de esta colección}}",
+      "description": "Decentraland actualizó su marketplace, lo que canceló las publicaciones firmadas en la versión anterior. Vuelve a poner estos ítems en venta para que los compradores puedan seguir obteniéndolos.",
+      "previous_price": "Precio anterior:",
+      "put_on_sale": "Poner en venta de nuevo"
+    }
   }
 }

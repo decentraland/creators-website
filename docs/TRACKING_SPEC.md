@@ -162,6 +162,14 @@ The legacy builder put an item on sale by setting a price and beneficiary on-cha
 | `Mint items` | items were sent to their recipients | `collectionId`, `item_count`, `copies`, `recipient_count` |
 | `Mint items error` |  | `collectionId`, `error`, `item_count`, `copies`, `recipient_count` — the batch size is what tells a cap-sized send apart from a small one when failures move |
 
+Listings cancelled by the marketplace upgrade (the legacy builder tracks none of this, so the names are ours). Re-listing ends in the regular `Set price and beneficiary`:
+
+| event | when | props |
+| --- | --- | --- |
+| `Cancelled listings notice` | the notice about cancelled listings showed (again after a newly cancelled one) | `page` (`collections` / `collection`), `collectionId` (collection page only), `count` |
+| `Dismiss cancelled listings notice` | the creator closed it | the same props |
+| `Relist cancelled listing` | **Put on sale again** clicked, opening the sell form at the previous price | `collectionId`, `itemId` |
+
 Sentry flow `send_items` (with `collectionId` and the batch size) for every send failure that is not a wallet rejection or a wallet on the wrong account or network: a revert, a relayer refusal or an RPC error. Those two are events only.
 
 ### Collection discounts
@@ -345,6 +353,7 @@ Every `flow` tag the app sends, with what it covers. A wallet rejection or a wal
 | `linked_curation_approve` / `linked_curation_reject` / `linked_curation_review` | the linked curation actions (above) |
 | `live_preview` | the Blender live preview (below) |
 | `validation_worker` / `model_validation` / `thumbnail_validation` / `validation` | item validation (above); `validation_worker` carries `step: 'timeout'` when a hung worker was replaced |
+| `query` (`query_key: cancelled-listings`) | the cancelled listings request failing; the notices are hidden and it is not retried until the next page load |
 | `query` / `mutation` / `render` | the react-query cache reporters and the error boundary (below) |
 
 The Blender live preview reports with `flow: 'live_preview'`: a bridge that answers but breaks the contract (`step: 'poll'` — an invalid `/state` payload, a failed `/model.glb` after a good state: add-on / page schema drift), a streamed GLB the spring bone parser or the preview cannot take (`parse_spring_bones`, `preview`), and a physics push the renderer rejects (`physics`, once per session). An unreachable bridge and a denied local-network permission are the creator's to fix, so they stay Segment events.

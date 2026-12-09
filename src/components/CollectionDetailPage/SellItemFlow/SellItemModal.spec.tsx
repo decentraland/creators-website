@@ -4,7 +4,7 @@ import { setFeatureFlags } from '~/test/featureFlags'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { NO_EXPIRATION, formatDateValue, minExpirationDate, parseExpirationDate } from '~/lib/sales'
-import { SellItemModal } from './SellItemModal'
+import { SellItemModal, sellValuesForPrice } from './SellItemModal'
 import { useLocale } from '~/store/locale'
 import { ADDRESS, FRIEND, Providers, item, makeSession } from './testUtils'
 
@@ -243,5 +243,16 @@ describe('SellItemModal', () => {
     expect(screen.getByTestId('sell-cancel')).toBeDisabled()
     expect(submit()).toHaveAttribute('aria-busy', 'true')
     expect(screen.getByTestId('sell-item-modal-close')).toBeDisabled()
+  })
+})
+
+describe('sellValuesForPrice', () => {
+  it('prefills a previous price in its own currency, or as a giveaway', () => {
+    expect(sellValuesForPrice({ kind: 'credits', credits: 25 }).price).toEqual({ currency: 'credits', amount: '25' })
+    expect(sellValuesForPrice({ kind: 'mana', manaWei: 3_000_000_000_000_000_000n }).price).toEqual({
+      currency: 'mana',
+      amount: '3'
+    })
+    expect(sellValuesForPrice({ kind: 'free' })).toMatchObject({ free: true })
   })
 })

@@ -204,10 +204,12 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
   function listCollections(address: string, query: URLSearchParams): BuilderResponse {
     const q = query.get('q')?.toLowerCase()
     const published = query.get('is_published')
+    const contract = query.get('contract_address')?.toLowerCase()
     const owned = [...collections.values()]
       .filter(row => [row.eth_address, ...row.managers, ...row.minters].some(a => a.toLowerCase() === address))
       .filter(row => !q || row.name.toLowerCase().includes(q))
       .filter(row => published === null || String(row.is_published) === published)
+      .filter(row => !contract || row.contract_address?.toLowerCase() === contract)
     const counts = Object.fromEntries(STATUSES.map(s => [s, owned.filter(row => statusOf(row) === s).length]))
     const status = query.get('status')
     const type = query.get('type')

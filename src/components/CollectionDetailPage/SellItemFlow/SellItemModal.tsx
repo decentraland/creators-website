@@ -19,6 +19,7 @@ import {
   isValidAddress,
   minExpirationDate,
   parseExpirationDate,
+  formatManaInput,
   toPricedSale,
   type SalePrice
 } from '~/lib/sales'
@@ -71,6 +72,18 @@ type Props = {
   busy: boolean
   onSubmit: (values: SellFormValues, submission: SellSubmission) => void
   onClose: () => void
+}
+
+/** The form prefilled with a price the item was listed at before. */
+export function sellValuesForPrice(price: SalePrice): SellFormValues {
+  switch (price.kind) {
+    case 'free':
+      return { ...DEFAULT_SELL_VALUES, free: true }
+    case 'credits':
+      return { ...DEFAULT_SELL_VALUES, price: { currency: 'credits', amount: String(price.credits) } }
+    case 'mana':
+      return { ...DEFAULT_SELL_VALUES, price: { currency: 'mana', amount: formatManaInput(price.manaWei) } }
+  }
 }
 
 /** Resolves the form into what gets signed, or null while something is still missing or invalid. */

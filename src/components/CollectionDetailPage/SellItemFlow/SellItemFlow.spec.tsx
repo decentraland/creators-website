@@ -8,6 +8,7 @@ import { ContractName, getContract } from '~/lib/chain/contracts'
 import { getMaticChainId } from '~/lib/publishCollection'
 import { SellItemError } from '~/lib/sales'
 import { SellItemFlow } from './SellItemFlow'
+import { sellValuesForPrice, type SellFormValues } from './SellItemModal'
 import { Providers, collection, item, makeSession } from './testUtils'
 
 vi.mock('~/lib/featureFlags', async () => {
@@ -35,10 +36,16 @@ vi.mock('~/hooks/useSales', () => ({
 }))
 vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 404 })))
 
-function renderFlow(providerType = ProviderType.INJECTED, current = collection) {
+function renderFlow(providerType = ProviderType.INJECTED, current = collection, initialValues?: SellFormValues) {
   const onClose = vi.fn()
   const view = render(
-    <SellItemFlow item={item} collection={current} session={makeSession(providerType)} onClose={onClose} />,
+    <SellItemFlow
+      item={item}
+      collection={current}
+      session={makeSession(providerType)}
+      initialValues={initialValues}
+      onClose={onClose}
+    />,
     { wrapper: Providers }
   )
   return { onClose, view }
@@ -265,5 +272,18 @@ describe('SellItemFlow', () => {
     )
     expect(screen.queryByTestId('sell-item-pending')).not.toBeInTheDocument()
     expect(screen.getByTestId('sell-submit')).toHaveAttribute('aria-busy', 'true')
+  })
+
+  it('puts an item on sale again at the price it was listed at before', async () => {
+    salesEnabled = true
+    renderFlow(
+      ProviderType.INJECTED,
+      collection,
+      sellValuesForPrice({ kind: 'mana', manaWei: 12_500_000_000_000_000_000n })
+    )
+    expect(screen.getByTestId('sell-price-input')).toHaveValue('12.5')
+
+    await userEvent.click(screen.getByTestId('sell-submit'))
+    expect(last(sell.mutate)[0]).toMatchObject({ price: { kind: 'mana', manaWei: 12_500_000_000_000_000_000n } })
   })
 })

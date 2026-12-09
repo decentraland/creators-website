@@ -4,7 +4,7 @@
 // SellCollectionModal + PutForSaleOffchainModal.
 import { Network, TradeAssetType, TradeType, type Trade, type TradeCreation } from '@dcl/schemas'
 import { ContractName, getCollectionContract, getContract } from '~/lib/chain/contracts'
-import { isAddress, maxUint256, parseEther, toHex, zeroAddress } from 'viem'
+import { formatEther, isAddress, maxUint256, parseEther, toHex, zeroAddress } from 'viem'
 import { type ContractCall, type ContractData } from '~/lib/auth'
 import { type Collection } from '~/lib/collections'
 import { getItemSales, type Item } from '~/lib/items'
@@ -71,6 +71,11 @@ export function parseManaAmount(value: string): bigint | null {
   // viem rounds digits past the 18th instead of refusing them.
   if (!/^(\d+(\.\d{0,18})?|\.\d{1,18})$/.test(value)) return null
   return parseEther(value)
+}
+
+/** A MANA amount as the price input takes it; decimals past the input's two are cut, never rounded up. */
+export function formatManaInput(wei: bigint): string {
+  return sanitizeManaInput(formatEther(wei)).replace(/\.$/, '')
 }
 
 /** The form's currency + typed amount as a price, or null while it is missing or out of bounds. */

@@ -22,6 +22,8 @@ type Props = {
   session: Session
   /** The item was edited after its approval: buyers get the approved version until the changes are approved. */
   hasPendingChanges?: boolean
+  /** Prefills the form, e.g. with the price of a listing the marketplace cancelled. */
+  initialValues?: SellFormValues
   onClose: () => void
 }
 
@@ -30,7 +32,14 @@ type Props = {
  * item's order. Web3 wallets get a whole-dialog "confirm in your wallet" status with a way out while the
  * prompt is open; custodial (social login) wallets sign silently, so their submit button just spins.
  */
-export function SellItemFlow({ item, collection, session, hasPendingChanges = false, onClose }: Props) {
+export function SellItemFlow({
+  item,
+  collection,
+  session,
+  hasPendingChanges = false,
+  initialValues = DEFAULT_SELL_VALUES,
+  onClose
+}: Props) {
   const { t } = useTranslation()
   const social = isSocialLogin(session)
   const reason = useMemo<EnableSalesReason>(
@@ -41,7 +50,7 @@ export function SellItemFlow({ item, collection, session, hasPendingChanges = fa
   const [view, setView] = useState<View>('form')
   const [phase, setPhase] = useState<Phase>('confirm')
   const [error, setError] = useState<{ stage: SaleStage; reason: SellFailureReason } | null>(null)
-  const [values, setValues] = useState<SellFormValues>(DEFAULT_SELL_VALUES)
+  const [values, setValues] = useState<SellFormValues>(initialValues)
   // Bumped when the creator backs out of a wallet prompt, so that attempt's outcome is ignored.
   const attempt = useRef(0)
 

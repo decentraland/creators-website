@@ -52,6 +52,7 @@ import { useLockedCollectionDeployed, useSyncPublishedItems } from '~/hooks/useP
 import { usePublishInFlight } from '~/store/publishSync'
 import { useThumbnailEditor } from '~/hooks/useThumbnailEditor'
 import { useCollectionListings } from '~/hooks/useCollectionListings'
+import { useCancelledListings } from '~/hooks/useCancelledListings'
 import { useBeforeUnloadGuard } from '~/hooks/useBeforeUnloadGuard'
 import {
   DISCOUNT_OPENED_EVENT,
@@ -112,12 +113,14 @@ import { useThirdParty } from '~/hooks/useLinkedCollection'
 import { getThirdPartyId, isThirdPartyManager } from '~/lib/thirdParty'
 import { AddItemsModal } from './AddItemsModal'
 import { LinkedCollectionView } from './LinkedCollectionView'
+import { CancelledItemsNotice } from './CancelledItemsNotice'
 import { DailyLimitModal, ReviewFlow, type ReviewFlowRequest } from './ReviewFlow'
 import { ItemActionsMenu } from './ItemActionsMenu'
 import { ItemListRow } from './ItemListRow'
 import { PublishCollectionModal, PublishSuccessModal, type PublishResume } from './PublishCollectionModal'
 import { ValidationGate } from './PublishCollectionModal/ValidationGate'
-import { SellItemFlow, UpdatePriceFlow } from './SellItemFlow'
+import { SellItemFlow, UpdatePriceFlow, sellValuesForPrice } from './SellItemFlow'
+import { type SalePrice } from '~/lib/sales'
 import { ManageRolesFlow } from './ManageRolesFlow'
 import { TransferOwnershipFlow } from './TransferOwnershipFlow'
 import { SendItemsFlow } from './SendItemsFlow'
@@ -152,6 +155,8 @@ const CollectionDetailPage = () => {
   const [addItemsFiles, setAddItemsFiles] = useState<File[] | null>(null)
   const [isDragging, setDragging] = useState(false)
   const [sellingItem, setSellingItem] = useState<Item | null>(null)
+  // The price of a cancelled listing the creator is putting on sale again, which the sell form starts from.
+  const [relistPrice, setRelistPrice] = useState<SalePrice | null>(null)
   // The price dialog keeps the listing it opened with: the flow rewrites the listings cache itself.
   const [priceEdit, setPriceEdit] = useState<{ item: Item; listing: ItemListing & { tradeId: string } } | null>(null)
   const filesInputRef = useRef<HTMLInputElement>(null)
@@ -239,6 +244,11 @@ const CollectionDetailPage = () => {
   const [managingRoles, setManagingRoles] = useState<RoleKind | null>(null)
   const [isTransferring, setTransferring] = useState(false)
   const listingsQuery = useCollectionListings(withMarket ? standardCollection.contractAddress : undefined)
+  const cancelledListings = useCancelledListings(withMarket && isSeller ? address : undefined)
+  const relist = useCallback((item: Item, price: SalePrice | null) => {
+    setRelistPrice(price)
+    setSellingItem(item)
+  }, [])
   const listings = listingsQuery.data
   // `undefined` keeps the price cell blank while the catalog loads; a failed request shows no price rather than an error.
   const listingFor = (item: Item) =>
@@ -841,6 +851,16 @@ const CollectionDetailPage = () => {
             />
           )}
 
+          {address && withMarket && isSeller && allItems && cancelledListings.length > 0 && (
+            <CancelledItemsNotice
+              address={address}
+              collection={standardCollection}
+              items={allItems}
+              listings={cancelledListings}
+              onRelist={relist}
+            />
+          )}
+
           <div className={styles.subHeader}>
             <div className={styles.filterChips} data-testid="type-filters">
               {ITEM_TYPE_FILTERS.map(filter => (
@@ -1199,7 +1219,11 @@ const CollectionDetailPage = () => {
               collection={collection}
               session={session}
               hasPendingChanges={hasPendingChanges(syncs.get(sellingItem.id)?.status)}
-              onClose={() => setSellingItem(null)}
+              initialValues={relistPrice ? sellValuesForPrice(relistPrice) : undefined}
+              onClose={() => {
+                setSellingItem(null)
+                setRelistPrice(null)
+              }}
             />
           )}
         </>

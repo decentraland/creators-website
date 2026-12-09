@@ -1,0 +1,122 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { signedFetch } from './auth'
+import { cancelledContracts, fetchCancelledListings, withoutItem, type CancelledListing } from './cancelledListings'
+
+vi.mock('./auth', () => ({ signedFetch: vi.fn() }))
+
+const ADDRESS = '0x00000000000000000000000000000000000000aa'
+const CONTRACT = '0x00000000000000000000000000000000000000CC'
+const mockedFetch = vi.mocked(signedFetch)
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+}
+
+function trade(id: string, itemId: string | null, price: { assetType: number; amount: string } | null) {
+  return { id, type: 'public_item_order', asset: { contractAddress: CONTRACT, itemId, tokenId: null }, price }
+}
+
+afterEach(() => mockedFetch.mockReset())
+
+describe('fetchCancelledListings', () => {
+  it('asks for the signer’s item orders cancelled by the signature-index bump, signed', async () => {
+    mockedFetch.mockResolvedValue(jsonResponse({ data: [], total: 0 }))
+    await expect(fetchCancelledListings(ADDRESS)).resolves.toEqual([])
+
+    const [address, baseUrl, path] = mockedFetch.mock.calls[0]
+    expect(address).toBe(ADDRESS)
+    expect(baseUrl).toBe('https://marketplace-api.decentraland.zone')
+    const url = new URL(path, baseUrl)
+    expect(url.pathname).toBe('/v1/cancelled-trades')
+    expect(url.searchParams.get('reason')).toBe('contract_signature_index_bump')
+    expect(url.searchParams.get('type')).toBe('public_item_order')
+  })
+
+  it('reads the previous price in credits, MANA or as a giveaway', async () => {
+    mockedFetch.mockResolvedValue(
+      jsonResponse({
+        data: [
+          trade('t1', '0', { assetType: 2, amount: '2500000000000000000' }),
+          trade('t2', '1', { assetType: 1, amount: '12500000000000000000' }),
+          trade('t3', '2', { assetType: 1, amount: '0' }),
+          trade('t4', '3', null)
+        ],
+        total: 4
+      })
+    )
+    const listings = await fetchCancelledListings(ADDRESS)
+
+    expect(listings).toEqual([
+      { id: 't1', contractAddress: CONTRACT.toLowerCase(), itemId: '0', price: { kind: 'credits', credits: 25 } },
+      {
+        id: 't2',
+        contractAddress: CONTRACT.toLowerCase(),
+        itemId: '1',
+        price: { kind: 'mana', manaWei: 12500000000000000000n }
+      },
+      { id: 't3', contractAddress: CONTRACT.toLowerCase(), itemId: '2', price: { kind: 'free' } },
+      { id: 't4', contractAddress: CONTRACT.toLowerCase(), itemId: '3', price: null }
+    ])
+  })
+
+  it('rounds a USD price up to whole credits, as the marketplace does', async () => {
+    mockedFetch.mockResolvedValue(
+      jsonResponse({ data: [trade('t1', '0', { assetType: 2, amount: '2500000000000000001' })], total: 1 })
+    )
+    const [listing] = await fetchCancelledListings(ADDRESS)
+    expect(listing.price).toEqual({ kind: 'credits', credits: 26 })
+  })
+
+  it('loads every page and skips orders that name no item', async () => {
+    const first = Array.from({ length: 100 }, (_, i) => trade(`t${i}`, String(i), null))
+    mockedFetch
+      .mockResolvedValueOnce(jsonResponse({ data: first, total: 102 }))
+      .mockResolvedValueOnce(
+        jsonResponse({ data: [trade('t100', '100', null), trade('t101', null, null)], total: 102 })
+      )
+    const listings = await fetchCancelledListings(ADDRESS)
+
+    expect(listings).toHaveLength(101)
+    expect(new URL(mockedFetch.mock.calls[1][2], 'https://x').searchParams.get('skip')).toBe('100')
+  })
+
+  it('stops at an empty page even when the total says there is more', async () => {
+    mockedFetch
+      .mockResolvedValueOnce(jsonResponse({ data: [trade('t1', '1', null)], total: 5 }))
+      .mockResolvedValueOnce(jsonResponse({ data: [], total: 5 }))
+    await expect(fetchCancelledListings(ADDRESS)).resolves.toHaveLength(1)
+    expect(mockedFetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('fails when the server refuses or answers something else', async () => {
+    mockedFetch.mockResolvedValueOnce(jsonResponse({ ok: false, message: 'Unauthorized' }, 401))
+    await expect(fetchCancelledListings(ADDRESS)).rejects.toThrow(/401/)
+
+    mockedFetch.mockResolvedValueOnce(jsonResponse({ ok: true, data: { data: [] } }))
+    await expect(fetchCancelledListings(ADDRESS)).rejects.toThrow(/unavailable/)
+  })
+})
+
+const listing = (id: string, contractAddress: string, itemId: string): CancelledListing => ({
+  id,
+  contractAddress,
+  itemId,
+  price: null
+})
+
+describe('cancelledContracts', () => {
+  it('counts the cancelled listings per collection contract, most first', () => {
+    const listings = [listing('a', '0x1', '0'), listing('b', '0x2', '0'), listing('c', '0x2', '1')]
+    expect(cancelledContracts(listings)).toEqual([
+      { contractAddress: '0x2', count: 2 },
+      { contractAddress: '0x1', count: 1 }
+    ])
+  })
+})
+
+describe('withoutItem', () => {
+  it('drops the listings of the item put on sale again, whatever the address casing', () => {
+    const listings = [listing('a', '0xab', '0'), listing('b', '0xab', '1'), listing('c', '0xcd', '0')]
+    expect(withoutItem(listings, '0xAB', '0').map(l => l.id)).toEqual(['b', 'c'])
+  })
+})
