@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { TranslationProvider } from '~/intl'
 import { BuilderServerError, ValidationLimitError } from '~/lib/builder'
 import { type Collection } from '~/lib/collections'
-import { type CollectionCuration } from '~/lib/curation'
+import { ReviewStage, type CollectionCuration } from '~/lib/curation'
 import { type CollectionEvent } from '~/lib/events'
 import { type Item } from '~/lib/items'
 import { ReviewFlow, type ReviewFlowRequest } from './ReviewFlow'
@@ -414,6 +414,21 @@ describe('ReviewFlow', () => {
     expect(notice).not.toHaveAttribute('data-stage')
     expect(screen.queryByTestId('review-view-feedback')).toBeNull()
     expect(screen.getByTestId('review-reply')).toBeInTheDocument()
+  })
+
+  it('keeps a newer automated rejection ahead of an older curator comment, even once its findings were read', () => {
+    const comment = { ...event('review.comment', { message: 'Terrible issues, uh?' }, 1000), actor: 'curator' as const }
+    const latest = { ...verdict(), id: 'verdict-after-comment' }
+    const { unmount } = renderFlow(rejectedByValidator, [latest, comment])
+    fireEvent.click(screen.getByTestId('review-see-issues'))
+    fireEvent.click(screen.getByTestId('automated-issues-back'))
+    unmount()
+
+    renderFlow(rejectedByValidator, [latest, comment])
+    const notice = screen.getByTestId('review-notice')
+    expect(notice).toHaveAttribute('data-stage', ReviewStage.REJECTED_BY_VALIDATOR)
+    expect(screen.getByTestId('review-see-issues')).toBeInTheDocument()
+    expect(screen.getByTestId('review-comment-count')).toHaveTextContent('1')
   })
 
   it('tells the creator in green that the automated review passed', () => {

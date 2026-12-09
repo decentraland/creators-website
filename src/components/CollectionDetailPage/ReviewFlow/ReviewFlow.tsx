@@ -31,6 +31,7 @@ import {
   countUnansweredComments,
   getAutomatedIssuesByItem,
   getLatestVerdict,
+  getUnansweredComment,
   getVerdictChecks,
   hasOpenAppeal,
   isFinalValidationError,
@@ -125,6 +126,10 @@ export function ReviewFlow({
   const appealOpen = useMemo(() => hasOpenAppeal(timeline), [timeline])
   const cause = useMemo(() => latestStageEvent(timeline), [timeline])
   const curatorComments = useMemo(() => countUnansweredComments(timeline, 'creator'), [timeline])
+  const commentAfterStage = useMemo(() => {
+    const comment = getUnansweredComment(timeline, 'creator')
+    return !!comment && (!cause || timeline.indexOf(comment) < timeline.indexOf(cause))
+  }, [timeline, cause])
 
   const open = useCallback(
     (next: ReviewModal) => {
@@ -341,19 +346,21 @@ export function ReviewFlow({
       tone = 'error'
       break
   }
-  // While a curator has the collection, their unanswered comments are the news, not the stage the pill already shows.
+  // The newer of the stage's outcome and the curator's unanswered comment leads the notice; the count stays either way.
+  const commentIsNewer = curatorComments > 0 && commentAfterStage
   const withCurator = stage === ReviewStage.AWAITING_CURATOR || stage === ReviewStage.NEEDS_CURATOR
-  // A read rejection leaves only the comments hint, if a curator wrote since.
-  if (noticeDismissed || (withCurator && canManage && curatorComments > 0)) {
+  // A read rejection leaves only the comments hint, if a curator wrote since; an older comment brings the outcome back.
+  const outcomeHidden = noticeDismissed && (curatorComments === 0 || commentIsNewer)
+  if (outcomeHidden || (withCurator && canManage && commentIsNewer)) {
     text = null
     tone = 'info'
   }
   if (!text && curatorComments === 0) return modals
 
   // The findings modal carries the creator's next steps, so the notice only opens it.
-  const hasIssues = !noticeDismissed && stage === ReviewStage.REJECTED_BY_VALIDATOR && automatedResults.length > 0
+  const hasIssues = !outcomeHidden && stage === ReviewStage.REJECTED_BY_VALIDATOR && automatedResults.length > 0
   // A curator's reasons and message are read in the activity, and the next review is asked for from the page.
-  const curatorFixes = !noticeDismissed && stage === ReviewStage.REJECTED_BY_CURATOR
+  const curatorFixes = !outcomeHidden && stage === ReviewStage.REJECTED_BY_CURATOR
   // Reading the feedback comes first; once items were updated, asking for the review does.
   const fixesMade = curatorFixes && hasUpdatesSinceRejection(curation, items)
   // Only a curator's unanswered comments are flagged here; writing first is done from the activity.
@@ -365,7 +372,7 @@ export function ReviewFlow({
       <div
         className={styles.notice}
         data-testid="review-notice"
-        data-stage={(!noticeDismissed && stage) || undefined}
+        data-stage={(!outcomeHidden && stage) || undefined}
         data-tone={tone ?? 'info'}
       >
         <p className={styles.noticeText}>
