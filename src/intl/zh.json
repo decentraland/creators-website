@@ -17,7 +17,7 @@
       "draft": "草稿（{count}）",
       "under_review": "审核中（{count}）",
       "rejected": "需修改（{count}）",
-      "disabled": "已暂停（{count}）",
+      "disabled": "未激活（{count}）",
       "linked": "已关联（{count}）"
     },
     "view_mode": "视图模式",
@@ -74,8 +74,8 @@
     "under_review_hint": "您的系列正在审核中。审核完成后我们会通知您。",
     "published": "已发布",
     "rejected": "需修改",
-    "disabled": "已暂停",
-    "disabled_hint": "您的系列已被审核团队暂停。请联系为您指派的审核员进行复查。",
+    "disabled": "未激活",
+    "disabled_hint": "您的系列已被审核团队停用。请联系为您指派的审核员进行复查。",
     "linked": "已关联"
   },
   "pagination": {
