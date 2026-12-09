@@ -1011,10 +1011,7 @@
         "pending": "Habilitando tercero…"
       }
     },
-    "read_only_reviewing": "Este ítem es de solo lectura mientras se ejecuta la revisión automática de la colección.",
-    "curator_request": {
-      "title": "Un curador pidió cambios"
-    }
+    "read_only_reviewing": "Este ítem es de solo lectura mientras se ejecuta la revisión automática de la colección."
   },
   "zoom_controls": {
     "in": "Acercar",
