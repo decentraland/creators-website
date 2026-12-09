@@ -435,6 +435,9 @@ describe('ReviewFlow', () => {
     }
     renderFlow(pending, [comment, event('review.automated_passed', { verdict: 'passed', items: [] }, 1000)])
     expect(screen.getByTestId('review-comment-count')).toHaveTextContent('1')
+    // The comment replaces the passed review's notice: the pill already says a curator has it.
+    expect(screen.getByTestId('review-notice')).toHaveAttribute('data-tone', 'info')
+    expect(screen.getByTestId('review-notice')).toHaveTextContent('A curator left you a comment')
     expect(screen.getByTestId('review-notice')).not.toHaveTextContent('Is the tail meant to be a tiara?')
     const reply = screen.getByTestId('review-reply')
     expect(reply).toHaveTextContent('View comment')

@@ -341,8 +341,10 @@ export function ReviewFlow({
       tone = 'error'
       break
   }
+  // While a curator has the collection, their unanswered comments are the news, not the stage the pill already shows.
+  const withCurator = stage === ReviewStage.AWAITING_CURATOR || stage === ReviewStage.NEEDS_CURATOR
   // A read rejection leaves only the comments hint, if a curator wrote since.
-  if (noticeDismissed) {
+  if (noticeDismissed || (withCurator && canManage && curatorComments > 0)) {
     text = null
     tone = 'info'
   }
