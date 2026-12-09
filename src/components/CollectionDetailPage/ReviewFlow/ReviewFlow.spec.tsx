@@ -191,6 +191,11 @@ describe('ReviewFlow', () => {
     expect(screen.queryByTestId('review-notice')).toBeNull()
   })
 
+  it('keeps showing the findings once their item was saved, while the creator fixes it', () => {
+    renderFlow(rejectedByValidator, [verdict()], { items: editedItems(), request: 'issues' })
+    expect(screen.getByTestId('automated-issues-i1-card')).toBeInTheDocument()
+  })
+
   it('asks to confirm another automated review, saying a curator reviews it after', () => {
     renderFlow(rejectedByValidator, [verdict(), event('review.automated_started', { trigger: 'publish' }, 1000)], {
       items: editedItems(),

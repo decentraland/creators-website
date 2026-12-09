@@ -31,6 +31,7 @@ import {
   countUnansweredComments,
   getAutomatedIssuesByItem,
   getLatestVerdict,
+  getVerdictChecks,
   hasOpenAppeal,
   isFinalValidationError,
   isLimitReachedHandoff,
@@ -114,6 +115,11 @@ export function ReviewFlow({
     const byItem = getAutomatedIssuesByItem(timeline, items)
     return items.filter(item => byItem.has(item.id)).map(item => ({ item, issues: byItem.get(item.id)! }))
   }, [timeline, items])
+  // The modal keeps what the run found after an item is saved, so the creator can still check it while fixing.
+  const verdictFindings = useMemo(
+    () => (verdict?.payload.verdict === 'rejected' ? getVerdictChecks(verdict.payload, items) : []),
+    [verdict, items]
+  )
   const attemptsUsed = reviewsUsedToday
   const running = useMemo(() => isValidationInProgress(timeline), [timeline])
   const appealOpen = useMemo(() => hasOpenAppeal(timeline), [timeline])
@@ -265,7 +271,7 @@ export function ReviewFlow({
       )}
       {modal === 'issues' && (
         <AutomatedIssuesModal
-          results={automatedResults}
+          results={verdictFindings}
           onRequestReview={canManage ? requestReview : undefined}
           onClose={close}
         />
