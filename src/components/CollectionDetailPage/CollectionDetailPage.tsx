@@ -36,7 +36,7 @@ import { useManaUsdRate } from '~/hooks/useSales'
 import { type CollectionDiscount } from '~/lib/coupons'
 import { getMaticChainId } from '~/lib/publishCollection'
 import { canSendCollectionItems } from '~/lib/mint'
-import { ItemType, canEditItemDetails, canEditItemPrice, type Item } from '~/lib/items'
+import { ItemType, canEditItemDetails, canEditItemPrice, getItemSales, type Item } from '~/lib/items'
 import {
   ITEM_TYPE_FILTERS,
   ItemTypeFilter,
@@ -250,6 +250,17 @@ const CollectionDetailPage = () => {
   // `undefined` keeps the price cell blank while the catalog loads; a failed request shows no price rather than an error.
   const listingFor = (item: Item) =>
     listings ? (listings.get(item.tokenId ?? '') ?? null) : listingsQuery.isError ? null : undefined
+  // Gated like the item list's Put on sale, which hides for sold-out and listed items.
+  const canRelist = (item: Item) => {
+    const sales = getItemSales(item)
+    return (
+      isApprovedForSale &&
+      item.isPublished &&
+      !!item.tokenId &&
+      listingFor(item) === null &&
+      !(sales && sales.minted >= sales.maxSupply)
+    )
+  }
   const discountFlags = useDiscountFlags()
   // Only the collection's creator can sign a discount over it: marketplace-server checks the on-chain creator.
   // While the Shop applies discounts, running ones stay listed and endable even with creation off here.
@@ -854,6 +865,7 @@ const CollectionDetailPage = () => {
               collection={standardCollection}
               items={allItems}
               listings={cancelledListings}
+              canRelist={canRelist}
               onRelist={relist}
             />
           )}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CloseIcon, WarningAmberOutlinedIcon as WarningIcon } from '~/components/Icons'
 import { useTranslation } from '~/intl'
 import { track } from '~/lib/analytics'
@@ -41,9 +41,13 @@ export function CancelledListingsNotice({
   const page = collectionId ? 'collection' : 'collections'
   const count = listingIds.length
 
+  // A re-listed item shrinks the list; only a listing not shown yet counts as another impression.
+  const tracked = useRef(new Set<string>())
   useEffect(() => {
-    if (!hidden) track('Cancelled listings notice', { page, collectionId, count })
-  }, [hidden, page, collectionId, count])
+    if (hidden || listingIds.every(id => tracked.current.has(id))) return
+    listingIds.forEach(id => tracked.current.add(id))
+    track('Cancelled listings notice', { page, collectionId, count: listingIds.length })
+  }, [hidden, page, collectionId, listingIds])
 
   if (hidden) return null
 

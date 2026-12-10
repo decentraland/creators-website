@@ -2,14 +2,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { type ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { TranslationProvider } from '~/intl'
-import { track } from '~/lib/analytics'
-import { CancelledListingsNotice } from './CancelledListingsNotice'
+import type * as Intl from '~/intl'
+import type * as Analytics from '~/lib/analytics'
+import type * as Notice from './CancelledListingsNotice'
 
 vi.mock('~/lib/analytics', () => ({ track: vi.fn() }))
 
 const ADDRESS = '0x00000000000000000000000000000000000000aa'
-// The dismissal memory outlives a render (it is per page load), so each spec uses listings of its own.
+
+// The dismissal memory lives for the page load, so every spec loads fresh modules (a fresh visit).
+let CancelledListingsNotice: typeof Notice.CancelledListingsNotice
+let TranslationProvider: typeof Intl.TranslationProvider
+let track: typeof Analytics.track
 const wrapper = ({ children }: { children: ReactNode }) => <TranslationProvider>{children}</TranslationProvider>
 
 function renderNotice(listingIds: string[], collectionId?: string) {
@@ -28,8 +32,12 @@ function renderNotice(listingIds: string[], collectionId?: string) {
   )
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear()
+  vi.resetModules()
+  ;({ CancelledListingsNotice } = await import('./CancelledListingsNotice'))
+  ;({ TranslationProvider } = await import('~/intl'))
+  ;({ track } = await import('~/lib/analytics'))
   vi.mocked(track).mockClear()
 })
 
@@ -72,6 +80,31 @@ describe('CancelledListingsNotice', () => {
       </CancelledListingsNotice>
     )
     expect(screen.getByTestId('notice')).toBeInTheDocument()
+  })
+
+  it('counts an impression again only for a listing it has not shown', () => {
+    const { rerender } = renderNotice(['t1', 't2'])
+    const notice = (listingIds: string[]) => (
+      <CancelledListingsNotice
+        address={ADDRESS}
+        listingIds={listingIds}
+        title="Cancelled"
+        description="Put them on sale again."
+        testId="notice"
+      >
+        <li>Neon Bandana</li>
+      </CancelledListingsNotice>
+    )
+    rerender(notice(['t2']))
+    expect(track).toHaveBeenCalledTimes(1)
+
+    rerender(notice(['t2', 't3']))
+    expect(track).toHaveBeenCalledTimes(2)
+    expect(track).toHaveBeenLastCalledWith('Cancelled listings notice', {
+      page: 'collections',
+      collectionId: undefined,
+      count: 2
+    })
   })
 
   it('dismissing one page’s notice leaves the others', async () => {

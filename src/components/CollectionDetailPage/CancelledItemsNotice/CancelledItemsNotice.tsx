@@ -6,7 +6,7 @@ import { ItemThumbnail } from '~/components/ItemThumbnail'
 import { useTranslation } from '~/intl'
 import { track } from '~/lib/analytics'
 import { getContentsStorageUrl } from '~/lib/builder'
-import { type CancelledListing } from '~/lib/cancelledListings'
+import { cancelledItemRows, type CancelledListing } from '~/lib/cancelledListings'
 import { type Collection } from '~/lib/collections'
 import { type Item } from '~/lib/items'
 import { formatCredits, formatMana } from '~/lib/publishFee'
@@ -18,20 +18,18 @@ type Props = {
   collection: Collection
   items: Item[]
   listings: CancelledListing[]
+  /** Whether the item can go on sale now, as for the item list's Put on sale. */
+  canRelist: (item: Item) => boolean
   onRelist: (item: Item, price: SalePrice | null) => void
 }
 
 /** The collection's items whose listings the marketplace upgrade cancelled, each with its previous price and a way to re-list it. */
-export function CancelledItemsNotice({ address, collection, items, listings, onRelist }: Props) {
+export function CancelledItemsNotice({ address, collection, items, listings, canRelist, onRelist }: Props) {
   const { t } = useTranslation()
-  const rows = useMemo(() => {
-    const contract = collection.contractAddress?.toLowerCase()
-    const byTokenId = new Map(items.flatMap(item => (item.tokenId ? [[item.tokenId, item] as const] : [])))
-    return listings.flatMap(listing => {
-      const item = listing.contractAddress === contract ? byTokenId.get(listing.itemId) : undefined
-      return item ? [{ listing, item }] : []
-    })
-  }, [collection.contractAddress, items, listings])
+  const rows = useMemo(
+    () => cancelledItemRows(listings, collection.contractAddress, items),
+    [collection.contractAddress, items, listings]
+  )
   const listingIds = useMemo(() => rows.map(row => row.listing.id), [rows])
 
   function renderPrice(price: SalePrice) {
@@ -75,6 +73,7 @@ export function CancelledItemsNotice({ address, collection, items, listings, onR
               type="button"
               size="sm"
               className={styles.action}
+              disabled={!canRelist(item)}
               data-testid="cancelled-item-relist"
               onClick={() => {
                 track('Relist cancelled listing', { collectionId: collection.id, itemId: item.id })

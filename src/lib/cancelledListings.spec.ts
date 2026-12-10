@@ -1,6 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { signedFetch } from './auth'
-import { cancelledContracts, fetchCancelledListings, withoutItem, type CancelledListing } from './cancelledListings'
+import {
+  cancelledCollectionRows,
+  cancelledContracts,
+  cancelledItemRows,
+  fetchCancelledListings,
+  withoutItem,
+  type CancelledListing
+} from './cancelledListings'
+import { type Collection } from './collections'
+import { HttpError } from './http'
+import { type Item } from './items'
 
 vi.mock('./auth', () => ({ signedFetch: vi.fn() }))
 
@@ -90,7 +100,9 @@ describe('fetchCancelledListings', () => {
 
   it('fails when the server refuses or answers something else', async () => {
     mockedFetch.mockResolvedValueOnce(jsonResponse({ ok: false, message: 'Unauthorized' }, 401))
-    await expect(fetchCancelledListings(ADDRESS)).rejects.toThrow(/401/)
+    await expect(fetchCancelledListings(ADDRESS)).rejects.toThrow(expect.objectContaining({ status: 401 }))
+    mockedFetch.mockResolvedValueOnce(jsonResponse({}, 503))
+    await expect(fetchCancelledListings(ADDRESS)).rejects.toBeInstanceOf(HttpError)
 
     mockedFetch.mockResolvedValueOnce(jsonResponse({ ok: true, data: { data: [] } }))
     await expect(fetchCancelledListings(ADDRESS)).rejects.toThrow(/unavailable/)
@@ -118,5 +130,42 @@ describe('withoutItem', () => {
   it('drops the listings of the item put on sale again, whatever the address casing', () => {
     const listings = [listing('a', '0xab', '0'), listing('b', '0xab', '1'), listing('c', '0xcd', '0')]
     expect(withoutItem(listings, '0xAB', '0').map(l => l.id)).toEqual(['b', 'c'])
+  })
+})
+
+describe('cancelledCollectionRows', () => {
+  const collection = (id: string, contractAddress: string, owner = ADDRESS) =>
+    ({ id, contractAddress, owner }) as Collection
+
+  it('names the collections the wallet sells from, with their counts, and the listings they account for', () => {
+    const listings = [
+      listing('a', '0x1', '0'),
+      listing('b', '0x2', '0'),
+      listing('c', '0x2', '1'),
+      listing('d', '0x3', '0')
+    ]
+    const collections = [
+      collection('one', '0x1'),
+      collection('two', '0X2'),
+      collection('managed', '0x3', '0x00000000000000000000000000000000000000bb')
+    ]
+
+    const { rows, listingIds } = cancelledCollectionRows(listings, collections, ADDRESS.toUpperCase())
+    expect(rows.map(row => [row.collection.id, row.count])).toEqual([
+      ['two', 2],
+      ['one', 1]
+    ])
+    expect(listingIds).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('cancelledItemRows', () => {
+  it('matches the collection’s items by contract and token id', () => {
+    const hat = { id: 'i1', tokenId: '3' } as Item
+    const draft = { id: 'i2', tokenId: undefined } as Item
+    const listings = [listing('a', '0xab', '3'), listing('b', '0xab', '9'), listing('c', '0xcd', '3')]
+
+    expect(cancelledItemRows(listings, '0xAB', [hat, draft])).toEqual([{ listing: listings[0], item: hat }])
+    expect(cancelledItemRows(listings, undefined, [hat])).toEqual([])
   })
 })

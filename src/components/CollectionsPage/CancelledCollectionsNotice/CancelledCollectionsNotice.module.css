@@ -11,7 +11,7 @@
 
   &:hover,
   &:focus-visible {
-    background: var(--color-glass-hint);
+    background: var(--color-glass-glow);
   }
 
   & > svg {

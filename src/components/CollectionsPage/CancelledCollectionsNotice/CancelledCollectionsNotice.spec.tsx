@@ -22,7 +22,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   </MemoryRouter>
 )
 const collection = (id: string, name: string, contractAddress: string) =>
-  ({ id, name, contractAddress: contractAddress.toUpperCase().replace('0X', '0x') }) as Collection
+  ({ id, name, owner: ADDRESS, contractAddress: contractAddress.toUpperCase().replace('0X', '0x') }) as Collection
 const listing = (id: string, contractAddress: string) => ({ id, contractAddress, itemId: '0', price: null })
 
 beforeEach(() => localStorage.clear())

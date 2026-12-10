@@ -4,7 +4,7 @@ import { ChevronRightIcon } from '~/components/Icons'
 import { CancelledListingsNotice } from '~/components/CancelledListingsNotice'
 import { useCollectionsByContract } from '~/hooks/useCancelledListings'
 import { useTranslation } from '~/intl'
-import { cancelledContracts, type CancelledListing } from '~/lib/cancelledListings'
+import { cancelledCollectionRows, cancelledContracts, type CancelledListing } from '~/lib/cancelledListings'
 import styles from './CancelledCollectionsNotice.module.css'
 
 type Props = {
@@ -15,22 +15,13 @@ type Props = {
 /** Names the wallet's collections with listings the marketplace upgrade cancelled, each linking to its page. */
 export function CancelledCollectionsNotice({ address, listings }: Props) {
   const { t } = useTranslation()
-  const groups = useMemo(() => cancelledContracts(listings), [listings])
-  const contracts = useMemo(() => groups.map(group => group.contractAddress), [groups])
+  const contracts = useMemo(() => cancelledContracts(listings).map(group => group.contractAddress), [listings])
   const collections = useCollectionsByContract(address, contracts)
-  // Shown once every lookup settled, and only the collections the wallet can open, so the count matches the list.
-  const { rows, listingIds } = useMemo(() => {
-    const counts = new Map(groups.map(group => [group.contractAddress, group.count]))
-    const found = (collections ?? []).map(collection => ({
-      collection,
-      count: counts.get(collection.contractAddress?.toLowerCase() ?? '') ?? 0
-    }))
-    const shown = new Set(found.map(row => row.collection.contractAddress?.toLowerCase()))
-    return {
-      rows: found,
-      listingIds: listings.filter(listing => shown.has(listing.contractAddress)).map(listing => listing.id)
-    }
-  }, [collections, groups, listings])
+  // Shown once every lookup settled, so the count matches the list.
+  const { rows, listingIds } = useMemo(
+    () => cancelledCollectionRows(listings, collections ?? [], address),
+    [listings, collections, address]
+  )
 
   return (
     <CancelledListingsNotice

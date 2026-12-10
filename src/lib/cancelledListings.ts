@@ -4,6 +4,9 @@
 import { TradeAssetType } from '@dcl/schemas'
 import { config } from '~/config'
 import { signedFetch } from '~/lib/auth'
+import { canSellCollectionItems, type Collection } from '~/lib/collections'
+import { HttpError } from '~/lib/http'
+import { type Item } from '~/lib/items'
 import { usdWeiToCredits, type SalePrice } from '~/lib/sales'
 
 /** A primary listing cancelled by the signature-index bump, with the price it asked for. */
@@ -54,7 +57,7 @@ async function fetchPage(address: string, skip: number): Promise<{ data: WireCan
   )
   const body = (await response.json().catch(() => null)) as { data?: unknown; total?: unknown } | null
   if (!response.ok || !Array.isArray(body?.data) || typeof body.total !== 'number') {
-    throw new Error(`marketplace-server cancelled trades unavailable (${response.status})`)
+    throw new HttpError('marketplace-server cancelled trades unavailable', response.status)
   }
   return { data: body.data as WireCancelledTrade[], total: body.total }
 }
@@ -86,6 +89,46 @@ export function cancelledContracts(listings: CancelledListing[]): { contractAddr
   const counts = new Map<string, number>()
   for (const listing of listings) counts.set(listing.contractAddress, (counts.get(listing.contractAddress) ?? 0) + 1)
   return [...counts].map(([contractAddress, count]) => ({ contractAddress, count })).sort((a, b) => b.count - a.count)
+}
+
+/**
+ * The rows of the collections list's notice: the wallet's collections at the cancelled listings' contracts that it
+ * can sell from (the collection page offers the re-listing to the owner only), most cancellations first, and the
+ * listings they account for.
+ */
+export function cancelledCollectionRows(
+  listings: CancelledListing[],
+  collections: Collection[],
+  address: string
+): { rows: { collection: Collection; count: number }[]; listingIds: string[] } {
+  const byContract = new Map(
+    collections.flatMap(collection =>
+      collection.contractAddress && canSellCollectionItems(collection, address)
+        ? [[collection.contractAddress.toLowerCase(), collection] as const]
+        : []
+    )
+  )
+  const rows = cancelledContracts(listings).flatMap(({ contractAddress, count }) => {
+    const collection = byContract.get(contractAddress)
+    return collection ? [{ collection, count }] : []
+  })
+  const listingIds = listings.filter(listing => byContract.has(listing.contractAddress)).map(listing => listing.id)
+  return { rows, listingIds }
+}
+
+/** The collection's items with a cancelled listing, matched by contract and `tokenId`, in the listings' order. */
+export function cancelledItemRows(
+  listings: CancelledListing[],
+  contractAddress: string | undefined | null,
+  items: Item[]
+): { listing: CancelledListing; item: Item }[] {
+  const contract = contractAddress?.toLowerCase()
+  if (!contract) return []
+  const byTokenId = new Map(items.flatMap(item => (item.tokenId ? [[item.tokenId, item] as const] : [])))
+  return listings.flatMap(listing => {
+    const item = listing.contractAddress === contract ? byTokenId.get(listing.itemId) : undefined
+    return item ? [{ listing, item }] : []
+  })
 }
 
 /** Drops the listings of one item, once it is on sale again. */

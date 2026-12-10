@@ -39,6 +39,7 @@ describe('CancelledItemsNotice', () => {
           listing('t3', '9', null),
           listing('t4', '3', credits, '0x00000000000000000000000000000000000000dd')
         ]}
+        canRelist={() => true}
         onRelist={onRelist}
       />,
       { wrapper }
@@ -55,6 +56,23 @@ describe('CancelledItemsNotice', () => {
     expect(track).toHaveBeenCalledWith('Relist cancelled listing', { collectionId: collection.id, itemId: hat.id })
   })
 
+  it('does not put an item on sale again where the item list would not', () => {
+    render(
+      <CancelledItemsNotice
+        address={ADDRESS}
+        collection={collection}
+        items={[hat, scarf]}
+        listings={[listing('t1', '3', null), listing('t2', '4', null)]}
+        canRelist={candidate => candidate.id !== scarf.id}
+        onRelist={vi.fn()}
+      />,
+      { wrapper }
+    )
+    const [hatRow, scarfRow] = screen.getAllByTestId('cancelled-item')
+    expect(within(hatRow).getByTestId('cancelled-item-relist')).toBeEnabled()
+    expect(within(scarfRow).getByTestId('cancelled-item-relist')).toBeDisabled()
+  })
+
   it('renders nothing when none of the cancelled listings is one of its items', () => {
     render(
       <CancelledItemsNotice
@@ -62,6 +80,7 @@ describe('CancelledItemsNotice', () => {
         collection={collection}
         items={[hat]}
         listings={[listing('t1', '9', null)]}
+        canRelist={() => true}
         onRelist={vi.fn()}
       />,
       { wrapper }
