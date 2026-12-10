@@ -13,7 +13,6 @@ import {
   type ReviewParty,
   getLatestVerdict,
   getVerdictChecks,
-  isFinalValidationError,
   toCuratorVerdict
 } from '~/lib/events'
 import { type Item } from '~/lib/items'
@@ -61,8 +60,7 @@ export function CollectionActivityModal({
     () =>
       new Map(
         (query.events ?? [])
-          // A run that failed and is sent again has no outcome to read yet.
-          .filter(event => event.type !== 'review.automated_error' || isFinalValidationError(event))
+          .filter(event => event.type === 'review.automated_rejected')
           .map(event => [event.id, getVerdictChecks(event.payload, items)] as const)
           .filter(([, checks]) => checks.length > 0)
       ),

@@ -22,9 +22,9 @@ import styles from './CollectionActivityModal.module.css'
 type Props = {
   event: CollectionEvent
   items: Item[]
-  /** Committee members read the validator's own failure text. */
+  /** Committee members read that a run failed; creators that it restarted. */
   isCurator: boolean
-  /** Opens the run's findings in their own modal instead of listing them in the row. */
+  /** Set when the run has findings the viewer can open. */
   onShowFindings?: () => void
 }
 

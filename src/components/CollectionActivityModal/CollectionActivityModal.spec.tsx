@@ -168,6 +168,20 @@ describe('CollectionActivityModal', () => {
     expect(screen.getByTestId('automated-issues-modal')).not.toHaveTextContent('render server timed out')
   })
 
+  it('shows a curator what a failed run left unchecked, without calling it unsupported', () => {
+    state.isCurator = true
+    state.events = [
+      event('review.automated_error', 'validator', {
+        verdict: 'error',
+        items: [{ itemId: 'i1', contentHash: 'h', passed: null, findings: [], error: 'render server timed out' }]
+      })
+    ]
+    renderModal()
+    fireEvent.click(screen.getByTestId('activity-toggle-findings'))
+    expect(screen.getByTestId('automated-verdict-headline')).toHaveTextContent('Not checked (1)')
+    expect(screen.getByTestId('automated-verdict-modal')).toHaveTextContent('render server timed out')
+  })
+
   it('offers a creator no findings for a failed run that is sent again', () => {
     state.events = [
       event('review.automated_error', 'validator', {

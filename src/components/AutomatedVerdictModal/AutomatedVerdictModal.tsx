@@ -29,7 +29,7 @@ type Props = {
   onClose: () => void
 }
 
-/** The validator's latest verdict for the curator: failed items open first, the rest folded by outcome. */
+/** One automated run's results for the curator: failed items open first, the rest folded by outcome. */
 export function AutomatedVerdictModal({ verdict, requestedByCreator = false, items, onClose }: Props) {
   const { t } = useTranslation()
   const intl = useIntl()
@@ -73,7 +73,9 @@ export function AutomatedVerdictModal({ verdict, requestedByCreator = false, ite
                 ? t('automated_verdict.banner_passed')
                 : outcome === 'rejected'
                   ? t('automated_verdict.banner_issues', { failed: countFailedItems(results), total: results.length })
-                  : t('automated_verdict.status_unsupported')}
+                  : verdict.type === 'review.automated_error'
+                    ? t('automated_verdict.unchecked_group', { count: groups.unchecked.length })
+                    : t('automated_verdict.status_unsupported')}
             </span>
             <span className={styles.time}>{formatTimeAgo(verdict.createdAt, intl.locale)}</span>
           </p>
