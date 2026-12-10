@@ -2095,7 +2095,8 @@
       "intro": "Encontramos algunos problemas que hay que resolver antes de que tu colección pase a un curador. Corrígelos y revisa de nuevo, o pide una revisión de un curador si crees que se marcaron por error.",
       "request": "Pedir revisión de un curador",
       "back": "Entendido",
-      "see": "Ver comentarios"
+      "see": "Ver comentarios",
+      "unchecked": "La revisión automática no pudo comprobar este ítem"
     },
     "request": {
       "title": "¿Pedir una revisión de un curador?",
@@ -2151,25 +2152,12 @@
     "other": "Otro"
   },
   "findings": {
-    "measured": "Medido: {measured}",
-    "limit": "Límite: {limit}",
-    "fix": "Cómo arreglarlo",
-    "docs": "Más información",
-    "severity": {
-      "error": "Error",
-      "warning": "Advertencia"
-    },
     "item_passed": "Aprobado",
-    "item_failed": "Rechazado",
     "item_unchecked": "Sin revisar",
     "unknown_item": "Ítem {id}",
     "visual_summary": "Revisión visual",
     "item_unsupported": "No se puede revisar automáticamente",
-    "item_error": "La revisión automática no pudo comprobarlo: {error}",
-    "body_shape": {
-      "male": "Masculino",
-      "female": "Femenino"
-    }
+    "item_error": "La revisión automática no pudo comprobarlo: {error}"
   },
   "reject_curation_modal": {
     "title": "Pedir cambios",
@@ -2251,7 +2239,6 @@
       "review.comment": "comentó"
     },
     "show_findings": "Ver hallazgos",
-    "hide_findings": "Ocultar hallazgos",
     "comment": {
       "label_creator": "Escribe a los curadores",
       "label_curator": "Escribe al creador",

@@ -2095,7 +2095,8 @@
       "intro": "We found a few issues that need to be resolved before your collection can move on to a curator. Fix them and review again, or request a curator review if you think they were flagged by mistake.",
       "request": "Request curator review",
       "back": "Got it",
-      "see": "View feedback"
+      "see": "View feedback",
+      "unchecked": "The automated review couldn't check this item"
     },
     "request": {
       "title": "Request curator review?",
@@ -2151,25 +2152,12 @@
     "other": "Other"
   },
   "findings": {
-    "measured": "Measured: {measured}",
-    "limit": "Limit: {limit}",
-    "fix": "How to fix",
-    "docs": "Learn more",
-    "severity": {
-      "error": "Error",
-      "warning": "Warning"
-    },
     "item_passed": "Passed",
-    "item_failed": "Failed",
     "item_unchecked": "Not checked",
     "unknown_item": "Item {id}",
     "visual_summary": "Visual review",
     "item_unsupported": "Not covered by the automated review",
-    "item_error": "The automated review couldn't check it: {error}",
-    "body_shape": {
-      "male": "Male",
-      "female": "Female"
-    }
+    "item_error": "The automated review couldn't check it: {error}"
   },
   "reject_curation_modal": {
     "title": "Request fixes",
@@ -2251,7 +2239,6 @@
       "review.comment": "commented"
     },
     "show_findings": "Show findings",
-    "hide_findings": "Hide findings",
     "comment": {
       "label_creator": "Write to the curators",
       "label_curator": "Write to the creator",

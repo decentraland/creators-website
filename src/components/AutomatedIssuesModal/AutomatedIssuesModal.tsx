@@ -4,11 +4,12 @@ import { Button } from '~/components/Button'
 import { Modal } from '~/components/Modal'
 import { ItemValidationCard, toValidationSubject } from '~/components/ValidationBadge'
 import { useTranslation } from '~/intl'
-import { type ItemCheck } from '~/lib/validation'
+import { type VerdictCheck } from '~/lib/events'
+import { ValidationSeverity } from '~/lib/validation'
 import issues from '~/components/CollectionDetailPage/PublishCollectionModal/ValidationIssuesView.module.css'
 
 type IssuesProps = {
-  results: ItemCheck[]
+  results: VerdictCheck[]
   /** Hidden for viewers who cannot appeal. */
   onRequestReview?: () => void
   onClose: () => void
@@ -17,7 +18,26 @@ type IssuesProps = {
 /** The validator's findings per item, in the same dress as the browser's checks before publishing. */
 export function AutomatedIssuesModal({ results, onRequestReview, onClose }: IssuesProps) {
   const { t } = useTranslation()
-  const sorted = useMemo(() => [...results].sort((a, b) => a.item.name.localeCompare(b.item.name)), [results])
+  // An item the run left without a verdict says so as one more row, after whatever the run did find on it.
+  const sorted = useMemo(
+    () =>
+      [...results]
+        .sort((a, b) => a.item.name.localeCompare(b.item.name))
+        .map(({ item, issues, unchecked }) => ({
+          item,
+          issues: unchecked
+            ? [
+                ...issues,
+                {
+                  code: unchecked,
+                  severity: ValidationSeverity.WARNING,
+                  message: t(unchecked === 'unsupported' ? 'findings.item_unsupported' : 'review_flow.issues.unchecked')
+                }
+              ]
+            : issues
+        })),
+    [results, t]
+  )
   return (
     <Modal
       title={t('review_flow.issues.title')}

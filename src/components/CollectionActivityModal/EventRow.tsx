@@ -1,13 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import { useTranslation } from '~/intl'
-import { ItemFindingsList } from '~/components/FindingsList'
 import { AutomatedReviewIcon } from '~/components/AutomatedReviewIcon'
 import { ProfileBadge } from '~/components/ProfileBadge'
 import {
   COLLECTION_EVENT_TYPES,
   countFailedItems,
-  getFailedItems,
   isRejectReasonCode,
   isLimitReachedHandoff,
   isUnsupportedItemsReview,
@@ -57,12 +55,7 @@ function AssigneeName({ address }: { address: string }) {
 export function EventRow({ event, items, isCurator, onShowFindings }: Props) {
   const { t } = useTranslation()
   const intl = useIntl()
-  const [showFindings, setShowFindings] = useState(false)
   const { payload } = event
-  const failedItems = useMemo(
-    () => (Array.isArray(payload.items) ? getFailedItems({ verdict: 'rejected', items: payload.items }) : []),
-    [payload.items]
-  )
   const reasons = useMemo(() => (payload.rejectionReasons ?? []).filter(isRejectReasonCode), [payload.rejectionReasons])
   const known = (COLLECTION_EVENT_TYPES as readonly string[]).includes(event.type)
 
@@ -132,7 +125,7 @@ export function EventRow({ event, items, isCurator, onShowFindings }: Props) {
       >
         {formatTimeAgo(event.createdAt, intl.locale)}
       </time>
-      {(reasons.length > 0 || quote || failedItems.length > 0) && (
+      {(reasons.length > 0 || quote || onShowFindings) && (
         <div className={styles.details}>
           {aboutItem && (
             <span className={styles.itemTag} data-testid="activity-item">
@@ -153,26 +146,15 @@ export function EventRow({ event, items, isCurator, onShowFindings }: Props) {
               {quote}
             </blockquote>
           )}
-          {failedItems.length > 0 && (
-            <>
-              <button
-                className={styles.toggle}
-                type="button"
-                aria-expanded={showFindings}
-                data-testid="activity-toggle-findings"
-                onClick={() => (onShowFindings ? onShowFindings() : setShowFindings(open => !open))}
-              >
-                {t(showFindings ? 'activity_modal.hide_findings' : 'activity_modal.show_findings')}
-              </button>
-              {showFindings && (
-                <ItemFindingsList
-                  results={failedItems}
-                  items={items}
-                  showErrors={isCurator}
-                  testId="activity-findings"
-                />
-              )}
-            </>
+          {onShowFindings && (
+            <button
+              className={styles.toggle}
+              type="button"
+              data-testid="activity-toggle-findings"
+              onClick={onShowFindings}
+            >
+              {t('activity_modal.show_findings')}
+            </button>
           )}
         </div>
       )}

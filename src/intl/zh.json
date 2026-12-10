@@ -2095,7 +2095,8 @@
       "intro": "我们发现了一些问题，需要先解决，您的系列才能交给审核员。请修复后重新审核；如果您认为这些问题是误判，也可以申请审核员审核。",
       "request": "申请审核员审核",
       "back": "知道了",
-      "see": "查看反馈"
+      "see": "查看反馈",
+      "unchecked": "自动审核无法检查此物品"
     },
     "request": {
       "title": "申请审核员审核？",
@@ -2151,25 +2152,12 @@
     "other": "其他"
   },
   "findings": {
-    "measured": "测得值：{measured}",
-    "limit": "限制：{limit}",
-    "fix": "如何修复",
-    "docs": "了解更多",
-    "severity": {
-      "error": "错误",
-      "warning": "警告"
-    },
     "item_passed": "已通过",
-    "item_failed": "未通过",
     "item_unchecked": "未检查",
     "unknown_item": "物品 {id}",
     "visual_summary": "视觉审核",
     "item_unsupported": "无法自动检查",
-    "item_error": "自动审核无法检查：{error}",
-    "body_shape": {
-      "male": "男性",
-      "female": "女性"
-    }
+    "item_error": "自动审核无法检查：{error}"
   },
   "reject_curation_modal": {
     "title": "要求修改",
@@ -2251,7 +2239,6 @@
       "review.comment": "发表了评论"
     },
     "show_findings": "显示检查结果",
-    "hide_findings": "隐藏检查结果",
     "comment": {
       "label_creator": "给审核员留言",
       "label_curator": "给创作者留言",

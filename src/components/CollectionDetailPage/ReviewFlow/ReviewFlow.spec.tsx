@@ -172,22 +172,24 @@ describe('ReviewFlow', () => {
 
     fireEvent.click(screen.getByTestId('automated-issues-back'))
     expect(screen.queryByTestId('automated-issues-modal')).toBeNull()
-    expect(screen.queryByTestId('review-notice')).toBeNull()
     unmount()
 
     renderFlow(rejectedByValidator, [sameVerdict])
     expect(screen.queryByTestId('automated-issues-modal')).toBeNull()
-    expect(screen.queryByTestId('review-notice')).toBeNull()
   })
 
-  it('shows the notice of a new automated rejection until its findings are read', () => {
+  it('keeps the notice of an automated rejection after its findings are read, until an item is saved', () => {
     markReviewModalSeen('c1', 'verdict:unread')
     const unread = { ...verdict(), id: 'unread' }
-    renderFlow(rejectedByValidator, [unread])
+    const { unmount } = renderFlow(rejectedByValidator, [unread])
     expect(screen.queryByTestId('automated-issues-modal')).toBeNull()
     expect(screen.queryByTestId('request-curator-review')).toBeNull()
     fireEvent.click(screen.getByTestId('review-see-issues'))
     fireEvent.click(screen.getByTestId('automated-issues-back'))
+    expect(screen.getByTestId('review-notice')).toHaveAttribute('data-stage', ReviewStage.REJECTED_BY_VALIDATOR)
+    unmount()
+
+    renderFlow(rejectedByValidator, [unread], { items: editedItems() })
     expect(screen.queryByTestId('review-notice')).toBeNull()
   })
 
@@ -241,12 +243,6 @@ describe('ReviewFlow', () => {
     )
     reviewAgain([verdict(), event('review.automated_started', { trigger: 'publish' }, 1000)], handled, 3)
     expect(screen.getByTestId('daily-limit-attempts')).toHaveTextContent('5 of 5 used today')
-  })
-
-  it('keeps the way to the findings once every flagged item was saved', () => {
-    renderFlow(rejectedByValidator, [verdict()], { items: editedItems() })
-    fireEvent.click(screen.getByTestId('review-see-issues'))
-    expect(screen.getByTestId('automated-issues-i1-card')).toBeInTheDocument()
   })
 
   it('only asks the creator to wait when submitted changes hit the limit outside a rejection', () => {
