@@ -49,9 +49,10 @@ describe('fetchCancelledListings', () => {
           trade('t1', '0', { assetType: 2, amount: '2500000000000000000' }),
           trade('t2', '1', { assetType: 1, amount: '12500000000000000000' }),
           trade('t3', '2', { assetType: 1, amount: '0' }),
-          trade('t4', '3', null)
+          trade('t4', '3', null),
+          trade('t5', '4', { assetType: 2, amount: '0' })
         ],
-        total: 4
+        total: 5
       })
     )
     const listings = await fetchCancelledListings(ADDRESS)
@@ -65,7 +66,25 @@ describe('fetchCancelledListings', () => {
         price: { kind: 'mana', manaWei: 12500000000000000000n }
       },
       { id: 't3', contractAddress: CONTRACT.toLowerCase(), itemId: '2', price: { kind: 'free' } },
-      { id: 't4', contractAddress: CONTRACT.toLowerCase(), itemId: '3', price: null }
+      { id: 't4', contractAddress: CONTRACT.toLowerCase(), itemId: '3', price: null },
+      { id: 't5', contractAddress: CONTRACT.toLowerCase(), itemId: '4', price: { kind: 'free' } }
+    ])
+  })
+
+  it('rounds a MANA price to the two decimals the sell form takes', async () => {
+    mockedFetch.mockResolvedValue(
+      jsonResponse({
+        data: [
+          trade('t1', '0', { assetType: 1, amount: '1239000000000000000' }),
+          trade('t2', '1', { assetType: 1, amount: '1999000000000000000' })
+        ],
+        total: 2
+      })
+    )
+    const listings = await fetchCancelledListings(ADDRESS)
+    expect(listings.map(listing => listing.price)).toEqual([
+      { kind: 'mana', manaWei: 1_240_000_000_000_000_000n },
+      { kind: 'mana', manaWei: 2_000_000_000_000_000_000n }
     ])
   })
 
@@ -98,6 +117,15 @@ describe('fetchCancelledListings', () => {
     expect(mockedFetch).toHaveBeenCalledTimes(2)
   })
 
+  it('stops after a bounded number of pages', async () => {
+    let n = 0
+    mockedFetch.mockImplementation(async () =>
+      jsonResponse({ data: Array.from({ length: 100 }, () => trade(`t${n++}`, '1', null)), total: 1_000_000 })
+    )
+    await expect(fetchCancelledListings(ADDRESS)).resolves.toHaveLength(2000)
+    expect(mockedFetch).toHaveBeenCalledTimes(20)
+  })
+
   it('fails when the server refuses or answers something else', async () => {
     mockedFetch.mockResolvedValueOnce(jsonResponse({ ok: false, message: 'Unauthorized' }, 401))
     await expect(fetchCancelledListings(ADDRESS)).rejects.toThrow(expect.objectContaining({ status: 401 }))
@@ -106,6 +134,10 @@ describe('fetchCancelledListings', () => {
 
     mockedFetch.mockResolvedValueOnce(jsonResponse({ ok: true, data: { data: [] } }))
     await expect(fetchCancelledListings(ADDRESS)).rejects.toThrow(/unavailable/)
+
+    // A trade the client can't read is a schema mismatch to report, not a crash.
+    mockedFetch.mockResolvedValueOnce(jsonResponse({ data: [{ id: 't1', asset: null, price: null }], total: 1 }))
+    await expect(fetchCancelledListings(ADDRESS)).rejects.toBeInstanceOf(HttpError)
   })
 })
 

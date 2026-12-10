@@ -42,6 +42,7 @@ export const MAX_SALE_MANA_WEI = MAX_SALE_PRICE * 10n ** 18n
 export const MIN_SALE_MANA_WEI = 10n ** 18n
 // MANA prices are typed with at most this many decimals, like the legacy builder's input mask.
 export const MANA_INPUT_DECIMALS = 2
+const MANA_INPUT_UNIT = 10n ** BigInt(18 - MANA_INPUT_DECIMALS)
 
 /** A whole-credit price the Shop can list: from 1 up to the catalog's ceiling. */
 export function isValidCredits(credits: number): boolean {
@@ -76,6 +77,11 @@ export function parseManaAmount(value: string): bigint | null {
 /** A MANA amount as the price input takes it; decimals past the input's two are cut, never rounded up. */
 export function formatManaInput(wei: bigint): string {
   return sanitizeManaInput(formatEther(wei)).replace(/\.$/, '')
+}
+
+/** A MANA amount rounded half up to the decimals the price input takes. */
+export function roundManaToInput(wei: bigint): bigint {
+  return ((wei + MANA_INPUT_UNIT / 2n) / MANA_INPUT_UNIT) * MANA_INPUT_UNIT
 }
 
 /** The form's currency + typed amount as a price, or null while it is missing or out of bounds. */
@@ -114,6 +120,12 @@ export function creditsToUsdWei(credits: number): string {
 /** A USD-pegged amount in whole credits, rounded up as marketplace-server rounds it. */
 export function usdWeiToCredits(usdWei: bigint): number {
   return Number((usdWei + USD_WEI_PER_CREDIT - 1n) / USD_WEI_PER_CREDIT)
+}
+
+/** What `credits` are worth in MANA at `rate` USD wei per MANA, rounded up to the input's decimals so it never asks less. */
+export function creditsToManaWei(credits: number, rate: bigint): bigint {
+  const divisor = rate * MANA_INPUT_UNIT
+  return ((BigInt(credits) * USD_WEI_PER_CREDIT * 10n ** 18n + divisor - 1n) / divisor) * MANA_INPUT_UNIT
 }
 
 function formatUsd(dollars: number): string {

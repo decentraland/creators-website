@@ -2268,7 +2268,6 @@
     "generating": "Generando miniatura…"
   },
   "cancelled_listings": {
-    "dismiss": "Descartar",
     "collections": {
       "title": "{count, plural, one {Se canceló # de tus publicaciones de ítems} other {Se cancelaron # de tus publicaciones de ítems}}",
       "description": "Decentraland actualizó su marketplace, lo que canceló las publicaciones firmadas en la versión anterior. Abre cada colección para volver a poner sus ítems en venta.",

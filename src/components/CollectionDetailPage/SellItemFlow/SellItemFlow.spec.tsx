@@ -279,11 +279,28 @@ describe('SellItemFlow', () => {
     renderFlow(
       ProviderType.INJECTED,
       collection,
-      sellValuesForPrice({ kind: 'mana', manaWei: 12_500_000_000_000_000_000n })
+      sellValuesForPrice({ kind: 'mana', manaWei: 12_500_000_000_000_000_000n }, { creditsEnabled: true })
     )
     expect(screen.getByTestId('sell-price-input')).toHaveValue('12.5')
 
     await userEvent.click(screen.getByTestId('sell-submit'))
     expect(last(sell.mutate)[0]).toMatchObject({ price: { kind: 'mana', manaWei: 12_500_000_000_000_000_000n } })
+  })
+
+  it('puts a credits listing on sale again in MANA at the same value when credits are off', async () => {
+    setFeatureFlags(FeatureFlag.OFFCHAIN_PUBLIC_ITEM_ORDERS)
+    salesEnabled = true
+    renderFlow(
+      ProviderType.INJECTED,
+      collection,
+      sellValuesForPrice(
+        { kind: 'credits', credits: 25 },
+        { creditsEnabled: false, manaUsdRate: 250_000_000_000_000_000n }
+      )
+    )
+    expect(screen.getByTestId('sell-price-input')).toHaveValue('10')
+
+    await userEvent.click(screen.getByTestId('sell-submit'))
+    expect(last(sell.mutate)[0]).toMatchObject({ price: { kind: 'mana', manaWei: 10_000_000_000_000_000_000n } })
   })
 })

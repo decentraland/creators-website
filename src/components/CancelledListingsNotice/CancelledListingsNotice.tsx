@@ -68,7 +68,7 @@ export function CancelledListingsNotice({
         <button
           type="button"
           className={styles.dismiss}
-          aria-label={t('cancelled_listings.dismiss')}
+          aria-label={t('modal.close')}
           data-testid={`${testId}-dismiss`}
           onClick={dismiss}
         >

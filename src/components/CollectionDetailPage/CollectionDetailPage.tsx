@@ -36,7 +36,7 @@ import { useManaUsdRate } from '~/hooks/useSales'
 import { type CollectionDiscount } from '~/lib/coupons'
 import { getMaticChainId } from '~/lib/publishCollection'
 import { canSendCollectionItems } from '~/lib/mint'
-import { ItemType, canEditItemDetails, canEditItemPrice, getItemSales, type Item } from '~/lib/items'
+import { ItemType, canEditItemDetails, canEditItemPrice, isItemSoldOut, type Item } from '~/lib/items'
 import {
   ITEM_TYPE_FILTERS,
   ItemTypeFilter,
@@ -251,16 +251,8 @@ const CollectionDetailPage = () => {
   const listingFor = (item: Item) =>
     listings ? (listings.get(item.tokenId ?? '') ?? null) : listingsQuery.isError ? null : undefined
   // Gated like the item list's Put on sale, which hides for sold-out and listed items.
-  const canRelist = (item: Item) => {
-    const sales = getItemSales(item)
-    return (
-      isApprovedForSale &&
-      item.isPublished &&
-      !!item.tokenId &&
-      listingFor(item) === null &&
-      !(sales && sales.minted >= sales.maxSupply)
-    )
-  }
+  const canRelist = (item: Item) =>
+    isApprovedForSale && item.isPublished && !!item.tokenId && listingFor(item) === null && !isItemSoldOut(item)
   const discountFlags = useDiscountFlags()
   // Only the collection's creator can sign a discount over it: marketplace-server checks the on-chain creator.
   // While the Shop applies discounts, running ones stay listed and endable even with creation off here.
@@ -290,8 +282,14 @@ const CollectionDetailPage = () => {
     () => !!discountFlags.manaListings && [...(listings?.values() ?? [])].some(listing => listing.currency === 'mana'),
     [listings, discountFlags.manaListings]
   )
-  // Only once the modal is open: the rate is three contract reads, and only its preview needs it.
-  const manaRate = useManaUsdRate(discountOpen && reachesMana).data
+  // Read as the sell form reads it: credits stay offered while the flag loads.
+  const creditsFlag = useFeatureFlag(FeatureFlag.CREDITS_PRIMARY_LISTINGS)
+  const creditsEnabled = creditsFlag.isLoading || creditsFlag.enabled
+  // The rate is three contract reads: only once the discount modal is open and its preview needs it, or while a
+  // cancelled credits listing may have to be re-listed in MANA.
+  const manaRate = useManaUsdRate(
+    (discountOpen && reachesMana) || (!creditsEnabled && cancelledListings.length > 0)
+  ).data
   const sale = useMemo(
     () =>
       listings && standardCollection && allItems
@@ -1228,7 +1226,9 @@ const CollectionDetailPage = () => {
               collection={collection}
               session={session}
               hasPendingChanges={hasPendingChanges(syncs.get(selling.item.id)?.status)}
-              initialValues={selling.price ? sellValuesForPrice(selling.price) : undefined}
+              initialValues={
+                selling.price ? sellValuesForPrice(selling.price, { creditsEnabled, manaUsdRate: manaRate }) : undefined
+              }
               onClose={() => setSelling(null)}
             />
           )}

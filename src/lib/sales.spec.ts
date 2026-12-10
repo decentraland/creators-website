@@ -31,6 +31,8 @@ import {
   parseManaAmount,
   sanitizeManaInput,
   formatManaInput,
+  roundManaToInput,
+  creditsToManaWei,
   toPricedSale,
   formatDateValue,
   isSalesEnabled,
@@ -123,6 +125,20 @@ describe('price and date helpers', () => {
     expect(formatManaInput(12_500_000_000_000_000_000n)).toBe('12.5')
     expect(formatManaInput(3_000_000_000_000_000_000n)).toBe('3')
     expect(formatManaInput(1_239_000_000_000_000_000n)).toBe('1.23')
+  })
+
+  it('rounds a MANA amount to the price input’s two decimals', () => {
+    expect(roundManaToInput(1_239_000_000_000_000_000n)).toBe(1_240_000_000_000_000_000n)
+    expect(roundManaToInput(1_999_000_000_000_000_000n)).toBe(2_000_000_000_000_000_000n)
+    expect(roundManaToInput(1_234_000_000_000_000_000n)).toBe(1_230_000_000_000_000_000n)
+    expect(roundManaToInput(12_500_000_000_000_000_000n)).toBe(12_500_000_000_000_000_000n)
+  })
+
+  it('converts credits to MANA at the oracle rate, rounding up to the input’s decimals', () => {
+    // 25 credits = $2.50; at $0.25 per MANA that is exactly 10 MANA.
+    expect(creditsToManaWei(25, 250_000_000_000_000_000n)).toBe(10_000_000_000_000_000_000n)
+    // At $0.27, 9.259… MANA asks 9.26, never less than $2.50.
+    expect(creditsToManaWei(25, 270_000_000_000_000_000n)).toBe(9_260_000_000_000_000_000n)
   })
 
   it('takes MANA amounts with up to two decimals, from 1 MANA up to the catalog ceiling', () => {

@@ -2268,7 +2268,6 @@
     "generating": "Generating thumbnail…"
   },
   "cancelled_listings": {
-    "dismiss": "Dismiss",
     "collections": {
       "title": "{count, plural, one {# of your item listings was cancelled} other {# of your item listings were cancelled}}",
       "description": "Decentraland upgraded its marketplace, which cancelled the listings signed on the previous version. Open each collection to put its items on sale again.",

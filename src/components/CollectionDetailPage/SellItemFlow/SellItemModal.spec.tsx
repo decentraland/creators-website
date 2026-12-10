@@ -247,12 +247,27 @@ describe('SellItemModal', () => {
 })
 
 describe('sellValuesForPrice', () => {
+  const on = { creditsEnabled: true }
+
   it('prefills a previous price in its own currency, or as a giveaway', () => {
-    expect(sellValuesForPrice({ kind: 'credits', credits: 25 }).price).toEqual({ currency: 'credits', amount: '25' })
-    expect(sellValuesForPrice({ kind: 'mana', manaWei: 3_000_000_000_000_000_000n }).price).toEqual({
+    expect(sellValuesForPrice({ kind: 'credits', credits: 25 }, on).price).toEqual({
+      currency: 'credits',
+      amount: '25'
+    })
+    expect(sellValuesForPrice({ kind: 'mana', manaWei: 3_000_000_000_000_000_000n }, on).price).toEqual({
       currency: 'mana',
       amount: '3'
     })
-    expect(sellValuesForPrice({ kind: 'free' })).toMatchObject({ free: true })
+    expect(sellValuesForPrice({ kind: 'free' }, on)).toMatchObject({ free: true })
+  })
+
+  it('prefills a credits price in MANA at the oracle rate when credits cannot be listed', () => {
+    const price = { kind: 'credits' as const, credits: 25 }
+    // $2.50 at $0.27 per MANA, rounded up to the cent.
+    expect(sellValuesForPrice(price, { creditsEnabled: false, manaUsdRate: 270_000_000_000_000_000n }).price).toEqual({
+      currency: 'mana',
+      amount: '9.26'
+    })
+    expect(sellValuesForPrice(price, { creditsEnabled: false }).price).toEqual({ currency: 'mana', amount: '' })
   })
 })

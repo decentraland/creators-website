@@ -7,7 +7,7 @@ import { signedFetch } from '~/lib/auth'
 import { canSellCollectionItems, type Collection } from '~/lib/collections'
 import { HttpError } from '~/lib/http'
 import { type Item } from '~/lib/items'
-import { usdWeiToCredits, type SalePrice } from '~/lib/sales'
+import { roundManaToInput, usdWeiToCredits, type SalePrice } from '~/lib/sales'
 
 /** A primary listing cancelled by the signature-index bump, with the price it asked for. */
 export type CancelledListing = {
@@ -27,18 +27,31 @@ type WireCancelledTrade = {
 }
 
 const PAGE_SIZE = 100
+// Bounds the walk for a wallet with an implausible number of cancelled listings.
+const MAX_PAGES = 20
 const WEI = /^\d+$/
 const AUTH_METADATA = { signer: 'dcl:builder' }
 
+// The sell form takes MANA with two decimals: the notice shows the price rounded the same way, so it is the
+// price the form prefills and re-lists.
 function toPrice(price: WireCancelledTrade['price']): SalePrice | null {
   if (!price || !WEI.test(price.amount)) return null
   const amount = BigInt(price.amount)
-  if (price.assetType === TradeAssetType.USD_PEGGED_MANA) {
-    return { kind: 'credits', credits: usdWeiToCredits(amount) }
-  }
-  if (price.assetType === TradeAssetType.ERC20)
-    return amount === 0n ? { kind: 'free' } : { kind: 'mana', manaWei: amount }
-  return null
+  if (price.assetType !== TradeAssetType.USD_PEGGED_MANA && price.assetType !== TradeAssetType.ERC20) return null
+  if (amount === 0n) return { kind: 'free' }
+  return price.assetType === TradeAssetType.USD_PEGGED_MANA
+    ? { kind: 'credits', credits: usdWeiToCredits(amount) }
+    : { kind: 'mana', manaWei: roundManaToInput(amount) }
+}
+
+function isWireTrade(value: unknown): value is WireCancelledTrade {
+  const trade = value as WireCancelledTrade | null
+  return (
+    typeof trade?.id === 'string' &&
+    typeof trade.asset?.contractAddress === 'string' &&
+    (trade.asset.itemId === null || typeof trade.asset.itemId === 'string') &&
+    (trade.price === null || typeof trade.price?.amount === 'string')
+  )
 }
 
 async function fetchPage(address: string, skip: number): Promise<{ data: WireCancelledTrade[]; total: number }> {
@@ -56,10 +69,11 @@ async function fetchPage(address: string, skip: number): Promise<{ data: WireCan
     AUTH_METADATA
   )
   const body = (await response.json().catch(() => null)) as { data?: unknown; total?: unknown } | null
-  if (!response.ok || !Array.isArray(body?.data) || typeof body.total !== 'number') {
+  // A schema mismatch is reported as the server's: the query only reports HTTP errors.
+  if (!response.ok || !Array.isArray(body?.data) || !body.data.every(isWireTrade) || typeof body.total !== 'number') {
     throw new HttpError('marketplace-server cancelled trades unavailable', response.status)
   }
-  return { data: body.data as WireCancelledTrade[], total: body.total }
+  return { data: body.data, total: body.total }
 }
 
 /** Every item listing of `address` the bump cancelled that is still to be re-created, across all pages. */
@@ -67,7 +81,7 @@ export async function fetchCancelledListings(address: string): Promise<Cancelled
   // Keyed by id: a page can shift while the next one is requested.
   const byId = new Map<string, CancelledListing>()
   let skip = 0
-  for (;;) {
+  for (let pages = 0; pages < MAX_PAGES; pages++) {
     const page = await fetchPage(address, skip)
     for (const trade of page.data) {
       if (!trade.asset.itemId) continue
@@ -80,8 +94,9 @@ export async function fetchCancelledListings(address: string): Promise<Cancelled
     }
     skip += page.data.length
     // An empty page ends it even if the total is stale.
-    if (page.data.length === 0 || skip >= page.total) return [...byId.values()]
+    if (page.data.length === 0 || skip >= page.total) break
   }
+  return [...byId.values()]
 }
 
 /** The contracts with cancelled listings, most cancellations first. */

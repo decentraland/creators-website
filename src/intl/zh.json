@@ -2268,7 +2268,6 @@
     "generating": "正在生成缩略图…"
   },
   "cancelled_listings": {
-    "dismiss": "关闭",
     "collections": {
       "title": "{count, plural, other {您有 # 个物品挂单已被取消}}",
       "description": "Decentraland 升级了 Marketplace，旧版本上签署的挂单因此被取消。请打开每个系列，重新上架其中的物品。",
