@@ -118,7 +118,7 @@ export function ReviewFlow({
     const byItem = getAutomatedIssuesByItem(timeline, items)
     return items.filter(item => byItem.has(item.id)).map(item => ({ item, issues: byItem.get(item.id)! }))
   }, [timeline, items])
-  // The modal keeps what the run found after an item is saved, so the creator can still check it while fixing.
+  // The modal keeps what the run found after an item is saved: the item editor still opens it while the creator fixes.
   const verdictFindings = useMemo(
     () => (verdict?.payload.verdict === 'rejected' ? getVerdictChecks(verdict.payload, items) : []),
     [verdict, items]

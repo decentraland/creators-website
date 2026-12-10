@@ -18,11 +18,14 @@ type IssuesProps = {
 /** The validator's findings per item, in the same dress as the browser's checks before publishing. */
 export function AutomatedIssuesModal({ results, onRequestReview, onClose }: IssuesProps) {
   const { t } = useTranslation()
-  // An item the run left without a verdict says so as one more row, after whatever the run did find on it.
+  // Items with findings lead; one the run left without a verdict says so as one more row.
   const sorted = useMemo(
     () =>
       [...results]
-        .sort((a, b) => a.item.name.localeCompare(b.item.name))
+        .sort(
+          (a, b) =>
+            Number(a.issues.length === 0) - Number(b.issues.length === 0) || a.item.name.localeCompare(b.item.name)
+        )
         .map(({ item, issues, unchecked }) => ({
           item,
           issues: unchecked

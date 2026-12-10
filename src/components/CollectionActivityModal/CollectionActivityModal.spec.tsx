@@ -159,6 +159,7 @@ describe('CollectionActivityModal', () => {
         ]
       })
     ]
+    // "Eye Patch" sorts before "Pirate Hat" by name; the item with findings still leads.
     renderModal('creator')
     fireEvent.click(screen.getByTestId('activity-toggle-findings'))
     expect(screen.getByTestId('automated-issues-i1-issues')).toHaveTextContent('Too many triangles')
@@ -166,6 +167,8 @@ describe('CollectionActivityModal', () => {
       "The automated review couldn't check this item"
     )
     expect(screen.getByTestId('automated-issues-modal')).not.toHaveTextContent('render server timed out')
+    const cards = screen.getAllByTestId(/^automated-issues-i\d-card$/).map(card => card.getAttribute('data-testid'))
+    expect(cards).toEqual(['automated-issues-i1-card', 'automated-issues-i2-card'])
   })
 
   it('shows a curator what a failed run left unchecked, without calling it unsupported', () => {
@@ -333,7 +336,7 @@ describe('CollectionActivityModal', () => {
     state.isCurator = true
     renderModal()
     fireEvent.click(screen.getByTestId('activity-toggle-findings'))
-    expect(screen.getByLabelText('Not covered by the automated review')).toBeInTheDocument()
+    expect(screen.getByTestId('automated-verdict-items-i1')).toHaveAttribute('data-outcome', 'unchecked')
   })
 
   it('keeps run metadata out of the timeline, even for curators', () => {

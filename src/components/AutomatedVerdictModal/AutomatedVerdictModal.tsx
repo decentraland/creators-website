@@ -36,6 +36,7 @@ export function AutomatedVerdictModal({ verdict, requestedByCreator = false, ite
   const results = verdict.payload.items
   const outcome = verdict.outcome
   const groups = useMemo(() => groupVerdictItems(results), [results])
+  const failedRun = verdict.type === 'review.automated_error'
   const byId = useMemo(() => new Map(items.map(item => [item.id, item])), [items])
   // A section only helps tell outcomes apart: one item, or items that all share an outcome, are listed as they are.
   const flat =
@@ -71,9 +72,9 @@ export function AutomatedVerdictModal({ verdict, requestedByCreator = false, ite
             <span>
               {outcome === 'passed'
                 ? t('automated_verdict.banner_passed')
-                : outcome === 'rejected'
+                : outcome === 'rejected' || (failedRun && groups.failed.length > 0)
                   ? t('automated_verdict.banner_issues', { failed: countFailedItems(results), total: results.length })
-                  : verdict.type === 'review.automated_error'
+                  : failedRun
                     ? t('automated_verdict.unchecked_group', { count: groups.unchecked.length })
                     : t('automated_verdict.status_unsupported')}
             </span>
