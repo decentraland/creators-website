@@ -2253,5 +2253,18 @@
   },
   "item_thumbnail": {
     "generating": "Generating thumbnail…"
+  },
+  "cancelled_listings": {
+    "collections": {
+      "title": "{count, plural, one {# of your item listings was cancelled} other {# of your item listings were cancelled}}",
+      "description": "Decentraland upgraded its marketplace, which cancelled the listings signed on the previous version. Open each collection to put its items on sale again.",
+      "listings": "{count, plural, one {# listing} other {# listings}}"
+    },
+    "collection": {
+      "title": "{count, plural, one {# listing in this collection was cancelled} other {# listings in this collection were cancelled}}",
+      "description": "Decentraland upgraded its marketplace, which cancelled the listings signed on the previous version. Put these items on sale again so buyers can keep getting them.",
+      "previous_price": "Previous price:",
+      "put_on_sale": "Put on sale again"
+    }
   }
 }

@@ -172,6 +172,12 @@ export function getItemSales(item: Item): ItemSales | undefined {
   return { minted: Math.min(item.totalSupply ?? 0, maxSupply), maxSupply }
 }
 
+/** Every unit of the item's supply is minted: it can't be put on sale. */
+export function isItemSoldOut(item: Item): boolean {
+  const sales = getItemSales(item)
+  return !!sales && sales.minted >= sales.maxSupply
+}
+
 export function getItemDisplayStatus(item: Item): CollectionDisplayStatus {
   if (!item.isPublished) return CollectionDisplayStatus.DRAFT
   return item.isApproved ? CollectionDisplayStatus.PUBLISHED : CollectionDisplayStatus.UNDER_REVIEW
@@ -274,8 +280,7 @@ export function canEditItemPrice(
 ): listing is ItemListing & { tradeId: string } {
   if (!listing?.tradeId || !hasBeenApproved(collection)) return false
   if (!canSellCollectionItems(collection, address)) return false
-  const sales = getItemSales(item)
-  return !(sales && sales.minted >= sales.maxSupply)
+  return !isItemSoldOut(item)
 }
 
 /**

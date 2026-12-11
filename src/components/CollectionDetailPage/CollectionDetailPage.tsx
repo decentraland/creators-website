@@ -36,7 +36,7 @@ import { useManaUsdRate } from '~/hooks/useSales'
 import { type CollectionDiscount } from '~/lib/coupons'
 import { getMaticChainId } from '~/lib/publishCollection'
 import { canSendCollectionItems } from '~/lib/mint'
-import { ItemType, canEditItemDetails, canEditItemPrice, type Item } from '~/lib/items'
+import { ItemType, canEditItemDetails, canEditItemPrice, isItemSoldOut, type Item } from '~/lib/items'
 import {
   ITEM_TYPE_FILTERS,
   ItemTypeFilter,
@@ -52,6 +52,7 @@ import { useLockedCollectionDeployed, useSyncPublishedItems } from '~/hooks/useP
 import { usePublishInFlight } from '~/store/publishSync'
 import { useThumbnailEditor } from '~/hooks/useThumbnailEditor'
 import { useCollectionListings } from '~/hooks/useCollectionListings'
+import { useCancelledListings } from '~/hooks/useCancelledListings'
 import { useBeforeUnloadGuard } from '~/hooks/useBeforeUnloadGuard'
 import {
   DISCOUNT_OPENED_EVENT,
@@ -112,12 +113,14 @@ import { useThirdParty } from '~/hooks/useLinkedCollection'
 import { getThirdPartyId, isThirdPartyManager } from '~/lib/thirdParty'
 import { AddItemsModal } from './AddItemsModal'
 import { LinkedCollectionView } from './LinkedCollectionView'
+import { CancelledItemsNotice } from './CancelledItemsNotice'
 import { DailyLimitModal, ReviewFlow, type ReviewFlowRequest } from './ReviewFlow'
 import { ItemActionsMenu } from './ItemActionsMenu'
 import { ItemListRow } from './ItemListRow'
 import { PublishCollectionModal, PublishSuccessModal, type PublishResume } from './PublishCollectionModal'
 import { ValidationGate } from './PublishCollectionModal/ValidationGate'
-import { SellItemFlow, UpdatePriceFlow } from './SellItemFlow'
+import { SellItemFlow, UpdatePriceFlow, sellValuesForPrice } from './SellItemFlow'
+import { type SalePrice } from '~/lib/sales'
 import { ManageRolesFlow } from './ManageRolesFlow'
 import { TransferOwnershipFlow } from './TransferOwnershipFlow'
 import { SendItemsFlow } from './SendItemsFlow'
@@ -151,7 +154,9 @@ const CollectionDetailPage = () => {
   const topUpReturn = useMemo(() => parseTopUpReturn(searchParams), [searchParams])
   const [addItemsFiles, setAddItemsFiles] = useState<File[] | null>(null)
   const [isDragging, setDragging] = useState(false)
-  const [sellingItem, setSellingItem] = useState<Item | null>(null)
+  // `price` prefills the form when the creator puts a cancelled listing on sale again.
+  const [selling, setSelling] = useState<{ item: Item; price?: SalePrice | null } | null>(null)
+  const setSellingItem = useCallback((item: Item) => setSelling({ item }), [])
   // The price dialog keeps the listing it opened with: the flow rewrites the listings cache itself.
   const [priceEdit, setPriceEdit] = useState<{ item: Item; listing: ItemListing & { tradeId: string } } | null>(null)
   const filesInputRef = useRef<HTMLInputElement>(null)
@@ -239,10 +244,15 @@ const CollectionDetailPage = () => {
   const [managingRoles, setManagingRoles] = useState<RoleKind | null>(null)
   const [isTransferring, setTransferring] = useState(false)
   const listingsQuery = useCollectionListings(withMarket ? standardCollection.contractAddress : undefined)
+  const cancelledListings = useCancelledListings(withMarket && isSeller ? address : undefined)
+  const relist = useCallback((item: Item, price: SalePrice | null) => setSelling({ item, price }), [])
   const listings = listingsQuery.data
   // `undefined` keeps the price cell blank while the catalog loads; a failed request shows no price rather than an error.
   const listingFor = (item: Item) =>
     listings ? (listings.get(item.tokenId ?? '') ?? null) : listingsQuery.isError ? null : undefined
+  // Gated like the item list's Put on sale, which hides for sold-out and listed items.
+  const canRelist = (item: Item) =>
+    isApprovedForSale && item.isPublished && !!item.tokenId && listingFor(item) === null && !isItemSoldOut(item)
   const discountFlags = useDiscountFlags()
   // Only the collection's creator can sign a discount over it: marketplace-server checks the on-chain creator.
   // While the Shop applies discounts, running ones stay listed and endable even with creation off here.
@@ -272,8 +282,14 @@ const CollectionDetailPage = () => {
     () => !!discountFlags.manaListings && [...(listings?.values() ?? [])].some(listing => listing.currency === 'mana'),
     [listings, discountFlags.manaListings]
   )
-  // Only once the modal is open: the rate is three contract reads, and only its preview needs it.
-  const manaRate = useManaUsdRate(discountOpen && reachesMana).data
+  // Read as the sell form reads it: credits stay offered while the flag loads.
+  const creditsFlag = useFeatureFlag(FeatureFlag.CREDITS_PRIMARY_LISTINGS)
+  const creditsEnabled = creditsFlag.isLoading || creditsFlag.enabled
+  // The rate is three contract reads: only once the discount modal is open and its preview needs it, or while a
+  // cancelled credits listing may have to be re-listed in MANA.
+  const manaRate = useManaUsdRate(
+    (discountOpen && reachesMana) || (!creditsEnabled && cancelledListings.length > 0)
+  ).data
   const sale = useMemo(
     () =>
       listings && standardCollection && allItems
@@ -841,6 +857,17 @@ const CollectionDetailPage = () => {
             />
           )}
 
+          {address && standardCollection && allItems && cancelledListings.length > 0 && (
+            <CancelledItemsNotice
+              address={address}
+              collection={standardCollection}
+              items={allItems}
+              listings={cancelledListings}
+              canRelist={canRelist}
+              onRelist={relist}
+            />
+          )}
+
           <div className={styles.subHeader}>
             <div className={styles.filterChips} data-testid="type-filters">
               {ITEM_TYPE_FILTERS.map(filter => (
@@ -1193,13 +1220,16 @@ const CollectionDetailPage = () => {
               onClose={() => setEndingDiscount(null)}
             />
           )}
-          {sellingItem && session && (
+          {selling && session && (
             <SellItemFlow
-              item={sellingItem}
+              item={selling.item}
               collection={collection}
               session={session}
-              hasPendingChanges={hasPendingChanges(syncs.get(sellingItem.id)?.status)}
-              onClose={() => setSellingItem(null)}
+              hasPendingChanges={hasPendingChanges(syncs.get(selling.item.id)?.status)}
+              initialValues={
+                selling.price ? sellValuesForPrice(selling.price, { creditsEnabled, manaUsdRate: manaRate }) : undefined
+              }
+              onClose={() => setSelling(null)}
             />
           )}
         </>
