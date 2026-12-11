@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { type ReactNode } from 'react'
 import { type ContractCall, type Session } from '~/lib/auth'
+import { CatalystRateLimitError } from '~/lib/catalyst'
 import { type Collection } from '~/lib/collections'
 import { type CollectionCuration } from '~/lib/curation'
 import { type Item } from '~/lib/items'
@@ -42,7 +43,10 @@ const catalyst = vi.hoisted(() => ({
   fetchAvailableContent: vi.fn(),
   deployEntity: vi.fn()
 }))
-vi.mock('~/lib/catalyst', () => catalyst)
+vi.mock('~/lib/catalyst', async importOriginal => ({
+  ...(await importOriginal<typeof import('~/lib/catalyst')>()),
+  ...catalyst
+}))
 vi.mock('~/lib/analytics', () => ({ track: vi.fn(), errorCode: () => 'unknown' }))
 vi.mock('~/lib/monitoring', () => ({ captureError: vi.fn() }))
 vi.mock('~/lib/media', () => ({ generateCatalystImage: vi.fn() }))
@@ -213,6 +217,17 @@ describe('useApprovalFlow', () => {
     await act(() => result.current.runDeploy())
     expect(result.current.view).toEqual({ kind: 'success' })
     expect(flow.findItemsToRescue).not.toHaveBeenCalled()
+  })
+
+  it('shows the wait the Catalyst announced when it rate-limits the uploads, without reporting an error', async () => {
+    flow.findItemsToDeploy.mockReturnValue([item])
+    flow.deployItems.mockRejectedValueOnce(new CatalystRateLimitError(300))
+    vi.mocked(captureError).mockClear()
+    const { result } = renderFlow({ ...collection, isApproved: true }, null, 'deploy_missing')
+    await act(() => result.current.start())
+    await act(() => result.current.runDeploy())
+    expect(result.current.view).toMatchObject({ kind: 'error', step: 'deploy', rateLimit: { retryAfterSeconds: 300 } })
+    expect(captureError).not.toHaveBeenCalled()
   })
 
   it('shows the failed step with the raw error', async () => {

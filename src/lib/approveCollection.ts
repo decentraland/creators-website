@@ -3,6 +3,7 @@
 // Every step is idempotent, so running the flow again resumes where a closed or failed run stopped.
 import { type Entity } from '@dcl/schemas'
 import { type ContractCall } from '~/lib/auth'
+import { CatalystRateLimitError } from '~/lib/catalyst'
 import { type Collection } from '~/lib/collections'
 import { RESCUE_CHUNK_SIZE, buildRescueItemsCalls, buildSetApprovedCall } from '~/lib/collectionApproval'
 import {
@@ -184,7 +185,10 @@ async function deployItem(collection: Collection, item: Item, deps: DeployDeps):
 export type DeployFailure = { item: Item; message: string }
 export type DeployResult = { deployed: Item[]; failed: DeployFailure[] }
 
-/** Deploys every item's entity; one failure doesn't stop the rest, the caller retries the failed ones. */
+/**
+ * Deploys every item's entity; one failure doesn't stop the rest, the caller retries the failed ones. A rate limit
+ * does stop it: the items left would be turned away too, and each attempt counts against the limit.
+ */
 export async function deployItems(
   collection: Collection,
   items: Item[],
@@ -198,6 +202,7 @@ export async function deployItems(
       result.deployed.push(item)
     } catch (error) {
       if (error instanceof ApprovalError && error.reason === 'no_identity') throw error
+      if (error instanceof CatalystRateLimitError) throw error
       result.failed.push({ item, message: error instanceof Error ? error.message : String(error) })
     }
     onProgress?.(result.deployed.length + result.failed.length, items.length)

@@ -21,7 +21,7 @@ import {
   fetchThirdParty,
   updateItemCuration
 } from '~/lib/builder'
-import { deployEntity, fetchAvailableContent } from '~/lib/catalyst'
+import { CatalystRateLimitError, deployEntity, fetchAvailableContent } from '~/lib/catalyst'
 import { type Collection } from '~/lib/collections'
 import { type Item } from '~/lib/items'
 import { captureError } from '~/lib/monitoring'
@@ -64,6 +64,8 @@ export type LinkedApprovalView =
       items?: Item[]
       /** The wallet sits on another account or network: the curator switches it back and retries. */
       wallet?: boolean
+      /** The Catalyst is turning this client's uploads away for now: the curator waits and retries. */
+      rateLimit?: { retryAfterSeconds: number | null }
     }
 
 const IDLE: LinkedStepPhase = { kind: 'idle' }
@@ -126,6 +128,9 @@ export function useLinkedApprovalFlow(
       }
       track('Approve TP Collection error', { collectionId: collection.id, step, error: errorCode(error) })
       if (isWalletStateError(error)) return setView({ kind: 'error', step, failed, wallet: true })
+      if (error instanceof CatalystRateLimitError) {
+        return setView({ kind: 'error', step, failed, rateLimit: { retryAfterSeconds: error.retryAfterSeconds } })
+      }
       captureError(error, { flow: 'linked_curation_approve', step, collectionId: collection.id })
       setView({ kind: 'error', step, failed })
     },

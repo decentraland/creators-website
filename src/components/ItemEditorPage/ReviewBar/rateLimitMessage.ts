@@ -1,0 +1,10 @@
+import { type Translate } from '~/intl'
+
+/** What a curator reads when the Catalyst rate-limits the uploads, with the wait it announced when it gave one. */
+export function rateLimitMessage(t: Translate, retryAfterSeconds: number | null): string {
+  if (retryAfterSeconds === null) return t('approval_flow.error.rate_limited')
+  const minutes = Math.ceil(retryAfterSeconds / 60)
+  return minutes < 60
+    ? t('approval_flow.error.rate_limited_minutes', { count: minutes })
+    : t('approval_flow.error.rate_limited_hours', { count: Math.ceil(minutes / 60) })
+}

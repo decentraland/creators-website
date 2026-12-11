@@ -4,6 +4,7 @@
 // deployed with its proof and its curation approved. Every step is idempotent, so a failed run can be resumed.
 import { type ContractCall, type TransactionSender, type TransactionSettlement } from '~/lib/auth'
 import { type LinkedApprovalData } from '~/lib/builder'
+import { CatalystRateLimitError } from '~/lib/catalyst'
 import {
   ApprovalError,
   INDEXER_TIMEOUT_MS,
@@ -264,6 +265,7 @@ async function atStage<T>(stage: LinkedDeployStage, run: () => Promise<T>): Prom
     return await run()
   } catch (error) {
     if (error instanceof ApprovalError && (error.reason === 'no_identity' || error.reason === 'changed')) throw error
+    if (error instanceof CatalystRateLimitError) throw error
     throw new StageError(stage, error)
   }
 }
@@ -324,7 +326,7 @@ async function runPool<T>(
   work: (item: T, isStopped: () => boolean) => Promise<void>
 ): Promise<void> {
   let next = 0
-  // One lane failing for good (no signing identity) stops the others from taking more items; the error is rethrown
+  // One lane failing for good (no signing identity, a rate limit) stops the others from taking more items; the error is rethrown
   // only once every lane is idle, so a retry never overlaps work still running.
   let failure: { error: unknown } | null = null
   const isStopped = () => failure !== null

@@ -208,7 +208,7 @@ Committee actions keep the legacy names (the on-chain disable was "Reject collec
 | `Reject collection` | a collection was disabled on chain | `collectionId`, `txHash` |
 | `Reject collection error` |  | `collectionId`, `error` |
 | `Approval flow started` / `Approval flow completed` | the approval dialog opened / finished | `collectionId`, `mode` (`approve` / `enable` / `deploy_missing`) |
-| `Approval flow error` | a step failed | `collectionId`, `step` (`prepare` / `rescue` / `deploy` / `approve`), `error` |
+| `Approval flow error` | a step failed | `collectionId`, `step` (`prepare` / `rescue` / `deploy` / `approve`), `error` (`rate_limited` when the Catalyst turned the uploads away for its per-client limits; that case is not sent to Sentry) |
 | `Rescue items` | stale content hashes were rewritten on chain | `collectionId`, `item_count` |
 | `Rescue items error` |  | `collectionId`, `error` |
 | `Deploy entities` | every pending entity was deployed | `collectionId`, `item_count` |

@@ -26,6 +26,7 @@ import { type Collection } from '~/lib/collections'
 import { type CollectionCuration } from '~/lib/curation'
 import { getItemBodyShapeType, type Item } from '~/lib/items'
 import { formatItemBytes } from './formatSize'
+import { rateLimitMessage } from './rateLimitMessage'
 import { cx } from '~/lib/cx'
 import publishModal from '~/components/CollectionDetailPage/PublishCollectionModal/PublishCollectionModal.module.css'
 import styles from './ApprovalFlowModal.module.css'
@@ -105,12 +106,16 @@ export function ApprovalFlowModal({ session, collection, curation, mode, items, 
       return (
         <ConfirmModal
           title={t(`approval_flow.error.title_${mode}`)}
-          description={t(view.wallet ? 'wallet_error.wrong_account' : `approval_flow.error.${view.step}`)}
+          description={
+            view.rateLimit
+              ? rateLimitMessage(t, view.rateLimit.retryAfterSeconds)
+              : t(view.wallet ? 'wallet_error.wrong_account' : `approval_flow.error.${view.step}`)
+          }
           art={{ src: errorArt }}
           onClose={onClose}
           cancel={{ label: t('approval_flow.cancel'), onClick: onClose, testId: 'approval-error-cancel' }}
           confirm={{ label: t('approval_flow.error.retry'), onClick: () => void start(), testId: 'approval-retry' }}
-          testId="approval-error"
+          testId={view.rateLimit ? 'approval-rate-limited' : 'approval-error'}
         >
           <ErrorDetail collectionId={collection.id} text={errorText} />
         </ConfirmModal>

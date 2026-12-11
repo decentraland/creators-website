@@ -21,6 +21,7 @@ import { decodeLinkedUrn, type ThirdParty } from '~/lib/thirdParty'
 import { type ReviewedContent } from '~/lib/approveLinkedCollection'
 import { ProgressModal } from '~/components/ProgressModal'
 import { formatItemBytes } from './formatSize'
+import { rateLimitMessage } from './rateLimitMessage'
 import { cx } from '~/lib/cx'
 import styles from './ApprovalFlowModal.module.css'
 import publishModal from '~/components/CollectionDetailPage/PublishCollectionModal/PublishCollectionModal.module.css'
@@ -115,12 +116,16 @@ export function LinkedApprovalFlowModal({ session, collection, thirdParty, revie
       return (
         <ConfirmModal
           title={t('approval_flow.error.title_approve')}
-          description={t(view.wallet ? 'wallet_error.wrong_account' : `linked_approval_flow.error.${view.step}`)}
+          description={
+            view.rateLimit
+              ? rateLimitMessage(t, view.rateLimit.retryAfterSeconds)
+              : t(view.wallet ? 'wallet_error.wrong_account' : `linked_approval_flow.error.${view.step}`)
+          }
           art={{ src: errorArt }}
           onClose={onClose}
           cancel={{ label: t('approval_flow.cancel'), onClick: onClose, testId: 'approval-error-cancel' }}
           confirm={{ label: t('approval_flow.error.retry'), onClick: () => void start(), testId: 'approval-retry' }}
-          testId="approval-error"
+          testId={view.rateLimit ? 'approval-rate-limited' : 'approval-error'}
         >
           {failedText && (
             <div className={styles.detail}>

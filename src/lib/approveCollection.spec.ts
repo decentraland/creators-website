@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { type Entity } from '@dcl/schemas'
+import { CatalystRateLimitError } from './catalyst'
 import { type Collection } from './collections'
 import {
   ApprovalError,
@@ -204,6 +205,14 @@ describe('deployItems', () => {
     const result = await deployItems(collection, [item('1'), item('2')], d)
     expect(result.failed).toEqual([{ item: expect.objectContaining({ id: '1' }), message: '400' }])
     expect(result.deployed.map(deployed => deployed.id)).toEqual(['2'])
+  })
+
+  it('stops at a rate limit without sending the items left', async () => {
+    const deployEntity = vi.fn().mockRejectedValue(new CatalystRateLimitError(120))
+    await expect(deployItems(collection, [item('1'), item('2')], deps({ deployEntity }))).rejects.toMatchObject({
+      retryAfterSeconds: 120
+    })
+    expect(deployEntity).toHaveBeenCalledTimes(1)
   })
 
   it('stops when the session cannot sign', async () => {

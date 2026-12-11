@@ -44,12 +44,38 @@ export async function fetchAvailableContent(hashes: string[]): Promise<Set<strin
   return new Set(results.filter(result => result.available).map(result => result.cid))
 }
 
+/**
+ * The content server turned a deployment away for its per-client limits. They clear with time and every further
+ * request counts against them, so callers stop deploying instead of moving on to the next item.
+ */
+export class CatalystRateLimitError extends Error {
+  reason = 'rate_limited' as const
+  /** Seconds until the limit clears, when the server said so. */
+  retryAfterSeconds: number | null
+
+  constructor(retryAfterSeconds: number | null) {
+    super(`catalyst deployment rate limited (retry after ${retryAfterSeconds ?? 'unknown'}s)`)
+    this.name = 'CatalystRateLimitError'
+    this.retryAfterSeconds = retryAfterSeconds
+  }
+}
+
+function parseRetryAfter(header: string | null): number | null {
+  const seconds = Number(header)
+  return header && Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : null
+}
+
 /** Deploys an entity: POST /content/entities with the multipart body of `buildDeploymentForm`. */
 export async function deployEntity(form: FormData): Promise<void> {
   const response = await fetch(`${contentUrl()}/entities`, { method: 'POST', body: form })
+  if (response.status === 429) {
+    await response.body?.cancel()
+    throw new CatalystRateLimitError(parseRetryAfter(response.headers.get('Retry-After')))
+  }
   if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as { errors?: string[] }
-    throw new Error(`catalyst deployment failed (${response.status}): ${(body.errors ?? []).join(' ')}`)
+    const body = (await response.json().catch(() => ({}))) as { errors?: string[]; error?: string }
+    const errors = body.errors ?? (body.error ? [body.error] : [])
+    throw new Error(`catalyst deployment failed (${response.status}): ${errors.join(' ')}`)
   }
   await response.body?.cancel()
 }
