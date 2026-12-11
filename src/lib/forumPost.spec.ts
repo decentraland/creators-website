@@ -118,6 +118,14 @@ describe('createForumTopic', () => {
     expect(never).toHaveBeenCalledTimes(3)
   })
 
+  it('asks again while another request is opening the topic, and answers the link it saved', async () => {
+    const beingCreated = new BuilderServerError('The forum post is being created', 409, { id: 'c1' })
+    const alreadyExists = new BuilderServerError('Forum post already exists', 409, { id: 'c1', forum_link: LINK })
+    const createPost = vi.fn().mockRejectedValueOnce(beingCreated).mockRejectedValue(alreadyExists)
+
+    await expect(createForumTopic('c1', createPost, 3, 0)).resolves.toEqual({ link: LINK, existing: true })
+  })
+
   it('never retries a failure that may have opened a topic already', async () => {
     for (const error of [new BuilderServerError('Error creating forum post', 500), new TypeError('Failed to fetch')]) {
       const createPost = vi.fn().mockRejectedValue(error)

@@ -38,11 +38,14 @@ export function buildAssigneeReply(assignee: string | null, assigneeName?: strin
 
 const CONFLICT = 409
 
-// The server checks publication against the subgraph, which can lag behind the sync that triggered the post.
-// Nothing else is retried: the server opens the topic before saving its link, so a retried 5xx or timeout could
-// open a second one. Recovery covers those instead.
-const isNotPublishedYet = (error: unknown) =>
-  error instanceof BuilderServerError && error.status === CONFLICT && error.message.includes('not published')
+// Two 409s are worth asking again. "Not published": the server checks publication against the subgraph, which can
+// lag behind the sync that triggered the post. "Being created": another request is opening the topic, and asking
+// again answers its link. Nothing else is retried: the server opens the topic before saving its link, so a retried
+// 5xx or timeout could open a second one. Recovery covers those instead.
+const isWorthRetrying = (error: unknown) =>
+  error instanceof BuilderServerError &&
+  error.status === CONFLICT &&
+  (error.message.includes('not published') || error.message.includes('being created'))
 
 const existingLink = (error: unknown) =>
   error instanceof BuilderServerError && error.status === CONFLICT
@@ -67,7 +70,7 @@ export async function createForumTopic(
     } catch (error) {
       const link = existingLink(error)
       if (link) return { link, existing: true }
-      if (!isNotPublishedYet(error) || attempt >= retries) throw error
+      if (!isWorthRetrying(error) || attempt >= retries) throw error
       await new Promise(resolve => setTimeout(resolve, retryDelayMs * 2 ** attempt))
     }
   }
