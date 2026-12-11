@@ -8,7 +8,7 @@ import { type Item } from '~/lib/items'
 import { captureError } from '~/lib/monitoring'
 import { openExternal } from '~/lib/navigation'
 
-export type ForumPostSource = 'publish' | 'recovery'
+export type ForumPostSource = 'publish' | 'resume' | 'recovery'
 export type ForumPostSurface = 'detail' | 'detail_menu' | 'curation_list' | 'review_verdict'
 
 /** Curators give their feedback on the topic while the collection, or a change to it, is being reviewed. */
@@ -91,7 +91,7 @@ const recovered = new Set<string>()
 
 /** Opens the collection's forum topic once its publish is synced; failures are reported, never thrown. */
 export async function postCollectionToForum(
-  collection: Collection,
+  collection: Pick<Collection, 'id' | 'forumLink'>,
   source: ForumPostSource,
   deps: PostCollectionDeps
 ): Promise<void> {

@@ -234,7 +234,7 @@ Legacy names where the legacy builder had the event. Give-ups and failed assigne
 
 | event | when | props |
 | --- | --- | --- |
-| `Create forum post` | the collection's topic was created, or found already created | `collectionId`, `trigger` (`publish` / `recovery`), `existing` |
+| `Create forum post` | the collection's topic was created, or found already created | `collectionId`, `trigger` (`publish` / `resume` / `recovery`), `existing` |
 | `Create forum post error` | creating it failed after the retries | `collectionId`, `trigger`, `error` |
 | `Forum post opened` | the topic link was clicked | `collectionId`, `surface` (`detail` / `detail_menu` / `curation_list` / `review_verdict`) |
 | `Assignee forum post error` | the assignment reply could not be posted | `collectionId`, `error` |

@@ -231,7 +231,8 @@ export async function requestFirstReview(
 /**
  * Recovery for a publish whose consolidation never finished (tab closed before the transaction was
  * mined): once the server reports the collection published while its items still lack token ids,
- * asks builder-server to sync them — what the legacy builder did on every collection fetch.
+ * asks builder-server to sync them — what the legacy builder did on every collection fetch — and then
+ * opens the forum topic and the review request that tab never got to.
  */
 export function useSyncPublishedItems(address: string | undefined, collection: Collection | undefined, items: Item[]) {
   const queryClient = useQueryClient()
@@ -239,21 +240,25 @@ export function useSyncPublishedItems(address: string | undefined, collection: C
   const urn = collection?.urn
   const isPublished = !!collection?.isPublished
   const needsSync = useMemo(() => isPublished && items.some(item => !item.tokenId), [isPublished, items])
-  const opensReview = useMemo(() => !!collection && isRecentPublication(collection), [collection])
+  const isRecent = useMemo(() => !!collection && isRecentPublication(collection), [collection])
 
   useEffect(() => {
     if (!address || !collectionId || !urn || !needsSync || isPublishSyncing(collectionId)) return
     usePublishSyncStore.getState().start(collectionId)
     syncPublishedItems(collectionId, { publishCollectionItems: id => publishCollectionItems(address, id) })
       .then(async () => {
-        if (opensReview) await requestFirstReview(queryClient, address, { id: collectionId, urn })
+        if (!isRecent) return
+        // Not awaited, as in the publishing tab: the forum's retries must not hold the sync's cleanup below.
+        // The link is read again from the server before posting, so the one this render holds is not needed.
+        void postToForum(queryClient, address, { id: collectionId, forumLink: undefined }, 'resume')
+        await requestFirstReview(queryClient, address, { id: collectionId, urn })
       })
       .catch(error => console.error('Collection items sync failed', error))
       .finally(() => {
         usePublishSyncStore.getState().end(collectionId)
         invalidateCollectionItems(queryClient, collectionId)
       })
-  }, [address, collectionId, urn, needsSync, opensReview, queryClient])
+  }, [address, collectionId, urn, needsSync, isRecent, queryClient])
 }
 
 /**
