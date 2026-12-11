@@ -113,7 +113,7 @@ describe('curation', () => {
     await waitForTestId(page, 'approval-steps', 30_000)
 
     await clickTestId(page, 'approval-deploy')
-    await waitForTestId(page, 'approval-rate-limited', 60_000)
+    await waitForTestId(page, 'approval-error', 60_000)
     await waitForText(page, 'Try again in about 5 minutes')
     // The first refusal ends the run: the other item is not sent, so it doesn't count against the limit.
     expect(app.writes.filter(write => write === 'POST /content/entities')).toHaveLength(1)

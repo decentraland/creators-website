@@ -115,7 +115,7 @@ export function ApprovalFlowModal({ session, collection, curation, mode, items, 
           onClose={onClose}
           cancel={{ label: t('approval_flow.cancel'), onClick: onClose, testId: 'approval-error-cancel' }}
           confirm={{ label: t('approval_flow.error.retry'), onClick: () => void start(), testId: 'approval-retry' }}
-          testId={view.rateLimit ? 'approval-rate-limited' : 'approval-error'}
+          testId="approval-error"
         >
           <ErrorDetail collectionId={collection.id} text={errorText} />
         </ConfirmModal>

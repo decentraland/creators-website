@@ -125,7 +125,7 @@ export function LinkedApprovalFlowModal({ session, collection, thirdParty, revie
           onClose={onClose}
           cancel={{ label: t('approval_flow.cancel'), onClick: onClose, testId: 'approval-error-cancel' }}
           confirm={{ label: t('approval_flow.error.retry'), onClick: () => void start(), testId: 'approval-retry' }}
-          testId={view.rateLimit ? 'approval-rate-limited' : 'approval-error'}
+          testId="approval-error"
         >
           {failedText && (
             <div className={styles.detail}>

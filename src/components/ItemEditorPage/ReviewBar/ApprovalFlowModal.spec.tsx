@@ -179,6 +179,18 @@ describe('ApprovalFlowModal', () => {
     expect(state.start).toHaveBeenCalledTimes(2)
   })
 
+  it('tells the curator how long to wait when the Catalyst rate-limits the uploads', () => {
+    view = { kind: 'error', step: 'deploy', detail: null, failed: [], rateLimit: { retryAfterSeconds: 7200 } }
+    renderModal()
+    expect(screen.getByTestId('approval-error-description')).toHaveTextContent(/try again in about 2 hours/i)
+  })
+
+  it('asks the curator to try later when the Catalyst rate-limits the uploads without saying for how long', () => {
+    view = { kind: 'error', step: 'deploy', detail: null, failed: [], rateLimit: { retryAfterSeconds: null } }
+    renderModal()
+    expect(screen.getByTestId('approval-error-description')).toHaveTextContent(/limiting uploads.*try again later/i)
+  })
+
   it('sends the curator back to the latest items when the creator changed them mid-review', () => {
     view = { kind: 'error', step: 'changed', detail: null, failed: [] }
     const onClose = vi.fn()

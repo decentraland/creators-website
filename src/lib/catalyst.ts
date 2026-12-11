@@ -73,9 +73,8 @@ export async function deployEntity(form: FormData): Promise<void> {
     throw new CatalystRateLimitError(parseRetryAfter(response.headers.get('Retry-After')))
   }
   if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as { errors?: string[]; error?: string }
-    const errors = body.errors ?? (body.error ? [body.error] : [])
-    throw new Error(`catalyst deployment failed (${response.status}): ${errors.join(' ')}`)
+    const body = (await response.json().catch(() => ({}))) as { errors?: string[] }
+    throw new Error(`catalyst deployment failed (${response.status}): ${(body.errors ?? []).join(' ')}`)
   }
   await response.body?.cancel()
 }

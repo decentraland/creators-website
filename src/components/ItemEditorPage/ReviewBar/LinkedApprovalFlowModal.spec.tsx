@@ -85,6 +85,13 @@ describe('LinkedApprovalFlowModal', () => {
     expect(screen.getByTestId('approval-retry')).toBeInTheDocument()
   })
 
+  it('tells the curator how long to wait when the Catalyst rate-limits the uploads', () => {
+    flow.view = { kind: 'error', step: 'deploy', failed: [], rateLimit: { retryAfterSeconds: 45 } }
+    renderModal()
+    expect(screen.getByTestId('approval-error-description')).toHaveTextContent(/try again in about 1 minute\./i)
+    expect(screen.getByTestId('approval-retry')).toBeInTheDocument()
+  })
+
   it('lists the item identifiers on the root step and the file sizes on the upload step', async () => {
     flow.plan = { pendingItems: pending, slots: [], approvalData: { cheque: { qty: 0 } } }
     flow.steps = ['root', 'deploy']
