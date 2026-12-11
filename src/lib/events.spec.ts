@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BodyShape } from '@dcl/schemas'
+import { type Item } from '~/lib/items'
 import { ValidationSeverity } from '~/lib/validation'
 import {
   getAutomatedIssuesByItem,
@@ -12,6 +13,7 @@ import {
   getUnansweredComment,
   getFailedItems,
   getLatestVerdict,
+  getVerdictChecks,
   groupVerdictItems,
   hasOpenAppeal,
   isFinalValidationError,
@@ -102,6 +104,42 @@ describe('getCuratorVerdict', () => {
 
   it('has nothing to open for a hand-off without items', () => {
     expect(getCuratorVerdict([event('review.human_required', NOW, { reason: 'third_party' })])).toBeNull()
+  })
+})
+
+describe('getVerdictChecks', () => {
+  const items = [{ id: 'i1' }, { id: 'i2' }, { id: 'i3' }] as Item[]
+  const finding = { rule: 'M-01', severity: 'error' as const, message: 'Too many triangles' }
+
+  it('lists the items with findings and the ones the run could not check', () => {
+    const checks = getVerdictChecks(
+      {
+        items: [
+          { itemId: 'i1', contentHash: 'a', passed: false, findings: [finding] },
+          { itemId: 'i2', contentHash: 'b', passed: null, findings: [], error: 'timed out' },
+          { itemId: 'i3', contentHash: 'c', passed: null, unsupported: true, findings: [] },
+          { itemId: 'i4', contentHash: 'd', passed: true, findings: [] }
+        ]
+      },
+      items
+    )
+    expect(checks.map(check => [check.item.id, check.issues.length, check.unchecked])).toEqual([
+      ['i1', 1, undefined],
+      ['i2', 0, 'unchecked'],
+      ['i3', 0, 'unsupported']
+    ])
+  })
+
+  it('gives nothing for a run without a finding on an item of the collection', () => {
+    const unchecked = { itemId: 'i2', contentHash: 'b', passed: null, findings: [] }
+    expect(getVerdictChecks({ items: [unchecked] }, items)).toEqual([])
+    expect(
+      getVerdictChecks(
+        { items: [{ itemId: 'gone', contentHash: 'a', passed: false, findings: [finding] }, unchecked] },
+        items
+      )
+    ).toEqual([])
+    expect(getVerdictChecks({}, items)).toEqual([])
   })
 })
 

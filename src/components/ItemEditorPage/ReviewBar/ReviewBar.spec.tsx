@@ -30,8 +30,7 @@ const state = vi.hoisted(() => ({
   track: vi.fn()
 }))
 vi.mock('~/lib/navigation', () => ({
-  openExternal: vi.fn(),
-  isWebUrl: (url?: string) => /^https?:\/\//.test(url ?? '')
+  openExternal: vi.fn()
 }))
 vi.mock('~/lib/analytics', () => ({ track: state.track }))
 vi.mock('~/hooks/useCuration', () => ({

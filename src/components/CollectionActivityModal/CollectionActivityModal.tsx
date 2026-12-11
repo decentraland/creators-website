@@ -1,13 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from '~/intl'
 import { AutomatedIssuesModal } from '~/components/AutomatedIssuesModal'
+import { AutomatedVerdictModal } from '~/components/AutomatedVerdictModal'
 import { Button } from '~/components/Button'
 import { Modal } from '~/components/Modal'
 import { useCollectionEvents } from '~/hooks/useCollectionEvents'
 import { useCommittee } from '~/hooks/useCommittee'
 import { track } from '~/lib/analytics'
 import { type Collection } from '~/lib/collections'
-import { type CollectionEvent, type ReviewParty, getLatestVerdict, getVerdictChecks } from '~/lib/events'
+import {
+  type CollectionEvent,
+  type ReviewParty,
+  getLatestVerdict,
+  getVerdictChecks,
+  toCuratorVerdict
+} from '~/lib/events'
 import { type Item } from '~/lib/items'
 import { CommentComposer } from './CommentComposer'
 import { EventRow } from './EventRow'
@@ -23,6 +30,11 @@ type Props = {
   /** Asks a curator from the findings of the run that rejected the collection, the latest one. */
   onRequestReview?: () => void
   onClose: () => void
+}
+
+/** A run left something for the curator to read: an item it failed or could not check. */
+function hasUnpassedItems(event: CollectionEvent): boolean {
+  return Array.isArray(event.payload.items) && event.payload.items.some(item => item.passed !== true)
 }
 
 /** The collection's review timeline, newest first, and the box creators and curators write to each other from. */
@@ -42,18 +54,22 @@ export function CollectionActivityModal({
   const events = query.events ?? []
   // A failed "Load more" keeps what is loaded on screen; only a failed first page empties the modal.
   const isError = query.isError && !isFetchNextPageError
-  // Creators read a rejection's findings in the modal that announced it; curators keep the list with the validator's errors.
+  // Creators read a run's findings in the modal that announced them; curators in the one their review bar opens.
   const [findingsOf, setFindingsOf] = useState<CollectionEvent | null>(null)
-  const findingsByRejection = useMemo(
+  const checksByEvent = useMemo(
     () =>
       new Map(
         (query.events ?? [])
           .filter(event => event.type === 'review.automated_rejected')
-          .map(event => [event.id, getVerdictChecks(event.payload, items)])
+          .map(event => [event.id, getVerdictChecks(event.payload, items)] as const)
+          .filter(([, checks]) => checks.length > 0)
       ),
     [query.events, items]
   )
-  const findings = (findingsOf && findingsByRejection.get(findingsOf.id)) || []
+  const curatorVerdict = useMemo(
+    () => (isCurator && findingsOf ? toCuratorVerdict(findingsOf) : null),
+    [isCurator, findingsOf]
+  )
   const latestVerdictId = useMemo(() => getLatestVerdict(query.events ?? [])?.id, [query.events])
 
   useEffect(() => {
@@ -106,8 +122,9 @@ export function CollectionActivityModal({
                   items={items}
                   isCurator={isCurator}
                   onShowFindings={
-                    // A rejection whose findings can't be shown (items deleted or unchecked) keeps the inline list.
-                    !isCurator && findingsByRejection.get(event.id)?.length ? () => setFindingsOf(event) : undefined
+                    (isCurator ? hasUnpassedItems(event) : checksByEvent.has(event.id))
+                      ? () => setFindingsOf(event)
+                      : undefined
                   }
                 />
               ))}
@@ -134,12 +151,16 @@ export function CollectionActivityModal({
           </>
         )}
       </div>
-      {findingsOf && (
-        <AutomatedIssuesModal
-          results={findings}
-          onRequestReview={findingsOf.id === latestVerdictId ? onRequestReview : undefined}
-          onClose={() => setFindingsOf(null)}
-        />
+      {curatorVerdict ? (
+        <AutomatedVerdictModal verdict={curatorVerdict} items={items} onClose={() => setFindingsOf(null)} />
+      ) : (
+        findingsOf && (
+          <AutomatedIssuesModal
+            results={checksByEvent.get(findingsOf.id) ?? []}
+            onRequestReview={findingsOf.id === latestVerdictId ? onRequestReview : undefined}
+            onClose={() => setFindingsOf(null)}
+          />
+        )
       )}
     </Modal>
   )

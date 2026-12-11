@@ -64,6 +64,14 @@ const items = [
     data: { category: 'hat' },
     thumbnail: 'thumbnail.png',
     contents: {}
+  },
+  {
+    id: 'i2',
+    name: 'Eye Patch',
+    type: 'wearable',
+    data: { category: 'eyewear' },
+    thumbnail: 'thumbnail.png',
+    contents: {}
   }
 ] as unknown as Item[]
 
@@ -136,7 +144,66 @@ describe('CollectionActivityModal', () => {
     expect(screen.getByTestId('automated-issues-i1-card')).toHaveTextContent('Pirate Hat')
   })
 
-  it('lists a rejection inline when none of its findings can be shown in the modal', () => {
+  it('lists the items a run could not check next to its findings, without the validator error', () => {
+    state.events = [
+      event('review.automated_rejected', 'validator', {
+        verdict: 'rejected',
+        items: [
+          {
+            itemId: 'i1',
+            contentHash: 'h',
+            passed: false,
+            findings: [{ rule: 'M-01', severity: 'error', message: 'Too many triangles' }]
+          },
+          { itemId: 'i2', contentHash: 'h2', passed: null, findings: [], error: 'render server timed out' }
+        ]
+      })
+    ]
+    // "Eye Patch" sorts before "Pirate Hat" by name; the item with findings still leads.
+    renderModal('creator')
+    fireEvent.click(screen.getByTestId('activity-toggle-findings'))
+    expect(screen.getByTestId('automated-issues-i1-issues')).toHaveTextContent('Too many triangles')
+    expect(screen.getByTestId('automated-issues-i2-issues')).toHaveTextContent(
+      "The automated review couldn't check this item"
+    )
+    expect(screen.getByTestId('automated-issues-modal')).not.toHaveTextContent('render server timed out')
+    const cards = screen.getAllByTestId(/^automated-issues-i\d-card$/).map(card => card.getAttribute('data-testid'))
+    expect(cards).toEqual(['automated-issues-i1-card', 'automated-issues-i2-card'])
+  })
+
+  it('shows a curator what a failed run left unchecked, without calling it unsupported', () => {
+    state.isCurator = true
+    state.events = [
+      event('review.automated_error', 'validator', {
+        verdict: 'error',
+        items: [{ itemId: 'i1', contentHash: 'h', passed: null, findings: [], error: 'render server timed out' }]
+      })
+    ]
+    renderModal()
+    fireEvent.click(screen.getByTestId('activity-toggle-findings'))
+    expect(screen.getByTestId('automated-verdict-headline')).toHaveTextContent('Not checked (1)')
+    expect(screen.getByTestId('automated-verdict-modal')).toHaveTextContent('render server timed out')
+  })
+
+  it('offers a creator no findings for a failed run that is sent again', () => {
+    state.events = [
+      event('review.automated_error', 'validator', {
+        verdict: 'error',
+        items: [
+          {
+            itemId: 'i1',
+            contentHash: 'h',
+            passed: false,
+            findings: [{ rule: 'M-01', severity: 'error', message: 'Too many triangles' }]
+          }
+        ]
+      })
+    ]
+    renderModal('creator')
+    expect(screen.queryByTestId('activity-toggle-findings')).toBeNull()
+  })
+
+  it('offers no findings to a creator when none of them can be shown', () => {
     state.events = [
       event('review.automated_rejected', 'validator', {
         verdict: 'rejected',
@@ -151,9 +218,8 @@ describe('CollectionActivityModal', () => {
       })
     ]
     renderModal('creator')
-    fireEvent.click(screen.getByTestId('activity-toggle-findings'))
-    expect(screen.queryByTestId('automated-issues-modal')).toBeNull()
-    expect(screen.getByTestId('activity-findings-item')).toBeInTheDocument()
+    expect(screen.getByTestId('activity-line')).toHaveTextContent('Automated review found issues in 1 item')
+    expect(screen.queryByTestId('activity-toggle-findings')).toBeNull()
   })
 
   it('offers a curator only from the findings of the latest automated rejection, when the caller allows it', () => {
@@ -208,7 +274,7 @@ describe('CollectionActivityModal', () => {
     expect(screen.getByTestId('activity-line')).toHaveTextContent('Automated review restarted')
   })
 
-  it("keeps the validator's own failure text to curators; creators read the item's status", () => {
+  it("keeps the validator's own failure text to curators, in the verdict modal", () => {
     state.events = [
       event('review.automated_rejected', 'validator', {
         verdict: 'rejected',
@@ -216,14 +282,13 @@ describe('CollectionActivityModal', () => {
       })
     ]
     renderModal()
-    fireEvent.click(screen.getByTestId('activity-toggle-findings'))
-    expect(screen.queryByTestId('activity-findings-item-error')).toBeNull()
+    expect(screen.queryByTestId('activity-toggle-findings')).toBeNull()
     cleanup()
 
     state.isCurator = true
     renderModal()
     fireEvent.click(screen.getByTestId('activity-toggle-findings'))
-    expect(screen.getByTestId('activity-findings-item-error')).toHaveTextContent('render server timed out')
+    expect(screen.getByTestId('automated-verdict-modal')).toHaveTextContent('render server timed out')
   })
 
   it('explains items the validator could not check, with their findings', () => {
@@ -249,10 +314,10 @@ describe('CollectionActivityModal', () => {
     expect(lines[0]).toBe("Some items can't go through the automated review, a curator will review them")
     expect(lines[1]).toBe('Sent to the curation committee (third-party collection)')
     fireEvent.click(screen.getByTestId('activity-toggle-findings'))
-    expect(screen.getByTestId('activity-findings-i1-finding')).toHaveTextContent('S-01')
+    expect(screen.getByTestId('automated-verdict-modal')).toHaveTextContent('PNG facial features need a curator')
   })
 
-  it('says when the automated review could not run, and labels items it cannot judge', () => {
+  it('says when the automated review could not run, and shows curators the items it cannot judge', () => {
     state.events = [
       event('review.automated_error', 'system', { reason: 'sweep_exhausted', validationId: 'val-4' }),
       event('review.human_required', 'system', {
@@ -265,8 +330,16 @@ describe('CollectionActivityModal', () => {
     renderModal()
     const lines = screen.getAllByTestId('activity-line').map(line => line.textContent)
     expect(lines[0]).toBe("The automated review couldn't run on this collection, a curator will review it")
+    expect(screen.queryByTestId('activity-toggle-findings')).toBeNull()
+    cleanup()
+
+    state.isCurator = true
+    renderModal()
     fireEvent.click(screen.getByTestId('activity-toggle-findings'))
-    expect(screen.getByTestId('activity-findings-item')).toHaveTextContent('Not covered by the automated review')
+    const row = screen.getByTestId('automated-verdict-items-i1')
+    expect(row).toHaveAttribute('data-outcome', 'unchecked')
+    // Nothing to show under it, so it isn't expandable.
+    expect(row.tagName).not.toBe('DETAILS')
   })
 
   it('keeps run metadata out of the timeline, even for curators', () => {
