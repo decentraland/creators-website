@@ -1685,7 +1685,7 @@
     "filter": {
       "all": "所有物品",
       "published": "已发布",
-      "ready_to_push": "可推送更改",
+      "ready_to_push": "已修改",
       "pending_mapping": "待映射",
       "pending_migration": "待迁移",
       "draft": "草稿",

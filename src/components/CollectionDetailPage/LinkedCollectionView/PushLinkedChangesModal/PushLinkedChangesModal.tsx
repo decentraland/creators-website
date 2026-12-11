@@ -46,8 +46,8 @@ export function PushLinkedChangesModal({ collection, session, items, onClose, on
 
   const rememberedEmail = useMemo(() => loadCreatorEmail(session.address), [session.address])
   const knownEmail = rememberedEmail ?? profile.data?.email?.trim() ?? ''
-  const hasKnownEmail = isValidEmail(knownEmail)
   const currentEmail = email ?? knownEmail
+  // With a valid email (known, or typed in the form before going Back), the confirmation alone sends.
   const emailValid = isValidEmail(currentEmail)
   const showEmailError = emailBlurred && !!currentEmail && !emailValid
 
@@ -111,7 +111,7 @@ export function PushLinkedChangesModal({ collection, session, items, onClose, on
         description={
           <>
             {t('push_linked_modal.description', { count: items.length })}
-            {hasKnownEmail && (
+            {emailValid && (
               <>
                 {' '}
                 <span data-testid="push-linked-terms-notice">
@@ -128,10 +128,10 @@ export function PushLinkedChangesModal({ collection, session, items, onClose, on
           testId: 'push-linked-cancel'
         }}
         confirm={
-          hasKnownEmail
+          emailValid
             ? {
                 label: t('collection_detail_page.push_changes.confirm'),
-                onClick: () => submit(knownEmail),
+                onClick: () => submit(currentEmail),
                 testId: 'push-linked-submit'
               }
             : {

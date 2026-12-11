@@ -86,6 +86,8 @@ export function LinkedReviewBar({
     (thirdParty.isApproved || !!thirdParty.root)
   const assignee = curation?.assignee ?? null
   const isLoading = pending.isLoading || curations.isLoading
+  // Without the request, assigning before a decision would open a new one instead of updating it.
+  const isCurationError = curationQuery.isError && !curationQuery.data
   const [timeKey, time] = !curation
     ? ['created', collection.createdAt]
     : curation.status === 'pending'
@@ -109,8 +111,7 @@ export function LinkedReviewBar({
 
   function onDecision(decision: 'approve' | 'reject') {
     if (curationQuery.isLoading) return
-    // Without the virtual collection curation there is nothing to be assigned to.
-    if (curation && curation.assignee !== address.toLowerCase()) return setTakeOver(decision)
+    if (curation?.assignee !== address.toLowerCase()) return setTakeOver(decision)
     if (decision === 'approve') startApprove()
     else startReject()
   }
@@ -187,7 +188,7 @@ export function LinkedReviewBar({
             {t('item_editor.linked_review.review_next')}
           </Button>
         )}
-        {pendingItems.length > 0 && (
+        {pendingItems.length > 0 && !isCurationError && (
           <>
             <Tooltip
               content={canApprove ? null : t('item_editor.linked_review.approve_blocked', { threshold })}

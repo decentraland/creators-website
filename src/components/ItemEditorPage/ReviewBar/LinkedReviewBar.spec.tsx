@@ -17,10 +17,13 @@ const approvalProps = vi.fn()
 const hat = (id: string) => ({ id, name: `Hat ${id}`, currentContentHash: `hash-${id}` }) as Item
 const pending = ['1', '2', '3'].map(hat)
 let served = pending
-let curation: { status: string; assignee: string | null; createdAt: number; updatedAt: number } | null = null
+type Curation = { status: string; assignee: string | null; createdAt: number; updatedAt: number }
+const assigned: Curation = { status: 'pending', assignee: '0xcurator', createdAt: 1, updatedAt: 1 }
+let curation: Curation | null = assigned
+let curationError = false
 
 vi.mock('~/hooks/useCuration', () => ({
-  useCollectionCuration: () => ({ data: curation, isLoading: false })
+  useCollectionCuration: () => ({ data: curation, isLoading: false, isError: curationError })
 }))
 vi.mock('~/components/ProfileBadge', () => ({ ProfileBadge: () => null }))
 vi.mock('~/components/AssignCuratorModal', () => ({
@@ -71,7 +74,8 @@ describe('LinkedReviewBar', () => {
     rejectMutate.mockReset()
     approvalProps.mockReset()
     served = pending
-    curation = null
+    curation = assigned
+    curationError = false
   })
 
   it('blocks Approve until enough pending items were opened, then approves what was reviewed', async () => {
@@ -129,8 +133,22 @@ describe('LinkedReviewBar', () => {
     expect(screen.getByTestId('approval-flow-stub')).toBeInTheDocument()
   })
 
+  it('asks to assign before deciding on a collection with no request yet', async () => {
+    curation = null
+    render(renderBar(null), { wrapper })
+    await userEvent.click(screen.getByTestId('review-action-reject'))
+    expect(screen.getByTestId('assign-modal')).toHaveAttribute('data-mode', 'self')
+  })
+
+  it('offers no decision while the request could not be read', () => {
+    curation = null
+    curationError = true
+    render(renderBar(null), { wrapper })
+    expect(screen.queryByTestId('review-action-approve')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('review-action-reject')).not.toBeInTheDocument()
+  })
+
   it('goes straight to the decision for the assigned curator', async () => {
-    curation = { status: 'pending', assignee: '0xcurator', createdAt: 1, updatedAt: 1 }
     render(renderBar(null), { wrapper })
     await userEvent.click(screen.getByTestId('review-action-reject'))
     expect(screen.queryByTestId('assign-modal')).not.toBeInTheDocument()

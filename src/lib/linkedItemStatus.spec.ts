@@ -111,6 +111,12 @@ describe('canPushLinkedItem', () => {
     expect(canPushLinkedItem({ ...approved, currentContentHash: 'x' }, rejected)).toBe(true)
     expect(canPublishLinkedItem(LinkedItemStatus.REJECTED)).toBe(false)
   })
+
+  it('keeps a rejected item without a complete mapping until it gets one', () => {
+    const rejected = curation(CurationStatus.REJECTED)
+    expect(canPushLinkedItem(makeItem({ isPublished: true, mappings: null }), rejected)).toBe(false)
+    expect(canPushLinkedItem(makeItem({ isPublished: true, isMappingComplete: false }), rejected)).toBe(false)
+  })
 })
 
 describe('splitLinkedSelection / getLinkedPublishAction', () => {

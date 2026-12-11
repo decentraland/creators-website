@@ -1685,7 +1685,7 @@
     "filter": {
       "all": "All items",
       "published": "Published",
-      "ready_to_push": "Ready to push changes",
+      "ready_to_push": "Modified",
       "pending_mapping": "Pending mapping",
       "pending_migration": "Pending migration",
       "draft": "Draft",

@@ -61,7 +61,9 @@ export function canPublishLinkedItem(status: LinkedItemStatus): boolean {
  */
 export function canPushLinkedItem(item: Item, curation: ItemCuration | null | undefined): boolean {
   if (!curation) return false
-  if (curation.status === CurationStatus.REJECTED) return true
+  // Like a publish, a re-send needs the item's mapping complete.
+  if (curation.status === CurationStatus.REJECTED)
+    return getLinkedItemStatus(item, curation) === LinkedItemStatus.REJECTED
   if (!item.isApproved) return false
   // Already sent: the pending request holds this very content.
   if (curation.status === CurationStatus.PENDING && curation.contentHash === item.currentContentHash) return false
