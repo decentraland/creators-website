@@ -157,6 +157,18 @@ describe('useSyncPublishedItems', () => {
     expect(api.createCollectionForumPost).not.toHaveBeenCalled()
   })
 
+  it('opens no topic for a collection that was already approved', async () => {
+    const approved = { ...publishedNow('c-approved'), isApproved: true } as Collection
+    api.publishCollectionItems.mockResolvedValue({})
+    api.pushCollectionCuration.mockResolvedValue({ ...pending, collectionId: approved.id })
+
+    renderHook(() => useSyncPublishedItems(address, approved, [unsyncedItem]), { wrapper })
+
+    await waitFor(() => expect(api.pushCollectionCuration).toHaveBeenCalled())
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(api.createCollectionForumPost).not.toHaveBeenCalled()
+  })
+
   it('opens no request when the sync fails', async () => {
     const failing = publishedNow('c-failing')
     api.publishCollectionItems.mockRejectedValue(new BuilderServerError('Unavailable', 503))

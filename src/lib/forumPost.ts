@@ -84,8 +84,7 @@ export type PostCollectionDeps = {
 }
 
 // Collections whose topic this tab is creating or already tried to recover, so it never posts twice. Other tabs
-// are kept out by `exclusive` plus the re-read; a collaborator in another browser can still race, which only
-// builder-server could prevent.
+// are kept out by `exclusive` plus the re-read, and other browsers by builder-server's own lock.
 const posting = new Set<string>()
 const recovered = new Set<string>()
 
