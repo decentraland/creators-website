@@ -1660,13 +1660,15 @@
     },
     "item_status": {
       "ready_to_publish": "Listo para publicar",
-      "under_review": "En revisión",
-      "rejected": "Rechazado",
-      "published": "Publicado",
-      "ready_to_push": "Listo para enviar cambios",
       "pending_mapping": "Falta el mapeo",
       "pending_migration": "Migración pendiente",
-      "retry": "No se pudo cargar · Reintentar"
+      "retry": "No se pudo cargar · Reintentar",
+      "ready_to_publish_hint": "Aún no se envió a revisión. Selecciónalo y publícalo para enviarlo al comité de curaduría.",
+      "under_review_hint": "Enviado al comité de curaduría. Hasta que se apruebe, sigue vigente la última versión aprobada, si la hay.",
+      "rejected_hint": "El comité de curaduría pidió cambios. Corrige el ítem y luego selecciónalo y envíalo para que se revise de nuevo.",
+      "ready_to_push_hint": "Cambios guardados pero aún no enviados al comité de curaduría. Selecciona el ítem y envía sus cambios para que se aprueben.",
+      "pending_mapping_hint": "Este ítem aún no tiene un mapeo de tokens. Agrega uno para publicarlo.",
+      "pending_migration_hint": "Se publicó antes de que existiera el mapeo de tokens. Agrega un mapeo y publica los cambios para que se revise."
     },
     "mapping": {
       "none": "Sin vincular",
@@ -1683,7 +1685,7 @@
     "filter": {
       "all": "Todos los ítems",
       "published": "Publicados",
-      "ready_to_push": "Listos para enviar cambios",
+      "ready_to_push": "Modificados",
       "pending_mapping": "Falta el mapeo",
       "pending_migration": "Migración pendiente",
       "draft": "Borrador",
@@ -2016,11 +2018,11 @@
   },
   "push_linked_modal": {
     "title": "Enviar cambios",
-    "description": "{count, plural, one {# ítem cambió} other {# ítems cambiaron}} desde la última aprobación. Para verlos en el mundo, deben revisarse y aprobarse de nuevo. ¿Los envías a revisión?",
+    "description": "{count, plural, one {# ítem vuelve} other {# ítems vuelven}} al comité de curaduría para su revisión. Cuando se aprueben, los cambios se verán en el mundo.",
     "terms": {
       "title": "Confirma tus datos",
       "description": "Te escribiremos por correo sobre la revisión de tus cambios.",
-      "checkbox": "Garantizo que los ítems modificados cumplen plenamente los <terms>Términos de uso</terms> y la <policy>Política de contenido</policy>, que tengo los derechos de propiedad intelectual para crear wearables basados en esta colección NFT, y reconozco que la DAO puede rechazar la aprobación de los cambios."
+      "checkbox": "Garantizo que estos ítems cumplen plenamente los <terms>Términos de uso</terms> y la <policy>Política de contenido</policy>, que tengo los derechos de propiedad intelectual para crear wearables basados en esta colección NFT, y reconozco que la DAO puede rechazar su aprobación."
     },
     "submit": "Enviar a revisión",
     "running": {
@@ -2030,7 +2032,10 @@
     },
     "success": "{count, plural, one {# ítem enviado} other {# ítems enviados}} a revisión",
     "partial": "{count, plural, one {No se pudo enviar # ítem} other {No se pudieron enviar # ítems}} a revisión. Vuelve a intentarlo con esos.",
-    "error": "No pudimos enviar tus cambios. Inténtalo de nuevo."
+    "error": "No pudimos enviar tus cambios. Inténtalo de nuevo.",
+    "continue": "Continuar",
+    "email_notice": "Te escribiremos a {email} sobre la revisión.",
+    "terms_notice": "Al enviarlos, garantizas que cumplen plenamente los <terms>Términos de uso</terms> y la <policy>Política de contenido</policy>, que tienes los derechos de propiedad intelectual para crear wearables basados en esta colección NFT, y reconoces que la DAO puede rechazar su aprobación."
   },
   "linked_approval_flow": {
     "root": {

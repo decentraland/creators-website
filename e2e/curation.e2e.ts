@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { collection, publishedItem } from './fixtures'
 import { launchApp, type App } from './helpers/app'
-import { clickTestId, isShown, testIdsStartingWith, waitForTestId } from './helpers/dom'
+import { byTestId, clickTestId, isShown, recordDialog, testIdsStartingWith, waitForTestId } from './helpers/dom'
 import { decodeTransaction } from './helpers/rpc'
 import { TEST_ADDRESS } from './helpers/session'
 
@@ -67,11 +67,15 @@ describe('curation', () => {
     await waitForTestId(page, 'review-bar', 30_000)
     await clickTestId(page, 'review-action-approve')
     await waitForTestId(page, 'approval-steps', 30_000)
+    expect(await page.$eval(`${byTestId('approval-flow-modal')} h2`, el => el.textContent)).toBe('Approve Collection')
 
     // Items go to the Catalyst first, then the committee approves the collection on chain.
+    const uploading = await recordDialog(page, 'approval-uploading')
     await clickTestId(page, 'approval-deploy')
     await waitForTestId(page, 'approval-approve', 60_000)
     expect(app.writes.filter(write => write === 'POST /content/entities')).toHaveLength(items.length)
+    // The upload names the dialog for assistive tech but shows no title bar over its own heading.
+    expect(await uploading()).toEqual({ titleBar: null, name: 'Approve Collection' })
     await clickTestId(page, 'approval-approve')
     await waitForTestId(page, 'success-modal-modal', 60_000)
 

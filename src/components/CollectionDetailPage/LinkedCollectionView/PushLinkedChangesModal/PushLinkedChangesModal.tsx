@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { SyncIcon } from '~/components/Icons'
 import { useIntl } from 'react-intl'
 import { config } from '~/config'
@@ -7,6 +7,7 @@ import { usePushLinkedChanges } from '~/hooks/useLinkedPublish'
 import { useProfile } from '~/hooks/useProfile'
 import { type Session } from '~/lib/auth'
 import { type Collection } from '~/lib/collections'
+import { loadCreatorEmail } from '~/lib/creatorEmail'
 import { EMAIL_MAX_LENGTH, isValidEmail } from '~/lib/email'
 import { type Item } from '~/lib/items'
 import { openExternal } from '~/lib/navigation'
@@ -26,7 +27,10 @@ type Props = {
   onPushed: () => void
 }
 
-/** Sends changed, already-approved linked items for review again: a confirmation, the terms, then one request per item. */
+/**
+ * Sends linked items for review again (approved and edited, or rejected), one request per item. With the creator's
+ * email known, a confirmation is all it asks; otherwise the email and the terms are asked once.
+ */
 export function PushLinkedChangesModal({ collection, session, items, onClose, onPushed }: Props) {
   const { t } = useTranslation()
   const intl = useIntl()
@@ -40,21 +44,40 @@ export function PushLinkedChangesModal({ collection, session, items, onClose, on
   const [progress, setProgress] = useState({ done: 0, total: items.length })
   const push = usePushLinkedChanges(session, collection)
 
-  const currentEmail = email ?? profile.data?.email?.trim() ?? ''
+  const rememberedEmail = useMemo(() => loadCreatorEmail(session.address), [session.address])
+  const knownEmail = rememberedEmail ?? profile.data?.email?.trim() ?? ''
+  const currentEmail = email ?? knownEmail
+  // With a valid email (known, or typed in the form before going Back), the confirmation alone sends.
   const emailValid = isValidEmail(currentEmail)
   const showEmailError = emailBlurred && !!currentEmail && !emailValid
+  // Until the profile answers, the confirm button could still turn from Continue into a send under the cursor.
+  const deciding = !rememberedEmail && profile.isLoading
 
   const openLink = (url: string) => (event: React.MouseEvent) => {
     event.preventDefault()
     openExternal(url)
   }
+  const termsLinks = {
+    terms: (chunks: React.ReactNode[]) => (
+      <a href={config.get('TERMS_OF_USE_URL')} onClick={openLink(config.get('TERMS_OF_USE_URL'))}>
+        {chunks}
+      </a>
+    ),
+    policy: (chunks: React.ReactNode[]) => (
+      <a href={config.get('CONTENT_POLICY_URL')} onClick={openLink(config.get('CONTENT_POLICY_URL'))}>
+        {chunks}
+      </a>
+    )
+  }
 
-  function submit() {
+  function submit(sendEmail: string) {
     // A retry after a partial failure counts from zero again.
     setProgress({ done: 0, total: items.length })
     push.mutate(
-      { items, email: currentEmail, onProgress: (done, total) => setProgress({ done, total }) },
+      { items, email: sendEmail, onProgress: (done, total) => setProgress({ done, total }) },
       {
+        // The known email may be the one refused: the form shows the error with the email to correct.
+        onError: () => setView('terms'),
         onSuccess: result => {
           onPushed()
           onClose()
@@ -87,18 +110,42 @@ export function PushLinkedChangesModal({ collection, session, items, onClose, on
       <ConfirmModal
         icon={<SyncIcon />}
         title={t('push_linked_modal.title')}
-        description={t('push_linked_modal.description', { count: items.length })}
+        description={
+          <>
+            {t('push_linked_modal.description', { count: items.length })}
+            {emailValid && (
+              <>
+                {' '}
+                <span data-testid="push-linked-email-notice">
+                  {t('push_linked_modal.email_notice', { email: currentEmail })}
+                </span>{' '}
+                <span data-testid="push-linked-terms-notice">
+                  {intl.formatMessage({ id: 'push_linked_modal.terms_notice' }, termsLinks)}
+                </span>
+              </>
+            )}
+          </>
+        }
         onClose={onClose}
+        busy={deciding}
         cancel={{
           label: t('collection_detail_page.push_changes.cancel'),
           onClick: onClose,
           testId: 'push-linked-cancel'
         }}
-        confirm={{
-          label: t('collection_detail_page.push_changes.confirm'),
-          onClick: () => setView('terms'),
-          testId: 'push-linked-continue'
-        }}
+        confirm={
+          emailValid
+            ? {
+                label: t('collection_detail_page.push_changes.confirm'),
+                onClick: () => submit(currentEmail),
+                testId: 'push-linked-submit'
+              }
+            : {
+                label: t('push_linked_modal.continue'),
+                onClick: () => setView('terms'),
+                testId: 'push-linked-continue'
+              }
+        }
         testId="push-linked-modal"
       />
     )
@@ -109,7 +156,7 @@ export function PushLinkedChangesModal({ collection, session, items, onClose, on
       <div className={styles.main}>
         <form
           className={styles.step}
-          onSubmit={event => (event.preventDefault(), submit())}
+          onSubmit={event => (event.preventDefault(), submit(currentEmail))}
           data-testid="push-linked-terms-step"
         >
           <h3 className={styles.heading}>{t('push_linked_modal.terms.title')}</h3>
@@ -143,21 +190,7 @@ export function PushLinkedChangesModal({ collection, session, items, onClose, on
             </label>
           </div>
           <Checkbox checked={accepted} onChange={setAccepted} testId="push-linked-terms-accept">
-            {intl.formatMessage(
-              { id: 'push_linked_modal.terms.checkbox' },
-              {
-                terms: chunks => (
-                  <a href={config.get('TERMS_OF_USE_URL')} onClick={openLink(config.get('TERMS_OF_USE_URL'))}>
-                    {chunks}
-                  </a>
-                ),
-                policy: chunks => (
-                  <a href={config.get('CONTENT_POLICY_URL')} onClick={openLink(config.get('CONTENT_POLICY_URL'))}>
-                    {chunks}
-                  </a>
-                )
-              }
-            )}
+            {intl.formatMessage({ id: 'push_linked_modal.terms.checkbox' }, termsLinks)}
           </Checkbox>
           {push.isError && (
             <p className={styles.errorText} data-testid="push-linked-error">

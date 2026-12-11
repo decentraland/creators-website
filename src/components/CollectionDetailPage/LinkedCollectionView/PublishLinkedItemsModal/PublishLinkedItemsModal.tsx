@@ -9,6 +9,7 @@ import { track } from '~/lib/analytics'
 import { type Session } from '~/lib/auth'
 import { type SlotsCheque } from '~/lib/builder'
 import { type Collection } from '~/lib/collections'
+import { loadCreatorEmail } from '~/lib/creatorEmail'
 import { type Item } from '~/lib/items'
 import { loadPendingPublish, savePendingPublish, type PendingPublish } from '~/lib/pendingLinkedPayment'
 import { getMaticChainId } from '~/lib/publishCollection'
@@ -99,7 +100,7 @@ export function PublishLinkedItemsModal({
   const [feeChanged, setFeeChanged] = useState(false)
 
   const profile = useProfile(address)
-  const profileEmail = profile.data?.email?.trim() ?? ''
+  const knownEmail = useMemo(() => loadCreatorEmail(address), [address]) ?? profile.data?.email?.trim() ?? ''
   const saveCollection = useSaveCollection(address)
   const signCheque = useSignSlotsCheque(session)
   const price = useThirdPartyPrice()
@@ -291,7 +292,7 @@ export function PublishLinkedItemsModal({
           ) : (
             <ConfirmNameStep
               initialName={collection.name}
-              initialEmail={email || profileEmail}
+              initialEmail={email || knownEmail}
               isSaving={saveCollection.isPending}
               saveError={saveCollection.error?.message ?? null}
               nameMaxLength={LINKED_COLLECTION_NAME_MAX_LENGTH}

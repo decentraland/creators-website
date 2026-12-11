@@ -64,6 +64,8 @@ export function LinkedReviewBar({
   const [approvalReview, setApprovalReview] = useState<ReviewedContent | null>(null)
   // Likewise for Reject: items submitted after the dialog opened were never looked at.
   const [rejecting, setRejecting] = useState<Item[]>([])
+  // A decision taken on a collection someone else (or no one) is assigned to: assigning oneself comes first.
+  const [takeOver, setTakeOver] = useState<'approve' | 'reject' | null>(null)
 
   const pendingItems = pending.data ?? []
   const { reviewedCount, nextToReview, review } = useReviewedItems(pendingItems, selectedId)
@@ -84,6 +86,8 @@ export function LinkedReviewBar({
     (thirdParty.isApproved || !!thirdParty.root)
   const assignee = curation?.assignee ?? null
   const isLoading = pending.isLoading || curations.isLoading
+  // Without the request, assigning before a decision would open a new one instead of updating it.
+  const isCurationError = curationQuery.isError && !curationQuery.data
   const [timeKey, time] = !curation
     ? ['created', collection.createdAt]
     : curation.status === 'pending'
@@ -93,6 +97,22 @@ export function LinkedReviewBar({
   const closeDialog = () => {
     setDialog(null)
     reject.reset()
+  }
+
+  function startApprove() {
+    setApprovalReview(review)
+    setDialog('approve')
+  }
+
+  function startReject() {
+    setRejecting(pendingItems)
+    setDialog('reject')
+  }
+
+  function onDecision(decision: 'approve' | 'reject') {
+    if (curation?.assignee !== address.toLowerCase()) return setTakeOver(decision)
+    if (decision === 'approve') startApprove()
+    else startReject()
   }
 
   function reviewNext() {
@@ -167,7 +187,7 @@ export function LinkedReviewBar({
             {t('item_editor.linked_review.review_next')}
           </Button>
         )}
-        {pendingItems.length > 0 && (
+        {pendingItems.length > 0 && !curationQuery.isLoading && !isCurationError && (
           <>
             <Tooltip
               content={canApprove ? null : t('item_editor.linked_review.approve_blocked', { threshold })}
@@ -181,9 +201,7 @@ export function LinkedReviewBar({
                 aria-disabled={!canApprove || undefined}
                 data-testid="review-action-approve"
                 onClick={() => {
-                  if (!canApprove) return
-                  setApprovalReview(review)
-                  setDialog('approve')
+                  if (canApprove) onDecision('approve')
                 }}
               >
                 {t('item_editor.review.action.approve')}
@@ -194,10 +212,7 @@ export function LinkedReviewBar({
               size="sm"
               variant="dark"
               data-testid="review-action-reject"
-              onClick={() => {
-                setRejecting(pendingItems)
-                setDialog('reject')
-              }}
+              onClick={() => onDecision('reject')}
             >
               {t('item_editor.review.action.reject')}
             </Button>
@@ -234,6 +249,20 @@ export function LinkedReviewBar({
           address={address}
           mode={assignee ? 'edit' : 'self'}
           onClose={closeDialog}
+        />
+      )}
+      {takeOver && (
+        <AssignCuratorModal
+          collection={collection}
+          curation={curation}
+          address={address}
+          mode="self"
+          onClose={() => setTakeOver(null)}
+          onAssigned={() => {
+            setTakeOver(null)
+            if (takeOver === 'approve') startApprove()
+            else startReject()
+          }}
         />
       )}
       {dialog === 'reject' && (

@@ -159,6 +159,7 @@ export function LinkedApprovalFlowModal({ session, collection, thirdParty, revie
         done={phase.done}
         total={phase.total}
         testId="approval-uploading"
+        hideTitle
       />
     )
   }

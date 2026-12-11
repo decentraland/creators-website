@@ -127,6 +127,7 @@ export type RemoteCurationRow = {
   updated_at: string
 }
 
+const badRequest = (error: string): BuilderResponse => ({ status: 400, body: { ok: false, error } })
 const conflict = (error: string, data?: unknown): BuilderResponse => ({ status: 409, body: { ok: false, error, data } })
 const locked = (): BuilderResponse => ({ status: 423, body: { ok: false, error: 'The collection is locked' } })
 const LOCK_MS = 24 * 60 * 60 * 1000
@@ -392,6 +393,21 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
         itemCurations.set(itemId, curation)
         return curation
       })
+      // The publish opens the collection's virtual curation, or only bumps the one it has.
+      const virtual = curations.get(id)
+      setCuration(
+        id,
+        virtual
+          ? { ...virtual, updated_at: now() }
+          : {
+              id: `curation-${id}`,
+              collection_id: id,
+              status: 'pending',
+              assignee: null,
+              created_at: now(),
+              updated_at: now()
+            }
+      )
       return ok({ collection: withCount(row), items: itemsOf(id), itemCurations: published })
     }
     if (method === 'POST' && sub === 'publish') {
@@ -496,6 +512,23 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
       return ok(true)
     }
     if (method === 'GET' && sub === 'curation') return ok(itemCurations.get(id) ?? null)
+    // A new request for an item curated before (approved and edited, or rejected): no slot or cheque involved.
+    if (method === 'POST' && sub === 'curation') {
+      const latest = itemCurations.get(id)
+      if (!latest) return badRequest("Item curations can't be created for items that weren't curated before")
+      if (latest.status === 'pending') return badRequest('There is already an ongoing review request')
+      const curation: RemoteItemCurationRow = {
+        id: `item-curation-${id}-${Date.now()}`,
+        item_id: id,
+        status: 'pending',
+        content_hash: row.local_content_hash ?? null,
+        is_mapping_complete: !!row.mappings,
+        created_at: now(),
+        updated_at: now()
+      }
+      itemCurations.set(id, curation)
+      return ok(curation)
+    }
     if (method === 'PATCH' && sub === 'curation') {
       const current = itemCurations.get(id)
       if (!current) return notFound('item curation')
