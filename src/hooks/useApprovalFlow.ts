@@ -27,7 +27,7 @@ import {
   pushCollectionCuration,
   updateCollectionCuration
 } from '~/lib/builder'
-import { deployEntity, fetchAvailableContent, fetchEntitiesByPointers } from '~/lib/catalyst'
+import { CatalystRateLimitError, deployEntity, fetchAvailableContent, fetchEntitiesByPointers } from '~/lib/catalyst'
 import { RESCUE_CHUNK_SIZE } from '~/lib/collectionApproval'
 import { type Collection } from '~/lib/collections'
 import { type CollectionCuration } from '~/lib/curation'
@@ -65,6 +65,8 @@ export type ApprovalView =
       failed: DeployFailure[]
       /** The wallet sits on another account or network: the curator switches it back and retries. */
       wallet?: boolean
+      /** The Catalyst is turning this client's uploads away for now: the curator waits and retries. */
+      rateLimit?: { retryAfterSeconds: number | null }
     }
 
 export type ApprovalPlan = { steps: ApprovalStep[]; rescue: RescueTarget[]; deploy: Item[] }
@@ -156,6 +158,10 @@ export function useApprovalFlow(
       }
       track('Approval flow error', { collectionId: collection.id, step, error: errorCode(error) })
       if (isWalletStateError(error)) return setView({ kind: 'error', step, detail: null, failed, wallet: true })
+      if (error instanceof CatalystRateLimitError) {
+        const rateLimit = { retryAfterSeconds: error.retryAfterSeconds }
+        return setView({ kind: 'error', step, detail: null, failed, rateLimit })
+      }
       captureError(error, { flow: 'curation_approve', step, collectionId: collection.id })
       setView({ kind: 'error', step, detail: errorDetail(error), failed })
     },

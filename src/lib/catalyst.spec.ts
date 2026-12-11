@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchCatalystContent, fetchEntitiesByPointers } from './catalyst'
+import { CatalystRateLimitError, deployEntity, fetchCatalystContent, fetchEntitiesByPointers } from './catalyst'
 
 const fetchMock = vi.fn()
 vi.stubGlobal('fetch', fetchMock)
@@ -40,6 +40,30 @@ describe('fetchCatalystContent', () => {
   it('fails when the file is missing', async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 404 }))
     await expect(fetchCatalystContent('Qmmissing')).rejects.toThrow(/404/)
+  })
+})
+
+describe('deployEntity', () => {
+  it('reports a rate limit with the wait the server announced', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ error: 'Too many requests' }), { status: 429, headers: { 'Retry-After': '90' } })
+    )
+    const error = await deployEntity(new FormData()).catch((thrown: unknown) => thrown)
+    expect(error).toBeInstanceOf(CatalystRateLimitError)
+    expect(error).toMatchObject({ reason: 'rate_limited', retryAfterSeconds: 90 })
+  })
+
+  it('reports a rate limit without a wait when the server gives none', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('', { status: 429 }))
+    await expect(deployEntity(new FormData())).rejects.toMatchObject({ retryAfterSeconds: null })
+    const dated = { 'Retry-After': 'Wed, 21 Oct 2026 07:28:00 GMT' }
+    fetchMock.mockResolvedValueOnce(new Response('', { status: 429, headers: dated }))
+    await expect(deployEntity(new FormData())).rejects.toMatchObject({ retryAfterSeconds: null })
+  })
+
+  it('fails with what the server said about a rejected entity', async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ errors: ['bad pointer'] }), { status: 400 }))
+    await expect(deployEntity(new FormData())).rejects.toThrow('catalyst deployment failed (400): bad pointer')
   })
 })
 
