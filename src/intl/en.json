@@ -2034,6 +2034,7 @@
     "partial": "{count, plural, one {# item couldn't be sent} other {# items couldn't be sent}} for review. Try again for those.",
     "error": "We couldn't send your changes. Please try again.",
     "continue": "Continue",
+    "email_notice": "We'll email you about the review at {email}.",
     "terms_notice": "By sending them, you warrant that they fully comply with the <terms>Terms of Use</terms> and <policy>Content Policy</policy>, that you hold the IP rights to create wearables based on this NFT collection, and you acknowledge that the DAO may refuse to approve them."
   },
   "linked_approval_flow": {

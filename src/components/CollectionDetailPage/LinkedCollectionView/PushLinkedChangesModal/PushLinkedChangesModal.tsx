@@ -50,6 +50,8 @@ export function PushLinkedChangesModal({ collection, session, items, onClose, on
   // With a valid email (known, or typed in the form before going Back), the confirmation alone sends.
   const emailValid = isValidEmail(currentEmail)
   const showEmailError = emailBlurred && !!currentEmail && !emailValid
+  // Until the profile answers, the confirm button could still turn from Continue into a send under the cursor.
+  const deciding = !rememberedEmail && profile.isLoading
 
   const openLink = (url: string) => (event: React.MouseEvent) => {
     event.preventDefault()
@@ -114,6 +116,9 @@ export function PushLinkedChangesModal({ collection, session, items, onClose, on
             {emailValid && (
               <>
                 {' '}
+                <span data-testid="push-linked-email-notice">
+                  {t('push_linked_modal.email_notice', { email: currentEmail })}
+                </span>{' '}
                 <span data-testid="push-linked-terms-notice">
                   {intl.formatMessage({ id: 'push_linked_modal.terms_notice' }, termsLinks)}
                 </span>
@@ -122,6 +127,7 @@ export function PushLinkedChangesModal({ collection, session, items, onClose, on
           </>
         }
         onClose={onClose}
+        busy={deciding}
         cancel={{
           label: t('collection_detail_page.push_changes.cancel'),
           onClick: onClose,

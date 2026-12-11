@@ -110,7 +110,6 @@ export function LinkedReviewBar({
   }
 
   function onDecision(decision: 'approve' | 'reject') {
-    if (curationQuery.isLoading) return
     if (curation?.assignee !== address.toLowerCase()) return setTakeOver(decision)
     if (decision === 'approve') startApprove()
     else startReject()
@@ -188,7 +187,7 @@ export function LinkedReviewBar({
             {t('item_editor.linked_review.review_next')}
           </Button>
         )}
-        {pendingItems.length > 0 && !isCurationError && (
+        {pendingItems.length > 0 && !curationQuery.isLoading && !isCurationError && (
           <>
             <Tooltip
               content={canApprove ? null : t('item_editor.linked_review.approve_blocked', { threshold })}

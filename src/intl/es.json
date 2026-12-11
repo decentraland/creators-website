@@ -1685,7 +1685,7 @@
     "filter": {
       "all": "Todos los ítems",
       "published": "Publicados",
-      "ready_to_push": "Modificado",
+      "ready_to_push": "Modificados",
       "pending_mapping": "Falta el mapeo",
       "pending_migration": "Migración pendiente",
       "draft": "Borrador",
@@ -2034,6 +2034,7 @@
     "partial": "{count, plural, one {No se pudo enviar # ítem} other {No se pudieron enviar # ítems}} a revisión. Vuelve a intentarlo con esos.",
     "error": "No pudimos enviar tus cambios. Inténtalo de nuevo.",
     "continue": "Continuar",
+    "email_notice": "Te escribiremos a {email} sobre la revisión.",
     "terms_notice": "Al enviarlos, garantizas que cumplen plenamente los <terms>Términos de uso</terms> y la <policy>Política de contenido</policy>, que tienes los derechos de propiedad intelectual para crear wearables basados en esta colección NFT, y reconoces que la DAO puede rechazar su aprobación."
   },
   "linked_approval_flow": {

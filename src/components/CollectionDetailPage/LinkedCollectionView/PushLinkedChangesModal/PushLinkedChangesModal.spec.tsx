@@ -11,28 +11,32 @@ import { PushLinkedChangesModal } from './PushLinkedChangesModal'
 
 const pushMutate = vi.fn()
 let profileEmail: string | undefined
+let profileLoading = false
 
 vi.mock('~/hooks/useLinkedPublish', () => ({
   usePushLinkedChanges: () => ({ mutate: pushMutate, isPending: false, isError: false })
 }))
-vi.mock('~/hooks/useProfile', () => ({ useProfile: () => ({ data: { email: profileEmail } }) }))
+vi.mock('~/hooks/useProfile', () => ({
+  useProfile: () => ({ data: profileLoading ? undefined : { email: profileEmail }, isLoading: profileLoading })
+}))
 
 const ADDRESS = '0x00000000000000000000000000000000000000aa'
 const collection = { id: 'c1', name: 'Brand Hats' } as Collection
 const items = [{ id: 'i1', name: 'Gold Hat' } as Item]
 const wrapper = ({ children }: { children: ReactNode }) => <TranslationProvider>{children}</TranslationProvider>
 
+const modal = () => (
+  <PushLinkedChangesModal
+    collection={collection}
+    session={{ address: ADDRESS } as Session}
+    items={items}
+    onClose={vi.fn()}
+    onPushed={vi.fn()}
+  />
+)
+
 function renderModal() {
-  render(
-    <PushLinkedChangesModal
-      collection={collection}
-      session={{ address: ADDRESS } as Session}
-      items={items}
-      onClose={vi.fn()}
-      onPushed={vi.fn()}
-    />,
-    { wrapper }
-  )
+  return render(modal(), { wrapper })
 }
 
 describe('PushLinkedChangesModal', () => {
@@ -40,12 +44,14 @@ describe('PushLinkedChangesModal', () => {
     localStorage.clear()
     pushMutate.mockReset()
     profileEmail = undefined
+    profileLoading = false
   })
 
   it('sends with the remembered email from the confirmation alone, stating the terms it accepts', async () => {
     rememberCreatorEmail(ADDRESS, 'jane.doe@example.com')
     renderModal()
 
+    expect(screen.getByTestId('push-linked-email-notice')).toHaveTextContent('jane.doe@example.com')
     expect(screen.getByTestId('push-linked-terms-notice')).toHaveTextContent(/Terms of Use/)
     await userEvent.click(screen.getByTestId('push-linked-submit'))
 
@@ -90,5 +96,21 @@ describe('PushLinkedChangesModal', () => {
     await userEvent.click(screen.getByTestId('push-linked-submit'))
 
     expect(screen.getByTestId('push-linked-email')).toHaveValue('jane.doe@example.com')
+  })
+
+  it('waits for the profile before choosing between asking for the email and sending', async () => {
+    profileEmail = 'john.doe@example.com'
+    profileLoading = true
+    const { rerender } = renderModal()
+    expect(screen.getByTestId('push-linked-continue')).toBeDisabled()
+
+    profileLoading = false
+    rerender(modal())
+    expect(screen.getByTestId('push-linked-email-notice')).toHaveTextContent('john.doe@example.com')
+    await userEvent.click(screen.getByTestId('push-linked-submit'))
+    expect(pushMutate).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'john.doe@example.com' }),
+      expect.anything()
+    )
   })
 })

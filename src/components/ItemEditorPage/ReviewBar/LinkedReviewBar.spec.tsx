@@ -21,9 +21,10 @@ type Curation = { status: string; assignee: string | null; createdAt: number; up
 const assigned: Curation = { status: 'pending', assignee: '0xcurator', createdAt: 1, updatedAt: 1 }
 let curation: Curation | null = assigned
 let curationError = false
+let curationLoading = false
 
 vi.mock('~/hooks/useCuration', () => ({
-  useCollectionCuration: () => ({ data: curation, isLoading: false, isError: curationError })
+  useCollectionCuration: () => ({ data: curation, isLoading: curationLoading, isError: curationError })
 }))
 vi.mock('~/components/ProfileBadge', () => ({ ProfileBadge: () => null }))
 vi.mock('~/components/AssignCuratorModal', () => ({
@@ -76,6 +77,15 @@ describe('LinkedReviewBar', () => {
     served = pending
     curation = assigned
     curationError = false
+    curationLoading = false
+  })
+
+  it('holds the decisions back until the review request has loaded', () => {
+    curation = null
+    curationLoading = true
+    render(renderBar(null), { wrapper })
+    expect(screen.queryByTestId('review-action-approve')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('review-action-reject')).not.toBeInTheDocument()
   })
 
   it('blocks Approve until enough pending items were opened, then approves what was reviewed', async () => {
