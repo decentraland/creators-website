@@ -336,7 +336,10 @@ describe('CollectionActivityModal', () => {
     state.isCurator = true
     renderModal()
     fireEvent.click(screen.getByTestId('activity-toggle-findings'))
-    expect(screen.getByTestId('automated-verdict-items-i1')).toHaveAttribute('data-outcome', 'unchecked')
+    const row = screen.getByTestId('automated-verdict-items-i1')
+    expect(row).toHaveAttribute('data-outcome', 'unchecked')
+    // Nothing to show under it, so it isn't expandable.
+    expect(row.tagName).not.toBe('DETAILS')
   })
 
   it('keeps run metadata out of the timeline, even for curators', () => {

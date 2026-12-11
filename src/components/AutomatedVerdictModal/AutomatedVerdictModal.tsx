@@ -137,63 +137,77 @@ function ItemRow({ result, item, defaultOpen }: RowProps) {
   const unchecked = t(result.unsupported ? 'findings.item_unsupported' : 'findings.item_unchecked')
   const testId = `automated-verdict-items-${result.itemId}`
 
+  const error = result.passed === null ? result.error : undefined
+  const showCard = issues.length > 0 || outcome !== 'unchecked'
+  const summary = (
+    <>
+      {thumbnail ? (
+        <img className={styles.thumb} src={getContentsStorageUrl(thumbnail)} alt="" />
+      ) : (
+        <span className={styles.thumbPlaceholder} />
+      )}
+      <span className={styles.itemName}>
+        {item?.name ?? t('findings.unknown_item', { id: result.itemId.slice(0, 8) })}
+      </span>
+      <span className={styles.status} data-testid={`${testId}-status`}>
+        {outcome === 'unchecked' ? (
+          <span className={styles.count} data-kind="unchecked" title={unchecked} aria-label={unchecked}>
+            <UncheckedIcon fontSize="small" />
+          </span>
+        ) : errors === 0 && warnings === 0 ? (
+          <span
+            className={styles.count}
+            data-kind="passed"
+            title={t('findings.item_passed')}
+            aria-label={t('findings.item_passed')}
+          >
+            <PassedIcon fontSize="small" />
+          </span>
+        ) : (
+          <>
+            {errors > 0 && (
+              <span
+                className={styles.count}
+                data-kind="error"
+                title={t('automated_verdict.errors', { count: errors })}
+                aria-label={t('automated_verdict.errors', { count: errors })}
+              >
+                <IssuesIcon fontSize="small" />
+                {errors}
+              </span>
+            )}
+            {warnings > 0 && (
+              <span
+                className={styles.count}
+                data-kind="warning"
+                title={t('automated_verdict.warnings', { count: warnings })}
+                aria-label={t('automated_verdict.warnings', { count: warnings })}
+              >
+                <WarningIcon fontSize="small" />
+                {warnings}
+              </span>
+            )}
+          </>
+        )}
+      </span>
+    </>
+  )
+
+  if (!error && visualRows.length === 0 && !showCard) {
+    return (
+      <div className={styles.item} data-outcome={outcome} data-testid={testId}>
+        <div className={styles.itemSummary} data-static>
+          {summary}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <details className={styles.item} open={defaultOpen || undefined} data-outcome={outcome} data-testid={testId}>
-      <summary className={styles.itemSummary}>
-        {thumbnail ? (
-          <img className={styles.thumb} src={getContentsStorageUrl(thumbnail)} alt="" />
-        ) : (
-          <span className={styles.thumbPlaceholder} />
-        )}
-        <span className={styles.itemName}>
-          {item?.name ?? t('findings.unknown_item', { id: result.itemId.slice(0, 8) })}
-        </span>
-        <span className={styles.status} data-testid={`${testId}-status`}>
-          {outcome === 'unchecked' ? (
-            <span className={styles.count} data-kind="unchecked" title={unchecked} aria-label={unchecked}>
-              <UncheckedIcon fontSize="small" />
-            </span>
-          ) : errors === 0 && warnings === 0 ? (
-            <span
-              className={styles.count}
-              data-kind="passed"
-              title={t('findings.item_passed')}
-              aria-label={t('findings.item_passed')}
-            >
-              <PassedIcon fontSize="small" />
-            </span>
-          ) : (
-            <>
-              {errors > 0 && (
-                <span
-                  className={styles.count}
-                  data-kind="error"
-                  title={t('automated_verdict.errors', { count: errors })}
-                  aria-label={t('automated_verdict.errors', { count: errors })}
-                >
-                  <IssuesIcon fontSize="small" />
-                  {errors}
-                </span>
-              )}
-              {warnings > 0 && (
-                <span
-                  className={styles.count}
-                  data-kind="warning"
-                  title={t('automated_verdict.warnings', { count: warnings })}
-                  aria-label={t('automated_verdict.warnings', { count: warnings })}
-                >
-                  <WarningIcon fontSize="small" />
-                  {warnings}
-                </span>
-              )}
-            </>
-          )}
-        </span>
-      </summary>
+      <summary className={styles.itemSummary}>{summary}</summary>
       <div className={styles.itemBody}>
-        {result.passed === null && result.error && (
-          <p className={styles.note}>{t('findings.item_error', { error: result.error })}</p>
-        )}
+        {error && <p className={styles.note}>{t('findings.item_error', { error })}</p>}
         {visualRows.length > 0 && (
           <div className={styles.visual} data-testid="automated-verdict-items-visual-summary">
             <span className={styles.visualTitle}>{t('findings.visual_summary')}</span>
@@ -204,7 +218,7 @@ function ItemRow({ result, item, defaultOpen }: RowProps) {
             ))}
           </div>
         )}
-        {(issues.length > 0 || outcome !== 'unchecked') && <ItemValidationCard issues={issues} testId={testId} />}
+        {showCard && <ItemValidationCard issues={issues} testId={testId} />}
       </div>
     </details>
   )
