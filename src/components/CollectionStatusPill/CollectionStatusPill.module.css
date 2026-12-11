@@ -30,18 +30,14 @@
     border-color: var(--color-status-success);
     background: var(--color-status-success-tint);
   }
-  &[data-status="under_review"],
-  &[data-status="ready_to_push"],
-  &[data-status="pending_mapping"],
-  &[data-status="pending_migration"] {
+  &[data-status="under_review"] {
     color: var(--color-status-yellow);
     border-color: var(--color-status-yellow);
     background: var(--color-status-yellow-tint);
   }
   &[data-status="draft"],
   &[data-status="publishing"],
-  &[data-status="not_published"],
-  &[data-status="ready_to_publish"] {
+  &[data-status="not_published"] {
     color: var(--color-info-lighter);
     border-color: var(--color-status-info);
     background: var(--color-status-info-tint);

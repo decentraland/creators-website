@@ -5,6 +5,7 @@ import { ItemType, type Item } from './items'
 import {
   LinkedItemFilter,
   LinkedItemStatus,
+  canPublishLinkedItem,
   canPushLinkedItem,
   getLinkedItemStatus,
   getLinkedPublishAction,
@@ -102,7 +103,13 @@ describe('canPushLinkedItem', () => {
   it('does not send again changes already waiting for review', () => {
     const edited = { ...approved, currentContentHash: 'hash-2' }
     expect(canPushLinkedItem(edited, curation(CurationStatus.PENDING, 'hash-2'))).toBe(false)
-    expect(canPushLinkedItem({ ...approved, currentContentHash: 'x' }, curation(CurationStatus.REJECTED))).toBe(false)
+  })
+
+  it('sends a rejected item back to review, approved before or not, with no publish', () => {
+    const rejected = curation(CurationStatus.REJECTED)
+    expect(canPushLinkedItem(makeItem({ isPublished: true }), rejected)).toBe(true)
+    expect(canPushLinkedItem({ ...approved, currentContentHash: 'x' }, rejected)).toBe(true)
+    expect(canPublishLinkedItem(LinkedItemStatus.REJECTED)).toBe(false)
   })
 })
 
@@ -116,21 +123,24 @@ describe('splitLinkedSelection / getLinkedPublishAction', () => {
     currentContentHash: 'new'
   })
   const pending = makeItem({ id: 'pending', isPublished: true })
+  const rejected = makeItem({ id: 'rejected', isPublished: true })
   const curations = new Map<string, ItemCuration>([
     ['changed', { ...curation(CurationStatus.APPROVED, 'old'), itemId: 'changed' }],
-    ['pending', { ...curation(CurationStatus.PENDING), itemId: 'pending' }]
+    ['pending', { ...curation(CurationStatus.PENDING), itemId: 'pending' }],
+    ['rejected', { ...curation(CurationStatus.REJECTED), itemId: 'rejected' }]
   ])
 
   it('sorts the selection into publishes and pushes, leaving unselectable items out', () => {
-    const selection = splitLinkedSelection([fresh, changed, pending], curations)
+    const selection = splitLinkedSelection([fresh, changed, pending, rejected], curations)
     expect(selection.toPublish.map(item => item.id)).toEqual(['fresh'])
-    expect(selection.toPush.map(item => item.id)).toEqual(['changed'])
+    expect(selection.toPush.map(item => item.id)).toEqual(['changed', 'rejected'])
     expect(getLinkedPublishAction(selection)).toBe('publish_and_push')
   })
 
   it('names the action after what was selected', () => {
     expect(getLinkedPublishAction(splitLinkedSelection([fresh], curations))).toBe('publish')
     expect(getLinkedPublishAction(splitLinkedSelection([changed], curations))).toBe('push')
+    expect(getLinkedPublishAction(splitLinkedSelection([rejected], curations))).toBe('push')
     expect(getLinkedPublishAction(splitLinkedSelection([pending], curations))).toBeNull()
   })
 })

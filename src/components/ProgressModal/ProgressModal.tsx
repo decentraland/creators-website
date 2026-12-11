@@ -11,17 +11,20 @@ type Props = {
   total: number
   /** Without it the work can't be interrupted: no ✕, Escape or scrim close. */
   onClose?: () => void
+  /** Drops the title bar; `title` still names the dialog. */
+  hideTitle?: boolean
   testId: string
 }
 
 /** A step that runs on its own: heading, copy and a counted progress bar. */
-export function ProgressModal({ title, heading, description, label, done, total, onClose, testId }: Props) {
+export function ProgressModal({ title, heading, description, label, done, total, onClose, hideTitle, testId }: Props) {
   return (
     <Modal
       title={title}
       onClose={onClose ?? (() => undefined)}
       closeDisabled={!onClose}
       hideClose={!onClose}
+      hideTitle={hideTitle}
       testId={testId}
     >
       <div className={styles.wrap} role="status" aria-live="polite">

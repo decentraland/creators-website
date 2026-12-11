@@ -1660,13 +1660,15 @@
     },
     "item_status": {
       "ready_to_publish": "Ready to publish",
-      "under_review": "Under review",
-      "rejected": "Rejected",
-      "published": "Published",
-      "ready_to_push": "Ready to push changes",
       "pending_mapping": "Pending mapping",
       "pending_migration": "Pending migration",
-      "retry": "Couldn't load · Retry"
+      "retry": "Couldn't load · Retry",
+      "ready_to_publish_hint": "Not sent for review yet. Select it and publish it to send it to the curation committee.",
+      "under_review_hint": "Sent to the curation committee. Until it's approved, the last approved version, if any, stays live.",
+      "rejected_hint": "The curation committee requested fixes. Fix the item, then select it and push it to send it for review again.",
+      "ready_to_push_hint": "Changes saved but not sent to the curation committee yet. Select the item and push its changes to get them approved.",
+      "pending_mapping_hint": "This item has no token mapping yet. Add one to publish it.",
+      "pending_migration_hint": "Published before token mappings existed. Add a mapping and publish the changes to get it reviewed."
     },
     "mapping": {
       "none": "No mapping",
@@ -2016,11 +2018,11 @@
   },
   "push_linked_modal": {
     "title": "Push changes",
-    "description": "{count, plural, one {# item has} other {# items have}} changed since curation last approved them. To show the changes in world, they must be reviewed and approved again. Push them for review?",
+    "description": "{count, plural, one {# item goes} other {# items go}} back to the curation committee for review. Once approved, the changes show in world.",
     "terms": {
       "title": "Confirm your details",
       "description": "We'll email you about the review of your changes.",
-      "checkbox": "I warrant that the changed items fully comply with the <terms>Terms of Use</terms> and <policy>Content Policy</policy>, that I hold the IP rights to create wearables based on this NFT collection, and I acknowledge that the DAO may refuse to approve the changes."
+      "checkbox": "I warrant that these items fully comply with the <terms>Terms of Use</terms> and <policy>Content Policy</policy>, that I hold the IP rights to create wearables based on this NFT collection, and I acknowledge that the DAO may refuse to approve them."
     },
     "submit": "Push for review",
     "running": {
@@ -2030,7 +2032,9 @@
     },
     "success": "{count, plural, one {# item sent} other {# items sent}} for review",
     "partial": "{count, plural, one {# item couldn't be sent} other {# items couldn't be sent}} for review. Try again for those.",
-    "error": "We couldn't send your changes. Please try again."
+    "error": "We couldn't send your changes. Please try again.",
+    "continue": "Continue",
+    "terms_notice": "By sending them, you warrant that they fully comply with the <terms>Terms of Use</terms> and <policy>Content Policy</policy>, that you hold the IP rights to create wearables based on this NFT collection, and you acknowledge that the DAO may refuse to approve them."
   },
   "linked_approval_flow": {
     "root": {

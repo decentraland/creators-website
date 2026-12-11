@@ -76,7 +76,7 @@ A Segment `page` call per pathname change, named from a fixed map in `lib/pageVi
 | `Credits checkout settled` | back from Stripe, once the order's outcome is known (nothing while confirming) | `orderId`, `status` (a settled order status: `credited` / `failed` / `abandoned`; `initiated` when nobody paid by the poll's deadline; `pending` when the order was paid but still processing at the deadline, or the read failed), `credits` (granted, else `null`) |
 | `Filter linked collections` | the Linked chip on My collections is selected | `count` |
 | `View linked collection` | a linked (third-party) collection's detail loads | `collectionId`, `item_count`, `network` |
-| `Copy linked contract address` | the linked contract address is copied on the detail | `collectionId`, `network` |
+| `Copy linked contract address` | the linked contract address is copied on the detail or the item editor's sidebar | `collectionId`, `network` |
 | `Create TP Collection` | a linked collection is created (legacy name and props) | `collectionId`, `thirdPartyId`, `linkedContractAddress`, `linkedContractNetwork`, `collectionName` |
 | `Change TP Collection URN` / `Change TP Item URN` | a linked collection's or item's URN suffix is saved (legacy names) | `oldURN`, `newURN` |
 | `Edit Item Mapping` | a linked item's token mapping is saved from its detail row | `itemId`, `mappingType` |
@@ -85,7 +85,7 @@ A Segment `page` call per pathname change, named from a fixed map in `lib/pageVi
 | `Sign TP cheque` | the creator signs the slots cheque (wizard step 2) | `collectionId`, `thirdPartyId`, `qty` |
 | `Publish TP Items` | the whole linked publish finished | `collectionId`, `thirdPartyId`, `items`, `pushed`, `txHash` |
 | `Publish TP Items error` | a step failed | `collectionId`, `step` (`check` … `push`, `unknown` for a throw outside the flow), `error` |
-| `Push TP Changes` / `… error` | already-approved linked items are sent for review again | `collectionId`, `items`, `failed` / `error` |
+| `Push TP Changes` / `… error` | linked items (approved and edited, or rejected) are sent for review again | `collectionId`, `items`, `failed` / `error` |
 | `Edit TP Collection Contract` | a linked collection was moved to another registered contract and its items re-linked | `collectionId`, `from`, `to`, `items` (how many were re-linked) |
 | `Open collection by contract` | a signed-in creator lands on `/collections?contract=<address>` (marketplace's link to a collection it only knows by contract) and it resolves | `outcome` (`found` / `not_found` / `invalid` (not an address, nothing read) / `error` (read failed, also reported by the query cache)), `collectionId` (when found) |
 

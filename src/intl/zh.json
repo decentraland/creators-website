@@ -1660,13 +1660,15 @@
     },
     "item_status": {
       "ready_to_publish": "可发布",
-      "under_review": "审核中",
-      "rejected": "已拒绝",
-      "published": "已发布",
-      "ready_to_push": "可推送更改",
       "pending_mapping": "待映射",
       "pending_migration": "待迁移",
-      "retry": "无法加载 · 重试"
+      "retry": "无法加载 · 重试",
+      "ready_to_publish_hint": "尚未提交审核。请选中并发布，以将其提交给审核委员会。",
+      "under_review_hint": "已提交给审核委员会。在获得批准之前，上一个已批准版本（如有）仍然有效。",
+      "rejected_hint": "审核委员会要求修改。请修改该物品，然后选中并推送，以重新提交审核。",
+      "ready_to_push_hint": "更改已保存，但尚未提交给审核委员会。请选中该物品并推送更改，以获得批准。",
+      "pending_mapping_hint": "此物品尚无代币映射。请添加映射后再发布。",
+      "pending_migration_hint": "此物品在代币映射推出之前发布。请添加映射并发布更改，以提交审核。"
     },
     "mapping": {
       "none": "无映射",
@@ -2016,11 +2018,11 @@
   },
   "push_linked_modal": {
     "title": "推送更改",
-    "description": "自上次批准以来，{count, plural, other {# 个物品}}已发生更改。要在世界中显示这些更改，必须重新审核并批准。是否提交审核？",
+    "description": "{count, plural, other {# 个物品}}将重新提交给审核委员会审核。获得批准后，更改将在世界中显示。",
     "terms": {
       "title": "确认您的信息",
       "description": "我们将通过邮件告知您更改的审核情况。",
-      "checkbox": "我保证所修改的物品完全符合<terms>使用条款</terms>和<policy>内容政策</policy>，我拥有基于此 NFT 系列创建可穿戴物品的知识产权，并知悉 DAO 可能拒绝批准这些更改。"
+      "checkbox": "我保证这些物品完全符合<terms>使用条款</terms>和<policy>内容政策</policy>，我拥有基于此 NFT 系列创建可穿戴物品的知识产权，并知悉 DAO 可能拒绝批准这些物品。"
     },
     "submit": "提交审核",
     "running": {
@@ -2030,7 +2032,9 @@
     },
     "success": "{count, plural, other {已提交 # 个物品}}进行审核",
     "partial": "{count, plural, other {# 个物品}}无法提交审核。请针对这些物品重试。",
-    "error": "无法推送您的更改，请重试。"
+    "error": "无法推送您的更改，请重试。",
+    "continue": "继续",
+    "terms_notice": "提交即表示您保证这些物品完全符合<terms>使用条款</terms>和<policy>内容政策</policy>，您拥有基于此 NFT 系列创建可穿戴物品的知识产权，并知悉 DAO 可能拒绝批准这些物品。"
   },
   "linked_approval_flow": {
     "root": {

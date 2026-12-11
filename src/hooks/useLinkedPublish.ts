@@ -20,6 +20,7 @@ import {
   type SlotsCheque
 } from '~/lib/builder'
 import { type Collection } from '~/lib/collections'
+import { rememberCreatorEmail } from '~/lib/creatorEmail'
 import { type Item } from '~/lib/items'
 import { canPushLinkedItem, type ItemCuration } from '~/lib/linkedItemStatus'
 import { fetchManaAllowance } from '~/lib/mana'
@@ -123,7 +124,10 @@ export function usePublishLinkedItems(session: Session, collection: Collection) 
         { ...params, address, chainId },
         {
           fetchCurations: () => fetchItemCurations(address, collection.id),
-          saveTOS: (target, email, hashes) => saveLinkedItemsTOS(address, target, email, hashes),
+          saveTOS: async (target, email, hashes) => {
+            await saveLinkedItemsTOS(address, target, email, hashes)
+            rememberCreatorEmail(address, email)
+          },
           setThirdPartyKind: (thirdPartyId, isProgrammatic) => setThirdPartyKind(address, thirdPartyId, isProgrammatic),
           fetchManaAllowance: (owner, spender) => fetchManaAllowance(owner, spender, chainId),
           sendTransaction: call => sendContractTransaction(session, call),
@@ -193,7 +197,7 @@ export type PushLinkedVariables = {
   onProgress?: (done: number, total: number) => void
 }
 
-/** Sends already-approved linked items' changes for review again: ToS record, then one request per item. */
+/** Sends linked items for review again (approved and edited, or rejected): ToS record, then one request per item. */
 export function usePushLinkedChanges(session: Session, collection: Collection) {
   const queryClient = useQueryClient()
   const { address } = session
@@ -205,6 +209,7 @@ export function usePushLinkedChanges(session: Session, collection: Collection) {
         email,
         items.flatMap(item => (item.currentContentHash ? [item.currentContentHash] : []))
       )
+      rememberCreatorEmail(address, email)
       // Read now, not when the dialog opened: a retry must neither resend what went through nor misread its state.
       const curations = await fetchItemCurations(address, collection.id)
       const toPush = items.filter(item => canPushLinkedItem(item, curations.get(item.id) ?? null))
