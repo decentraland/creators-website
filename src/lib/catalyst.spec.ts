@@ -54,7 +54,10 @@ describe('deployEntity', () => {
   })
 
   it('reports a rate limit without a wait when the server gives none', async () => {
-    fetchMock.mockResolvedValue(new Response('', { status: 429 }))
+    fetchMock.mockResolvedValueOnce(new Response('', { status: 429 }))
+    await expect(deployEntity(new FormData())).rejects.toMatchObject({ retryAfterSeconds: null })
+    const dated = { 'Retry-After': 'Wed, 21 Oct 2026 07:28:00 GMT' }
+    fetchMock.mockResolvedValueOnce(new Response('', { status: 429, headers: dated }))
     await expect(deployEntity(new FormData())).rejects.toMatchObject({ retryAfterSeconds: null })
   })
 

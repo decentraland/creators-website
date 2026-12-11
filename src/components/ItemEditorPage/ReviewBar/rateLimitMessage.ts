@@ -7,6 +7,6 @@ export function rateLimitMessage(t: Translate, retryAfterSeconds: number | null)
   const time =
     minutes < 60
       ? t('review_flow.limit.reset_minutes', { count: minutes })
-      : t('review_flow.limit.reset_hours', { count: Math.ceil(minutes / 60) })
+      : t('review_flow.limit.reset_hours', { count: Math.round(minutes / 60) })
   return t('approval_flow.error.rate_limited_wait', { time })
 }

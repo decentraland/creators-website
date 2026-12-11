@@ -180,7 +180,7 @@ describe('ApprovalFlowModal', () => {
   })
 
   it('tells the curator how long to wait when the Catalyst rate-limits the uploads', () => {
-    view = { kind: 'error', step: 'deploy', detail: null, failed: [], rateLimit: { retryAfterSeconds: 7200 } }
+    view = { kind: 'error', step: 'deploy', detail: null, failed: [], rateLimit: { retryAfterSeconds: 7500 } }
     renderModal()
     expect(screen.getByTestId('approval-error-description')).toHaveTextContent(/try again in about 2 hours/i)
   })
