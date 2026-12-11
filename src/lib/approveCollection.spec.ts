@@ -152,6 +152,17 @@ describe('findItemsToDeploy', () => {
     expect(findItemsToDeploy([changed, missing], [entityOf({ ...changed, name: 'Old name' })], true)).toEqual([missing])
   })
 
+  it('leaves out a smart wearable already on the Catalyst while its preview video waits for approval', () => {
+    const base = item('1')
+    const smart = {
+      ...base,
+      video: 'bafvideoapproved',
+      contents: { ...base.contents, 'bin/index.js': 'bafjs', 'video.mp4': 'bafvideopending' }
+    }
+    const deployedContents = Object.fromEntries(Object.entries(smart.contents).filter(([path]) => path !== 'video.mp4'))
+    expect(findItemsToDeploy([smart], [entityOf({ ...smart, contents: deployedContents })])).toEqual([])
+  })
+
   it('deploys a tag-only edit together with its rescue, so the Catalyst never lags the chain', async () => {
     const approved = item('1')
     const content = getEntityContent(approved)

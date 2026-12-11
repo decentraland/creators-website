@@ -145,7 +145,8 @@ export async function waitForIndexer<T>(
 
 /**
  * Published items whose Catalyst entity is missing or differs from the builder copy. `missingOnly` leaves out edited
- * items: the Catalyst rejects them until their new hash is approved on chain.
+ * items: the Catalyst rejects them until their new hash is approved on chain. A preview video still waiting for
+ * approval doesn't count: an entity already deployed would be sent again on every retry.
  */
 export function findItemsToDeploy(items: Item[], entities: Entity[], missingOnly = false): Item[] {
   const byPointer = new Map<string, Entity>()
@@ -155,7 +156,7 @@ export function findItemsToDeploy(items: Item[], entities: Entity[], missingOnly
   return items.filter(item => {
     if (!item.urn) return false
     const entity = byPointer.get(item.urn.toLowerCase())
-    return !entity || (!missingOnly && !isItemSynced(item, entity))
+    return !entity || (!missingOnly && !isItemSynced(item, entity, { ignoreVideo: true }))
   })
 }
 
