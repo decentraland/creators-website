@@ -7,6 +7,15 @@ import { findCollectionByContract, isContractAddress } from '~/lib/collections'
 
 export const CONTRACT_PARAM = 'contract'
 
+/** The wallet's collection lookup by contract, shared with the cancelled listings notice. */
+export function collectionsByContractQuery(address: string | undefined, contract: string) {
+  return {
+    queryKey: ['collections', address, 'contract', contract.toLowerCase()],
+    queryFn: async () => (await fetchCollections(address!, { contractAddress: contract, page: 1, limit: 1 })).results,
+    retry: 1
+  }
+}
+
 type Outcome = 'found' | 'not_found' | 'invalid' | 'error'
 
 /**
@@ -21,11 +30,9 @@ export function useCollectionByContractLink(address: string | undefined): { isRe
 
   // Always refetched on mount, since a cached answer may predate the collection's deployment.
   const collections = useQuery({
-    queryKey: ['collections', address, 'contract', contract?.toLowerCase()],
-    queryFn: async () => (await fetchCollections(address!, { contractAddress: contract!, page: 1, limit: 1 })).results,
+    ...collectionsByContractQuery(address, contract ?? ''),
     enabled: !!address && isValid,
-    refetchOnMount: 'always',
-    retry: 1
+    refetchOnMount: 'always'
   })
   const isSettled = !collections.isPending && !collections.isFetching
 

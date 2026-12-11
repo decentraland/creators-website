@@ -1,0 +1,48 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-btn-sm);
+  background: var(--color-glass-faint);
+
+  @media (max-width: 768px) {
+    flex-wrap: wrap;
+  }
+}
+
+.thumbnail {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-chip);
+}
+
+.details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.action {
+  flex: none;
+
+  @media (max-width: 768px) {
+    width: 100%;
+    min-height: 44px;
+  }
+}

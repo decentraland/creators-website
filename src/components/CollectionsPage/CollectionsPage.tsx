@@ -16,6 +16,7 @@ import { useWallet } from '~/store/wallet'
 import { COLLECTIONS_PAGE_SIZE, useCollections, useCollectionsSummary } from '~/hooks/useCollections'
 import { useSaveCollection } from '~/hooks/useCollection'
 import { CONTRACT_PARAM, useCollectionByContractLink } from '~/hooks/useCollectionByContractLink'
+import { useCancelledListings } from '~/hooks/useCancelledListings'
 import { track } from '~/lib/analytics'
 import {
   CollectionSort,
@@ -39,6 +40,7 @@ import { CreateLinkedCollectionModal } from './CreateLinkedCollectionModal'
 import { Pagination } from '~/components/Pagination'
 import emptyCollectionsArt from '~/assets/empty-collections.png'
 import { Button } from '~/components/Button'
+import { CancelledCollectionsNotice } from './CancelledCollectionsNotice'
 import { CollectionCard } from './CollectionCard'
 import { CollectionListRow } from './CollectionListRow'
 import { cx } from '~/lib/cx'
@@ -108,6 +110,7 @@ const CollectionsPage = () => {
     includeLinked: true
   })
   const summary = useCollectionsSummary(address, search)
+  const cancelledListings = useCancelledListings(address)
   const counts = summary.data?.counts
   const linkedTotal = summary.data?.linkedTotal ?? 0
 
@@ -252,6 +255,10 @@ const CollectionsPage = () => {
           </Button>
         </div>
       </div>
+
+      {address && cancelledListings.length > 0 && (
+        <CancelledCollectionsNotice address={address} listings={cancelledListings} />
+      )}
 
       <div className={styles.filterRow}>
         <div className={shared.chips} data-testid="status-filters">
