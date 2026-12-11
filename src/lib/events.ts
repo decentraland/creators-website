@@ -160,13 +160,9 @@ export type CuratorVerdictOutcome = 'passed' | 'rejected' | 'unsupported'
 
 export type CuratorVerdict = CollectionEvent & { payload: ValidationVerdictPayload; outcome: CuratorVerdictOutcome }
 
-/**
- * The newest automated result a curator can open: a pass, a rejection, or a run that left items it can't judge
- * to a curator. `events` newest first.
- */
-export function getCuratorVerdict(events: CollectionEvent[]): CuratorVerdict | null {
-  const event = events.find(candidate => VERDICT_TYPES.has(candidate.type) || isUnsupportedItemsReview(candidate))
-  if (!event || !Array.isArray(event.payload.items)) return null
+/** An event that carries a run's item results, as the curator's verdict modal reads it. */
+export function toCuratorVerdict(event: CollectionEvent): CuratorVerdict | null {
+  if (!Array.isArray(event.payload.items)) return null
   const outcome: CuratorVerdictOutcome =
     event.type === 'review.automated_passed'
       ? 'passed'
@@ -185,6 +181,15 @@ export function getCuratorVerdict(events: CollectionEvent[]): CuratorVerdict | n
       staleItemIds: event.payload.staleItemIds
     }
   }
+}
+
+/**
+ * The newest automated result a curator can open: a pass, a rejection, or a run that left items it can't judge
+ * to a curator. `events` newest first.
+ */
+export function getCuratorVerdict(events: CollectionEvent[]): CuratorVerdict | null {
+  const event = events.find(candidate => VERDICT_TYPES.has(candidate.type) || isUnsupportedItemsReview(candidate))
+  return event ? toCuratorVerdict(event) : null
 }
 
 /**
@@ -328,13 +333,23 @@ export function getFailedItems(payload: ValidationVerdictPayload): ValidationIte
     .map(item => (Array.isArray(item.findings) ? item : { ...item, findings: [] }))
 }
 
-/** One verdict's findings as the run judged them, for the items still in the collection. */
-export function getVerdictChecks(payload: CollectionEvent['payload'], items: Item[]): ItemCheck[] {
+/** An item of a run with its findings, and why the run left it without a verdict when it did. */
+export type VerdictCheck = ItemCheck & { unchecked?: 'unchecked' | 'unsupported' }
+
+/**
+ * One run's findings as it judged them, plus the items it could not check. A run without a single finding gives
+ * nothing: there is no problem to list next to the unchecked items.
+ */
+export function getVerdictChecks(payload: CollectionEvent['payload'], items: Item[]): VerdictCheck[] {
   if (!Array.isArray(payload.items)) return []
   const byId = new Map(items.map(item => [item.id, item]))
-  return getFailedItems({ verdict: 'rejected', items: payload.items }).flatMap(result => {
+  const results = getFailedItems({ verdict: 'rejected', items: payload.items })
+  if (!results.some(result => result.findings.length > 0 && byId.has(result.itemId))) return []
+  return results.flatMap(result => {
     const item = byId.get(result.itemId)
-    return item && result.findings.length > 0 ? [{ item, issues: result.findings.map(toValidationIssue) }] : []
+    const unchecked = result.passed === null ? (result.unsupported ? 'unsupported' : 'unchecked') : undefined
+    if (!item || (result.findings.length === 0 && !unchecked)) return []
+    return [{ item, issues: result.findings.map(toValidationIssue), ...(unchecked && { unchecked }) }]
   })
 }
 

@@ -34,6 +34,7 @@ import {
   getUnansweredComment,
   VALIDATION_ATTEMPTS_PER_DAY,
   getVerdictChecks,
+  hasChangesSinceVerdict,
   hasOpenAppeal,
   isFinalValidationError,
   isLimitReachedHandoff,
@@ -117,7 +118,7 @@ export function ReviewFlow({
     const byItem = getAutomatedIssuesByItem(timeline, items)
     return items.filter(item => byItem.has(item.id)).map(item => ({ item, issues: byItem.get(item.id)! }))
   }, [timeline, items])
-  // The modal keeps what the run found after an item is saved, so the creator can still check it while fixing.
+  // The modal keeps what the run found after an item is saved: the item editor still opens it while the creator fixes.
   const verdictFindings = useMemo(
     () => (verdict?.payload.verdict === 'rejected' ? getVerdictChecks(verdict.payload, items) : []),
     [verdict, items]
@@ -205,18 +206,19 @@ export function ReviewFlow({
     }
   }, [modal, canManage, modalsOnly, stage, verdict, automatedResults.length, cause, collection.id, open])
 
-  // Once the feedback behind a rejection was read, the notice goes away: the feedback stays in the activity and the editor.
+  // Once a curator's feedback was read, its notice goes away: the feedback stays in the activity and the editor.
   const noticeKey =
-    stage === ReviewStage.REJECTED_BY_VALIDATOR && verdict
-      ? `issues:${verdict.id}`
-      : stage === ReviewStage.REJECTED_BY_CURATOR && curation
-        ? `fixes:${curation.id}:${curation.updatedAt}`
-        : null
+    stage === ReviewStage.REJECTED_BY_CURATOR && curation ? `fixes:${curation.id}:${curation.updatedAt}` : null
   const [, setDismissed] = useState(0)
-  const noticeDismissed = noticeKey !== null && wasReviewNoticeDismissed(collection.id, noticeKey)
+  // The validator's rejection keeps its notice until an item is saved or added: then the page asks for the next review.
+  const contentChanged = useMemo(
+    () => stage === ReviewStage.REJECTED_BY_VALIDATOR && hasChangesSinceVerdict(timeline, items),
+    [stage, timeline, items]
+  )
+  const noticeDismissed = contentChanged || (noticeKey !== null && wasReviewNoticeDismissed(collection.id, noticeKey))
 
   const close = () => {
-    if (noticeKey && (modal === 'issues' || (modal === 'activity' && stage === ReviewStage.REJECTED_BY_CURATOR))) {
+    if (noticeKey && modal === 'activity') {
       dismissReviewNotice(collection.id, noticeKey)
       setDismissed(count => count + 1)
     }
@@ -351,7 +353,7 @@ export function ReviewFlow({
   // The newer of the stage's outcome and the curator's unanswered comment leads the notice; the count stays either way.
   const commentIsNewer = curatorComments > 0 && commentAfterStage
   const withCurator = stage === ReviewStage.AWAITING_CURATOR || stage === ReviewStage.NEEDS_CURATOR
-  // A read rejection leaves only the comments hint, if a curator wrote since; an older comment brings the outcome back.
+  // A read or outdated rejection leaves only the comments hint, if a curator wrote since; an older comment brings the outcome back.
   const outcomeHidden = noticeDismissed && (curatorComments === 0 || commentIsNewer)
   if (outcomeHidden || (withCurator && canManage && commentIsNewer)) {
     text = null

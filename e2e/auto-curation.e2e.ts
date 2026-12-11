@@ -86,13 +86,13 @@ describe('automated review', () => {
     await clickTestId(page, 'automated-issues-back')
     await page.waitForFunction(() => !document.querySelector('[data-testid="automated-issues-modal"]'))
 
-    // Read once: while the rejection still stands, a reload shows neither the verdict nor its notice again.
+    // Read once: a reload does not open the verdict again, and its notice stays while nothing was fixed.
     await page.reload({ waitUntil: 'networkidle2' })
     await waitForTestId(page, 'request-curator-review-page', 30_000)
     // Nothing changed since the verdict: another automated review would get the same result.
     expect(await isShown(page, 'validate-again')).toBe(false)
     expect(await isShown(page, 'automated-issues-modal')).toBe(false)
-    expect(await isShown(page, 'review-notice')).toBe(false)
+    expect(await isShown(page, 'review-notice')).toBe(true)
 
     const chip = await waitForTestId(page, 'item-row-validation')
     expect(await chip.evaluate(el => el.getAttribute('data-status'))).toBe('errors')
