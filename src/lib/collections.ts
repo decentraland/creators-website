@@ -240,6 +240,11 @@ export const COLLECTION_NAME_MAX_LENGTH = 32
 // collection name is taken — the legacy front end string-matches it too.
 export const NAME_ALREADY_IN_USE_ERROR = 'Name already in use'
 
+/** builder-server refused the name because another collection has it: the name modals ask for another one. */
+export function isNameTakenError(error: unknown): boolean {
+  return error instanceof Error && error.message === NAME_ALREADY_IN_USE_ERROR
+}
+
 export type CollectionNameError = 'empty' | 'too_long' | 'invalid_character'
 
 // Same rules the legacy builder enforces: non-empty, ≤32 chars, and no ':' (names feed URNs).

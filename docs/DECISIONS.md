@@ -42,7 +42,7 @@ Rules for this file:
 ## Create collection
 
 - **The create request is byte-compatible with the legacy Builder:** client-generated UUID, zero-address placeholder URN, and the ABI-encoded `ERC721CollectionV2.initialize` calldata from which builder-server derives the CREATE2 salt and contract address (it rejects a save without it). `symbol` is `DCL-` plus the name with lowercase vowels and whitespace stripped, uppercased, as `getCollectionSymbol` did.
-- **Name rules are the legacy ones:** non-empty, at most 32 characters, no `:` (names feed URN construction). Uniqueness is server-side and global; builder-server's literal "Name already in use" is mapped to friendly copy.
+- **Name rules are the legacy ones:** non-empty, at most 32 characters, no `:` (names feed URN construction). Uniqueness is server-side and global; builder-server's literal "Name already in use" is mapped to friendly copy. It is the creator's to fix, so it is not reported to Sentry.
 
 ## Add items
 

@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { BuilderServerError } from '~/lib/builder'
+import { NAME_ALREADY_IN_USE_ERROR } from '~/lib/collections'
 import { HttpError } from '~/lib/http'
 import { setErrorForwarder } from '~/lib/monitoring'
 import { toDiscountError } from '~/lib/coupons'
@@ -141,6 +143,28 @@ describe('createQueryClient', () => {
     await mutation.execute(undefined).catch(() => undefined)
 
     expect(reported).not.toHaveBeenCalled()
+  })
+
+  it('does not report a collection name that is already taken', async () => {
+    const client = createQueryClient()
+    const mutation = client.getMutationCache().build(client, {
+      mutationFn: () => Promise.reject(new BuilderServerError(NAME_ALREADY_IN_USE_ERROR, 409))
+    })
+
+    await mutation.execute(undefined).catch(() => undefined)
+
+    expect(reported).not.toHaveBeenCalled()
+  })
+
+  it('still reports any other builder-server refusal of a save', async () => {
+    const client = createQueryClient()
+    const mutation = client.getMutationCache().build(client, {
+      mutationFn: () => Promise.reject(new BuilderServerError('Collection is locked', 423))
+    })
+
+    await mutation.execute(undefined).catch(() => undefined)
+
+    expect(reported).toHaveBeenCalledTimes(1)
   })
 
   it('does not report a wallet sitting on another account or network, even wrapped by the flow', async () => {
