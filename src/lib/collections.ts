@@ -236,14 +236,7 @@ export function getCollectionRole(collection: Collection, address: string): Coll
 // legacy UI caps standard collections at 32 and we keep that contract).
 export const COLLECTION_NAME_MAX_LENGTH = 32
 
-// The exact error string builder-server answers when the (globally unique, case-insensitive)
-// collection name is taken — the legacy front end string-matches it too.
-export const NAME_ALREADY_IN_USE_ERROR = 'Name already in use'
-
-/** builder-server refused the name because another collection has it: the name modals ask for another one. */
-export function isNameTakenError(error: unknown): boolean {
-  return error instanceof Error && error.message === NAME_ALREADY_IN_USE_ERROR
-}
+export { NAME_ALREADY_IN_USE_ERROR } from '~/lib/nameTaken'
 
 export type CollectionNameError = 'empty' | 'too_long' | 'invalid_character'
 

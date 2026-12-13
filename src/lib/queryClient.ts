@@ -1,7 +1,7 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
-import { isNameTakenError } from '~/lib/collections'
 import { HttpError } from '~/lib/http'
 import { captureError } from '~/lib/monitoring'
+import { isNameTakenError } from '~/lib/nameTaken'
 import { isExpectedWalletError } from '~/lib/walletErrors'
 
 /**

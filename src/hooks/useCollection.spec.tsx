@@ -2,13 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { type ReactNode } from 'react'
-import { type Collection, type CollectionsList } from '~/lib/collections'
+import { BuilderServerError } from '~/lib/builder'
+import { track } from '~/lib/analytics'
+import { NAME_ALREADY_IN_USE_ERROR, type Collection, type CollectionsList } from '~/lib/collections'
 
-const api = vi.hoisted(() => ({ deleteCollection: vi.fn() }))
+const api = vi.hoisted(() => ({ deleteCollection: vi.fn(), saveCollection: vi.fn() }))
 vi.mock('~/lib/builder', async importOriginal => ({ ...(await importOriginal<object>()), ...api }))
 vi.mock('~/lib/analytics', async importOriginal => ({ ...(await importOriginal<object>()), track: vi.fn() }))
 
-const { useDeleteCollection } = await import('./useCollection')
+const { useDeleteCollection, useSaveCollection } = await import('./useCollection')
 
 const OWNER = '0x00000000000000000000000000000000000000aa'
 const kept = { id: 'kept' } as Collection
@@ -76,5 +78,40 @@ describe('when the delete fails', () => {
     await act(() => result.current.mutateAsync('deleted').catch(() => undefined))
 
     expect(client.getQueryData<CollectionsList>(listKey)?.results).toStrictEqual([kept, deleted])
+  })
+})
+
+describe('when a save is refused', () => {
+  // A linked collection saves without initialize calldata, so the request is the only thing that can fail.
+  const draft = {
+    id: 'draft',
+    itemCount: 0,
+    urn: 'urn:decentraland:amoy:collections-thirdparty:tp:draft'
+  } as Collection
+
+  function renderSave() {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    )
+    return renderHook(() => useSaveCollection(OWNER), { wrapper })
+  }
+
+  it('tracks a name another collection has as name_taken', async () => {
+    api.saveCollection.mockRejectedValue(new BuilderServerError(NAME_ALREADY_IN_USE_ERROR, 409))
+    const { result } = renderSave()
+
+    await act(() => result.current.mutateAsync(draft).catch(() => undefined))
+
+    expect(track).toHaveBeenCalledWith('Save collection error', { collectionId: 'draft', error: 'name_taken' })
+  })
+
+  it('tracks any other refusal by its error code', async () => {
+    api.saveCollection.mockRejectedValue(new BuilderServerError('Collection is locked', 423))
+    const { result } = renderSave()
+
+    await act(() => result.current.mutateAsync(draft).catch(() => undefined))
+
+    expect(api.saveCollection).toHaveBeenCalled()
+    expect(track).toHaveBeenCalledWith('Save collection error', { collectionId: 'draft', error: 'unknown' })
   })
 })
