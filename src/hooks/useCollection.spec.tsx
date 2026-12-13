@@ -31,6 +31,8 @@ let client: QueryClient
 
 beforeEach(() => {
   api.deleteCollection.mockReset().mockResolvedValue(undefined)
+  api.saveCollection.mockReset()
+  vi.mocked(track).mockClear()
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 })
 
@@ -112,6 +114,7 @@ describe('when a save is refused', () => {
     await act(() => result.current.mutateAsync(draft).catch(() => undefined))
 
     expect(api.saveCollection).toHaveBeenCalled()
+    expect(track).toHaveBeenCalledTimes(1)
     expect(track).toHaveBeenCalledWith('Save collection error', { collectionId: 'draft', error: 'unknown' })
   })
 })
