@@ -1529,6 +1529,7 @@
   "approval_flow": {
     "title": "批准系列",
     "cancel": "取消",
+    "got_it": "知道了",
     "loading": "正在检查系列的物品……",
     "signature_title": "需要签名",
     "columns": {

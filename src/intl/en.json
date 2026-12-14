@@ -1529,6 +1529,7 @@
   "approval_flow": {
     "title": "Approve Collection",
     "cancel": "Cancel",
+    "got_it": "Got it",
     "loading": "Checking the collection's items…",
     "signature_title": "Signature required",
     "columns": {

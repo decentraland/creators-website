@@ -1529,6 +1529,7 @@
   "approval_flow": {
     "title": "Aprobar colección",
     "cancel": "Cancelar",
+    "got_it": "Entendido",
     "loading": "Revisando los ítems de la colección…",
     "signature_title": "Firma requerida",
     "columns": {
