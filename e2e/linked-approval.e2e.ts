@@ -46,7 +46,7 @@ async function curatedHashes(a: App): Promise<string[]> {
 }
 
 describe('linked collection approval', () => {
-  it('takes the review over, puts the merkle root on chain, then deploys every item with its proof', async () => {
+  it('puts the merkle root on chain, then deploys every item with its proof, with nobody assigned', async () => {
     app = await launchApp({
       path: '/',
       builder: {
@@ -87,12 +87,9 @@ describe('linked collection approval', () => {
     await clickTestId(page, 'review-linked-next')
     await waitForEnabled(page, 'review-action-approve', 30_000)
     await clickTestId(page, 'review-action-approve')
-    // Nobody is assigned yet, so the curator takes the review before approving.
-    await waitForTestId(page, 'assign-curator-modal')
-    await clickTestId(page, 'assign-curator-submit')
 
     await waitForTestId(page, 'approval-step-root', 30_000)
-    expect(app.builder.curations.get(submitted.id)?.assignee).toBe(TEST_ADDRESS)
+    expect(app.builder.curations.get(submitted.id)?.assignee).toBeNull()
     expect(await page.$eval(`${byTestId('approval-flow-modal')} h2`, el => el.textContent)).toBeTruthy()
     await clickTestId(page, 'approval-root')
     await waitForTestId(page, 'approval-deploy', 60_000)
@@ -112,7 +109,7 @@ describe('linked collection approval', () => {
     await app.waitForEvent('Approve TP Collection', { collectionId: submitted.id, items: items.length })
   })
 
-  it('asks a curator who is not the assignee to take the review over before rejecting', async () => {
+  it('lets a curator who is not the assignee reject without taking the review over', async () => {
     const other = '0x' + '55'.repeat(20)
     app = await launchApp({
       path: `/collections/editor?collection=${submitted.id}&reviewing=true`,
@@ -138,12 +135,10 @@ describe('linked collection approval', () => {
     await waitForTestId(page, 'review-bar', 30_000)
 
     await clickTestId(page, 'review-action-reject')
-    await waitForTestId(page, 'assign-curator-modal')
-    await clickTestId(page, 'assign-curator-submit')
     await clickTestId(page, 'review-reject-confirm')
 
     await page.waitForFunction(() => !document.querySelector('[data-testid="review-reject"]'), { timeout: 15_000 })
-    expect(app.builder.curations.get(submitted.id)?.assignee).toBe(TEST_ADDRESS)
+    expect(app.builder.curations.get(submitted.id)?.assignee).toBe(other)
     expect(items.map(item => app!.builder.itemCurations.get(item.id)?.status)).toEqual(['rejected', 'rejected'])
   })
 })
