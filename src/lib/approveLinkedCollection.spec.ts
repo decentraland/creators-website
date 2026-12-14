@@ -13,6 +13,7 @@ import {
   type LinkedDeployDeps
 } from './approveLinkedCollection'
 import { type LinkedApprovalData } from './builder'
+import { CatalystRateLimitError } from './catalyst'
 import { CurationStatus, type Collection } from './collections'
 import { ItemType, type Item } from './items'
 import { type ThirdParty } from './thirdParty'
@@ -520,6 +521,18 @@ describe('deployLinkedItems', () => {
     expect(result.deployed.map(deployed => deployed.id)).toEqual(['1'])
     expect(result.failed.map(({ item, stage }) => [item.id, stage])).toEqual([['2', 'changed']])
     expect(deps.approveItem).not.toHaveBeenCalledWith('2')
+  })
+
+  it('stops at a rate limit without sending the items left', async () => {
+    const deps = deployDeps({
+      concurrency: 1,
+      deployEntity: vi.fn().mockRejectedValue(new CatalystRateLimitError(120))
+    })
+    await expect(
+      deployLinkedItems(collection, planFor(['1', '2', '3'].map(id => item(id))), deps)
+    ).rejects.toMatchObject({ retryAfterSeconds: 120 })
+    expect(deps.deployEntity).toHaveBeenCalledTimes(1)
+    expect(deps.approveItem).not.toHaveBeenCalled()
   })
 
   it('stops reporting progress after a fatal error, and only throws once every lane is idle', async () => {
