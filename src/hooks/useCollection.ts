@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { errorCode, track } from '~/lib/analytics'
 import { fetchAllCollectionItems, fetchCollection, saveCollection, deleteCollection } from '~/lib/builder'
+import { isNameTakenError } from '~/lib/nameTaken'
 import { buildCollectionInitializeData } from '~/lib/saveCollection'
 import { useCollectionCuration } from '~/hooks/useCuration'
 import {
@@ -75,7 +76,10 @@ export function useSaveCollection(address: string | undefined) {
       void queryClient.invalidateQueries({ queryKey: ['collections'] })
     },
     onError: (error, collection) =>
-      track('Save collection error', { collectionId: collection.id, error: errorCode(error) })
+      track('Save collection error', {
+        collectionId: collection.id,
+        error: isNameTakenError(error) ? 'name_taken' : errorCode(error)
+      })
   })
 }
 

@@ -62,7 +62,7 @@ A Segment `page` call per pathname change, named from a fixed map in `lib/pageVi
 | event | when | props |
 | --- | --- | --- |
 | `Save collection` | a collection is created or renamed | `collectionId`, `item_count` |
-| `Save collection error` | that save failed | `collectionId`, `error` |
+| `Save collection error` | that save failed | `collectionId`, `error` (`name_taken` when builder-server refuses a name another collection has, which is not reported to Sentry) |
 | `Delete collection` | a draft collection is deleted | `collectionId` |
 | `Delete collection error` |  | `collectionId`, `error` |
 | `Preview In World` | a **Preview in World** launch settles (desktop only) | `collectionId`, `itemCount`, `launched` (the desktop explorer opened; `false` = sent to the download page), `trigger` (`detail` = the collection page's ⋯ menu, `editor` = item editor preview bar; not `source`, which the app sets on every event) |
