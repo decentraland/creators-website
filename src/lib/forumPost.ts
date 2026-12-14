@@ -8,7 +8,7 @@ import { type Item } from '~/lib/items'
 import { captureError } from '~/lib/monitoring'
 import { openExternal } from '~/lib/navigation'
 
-export type ForumPostSource = 'publish' | 'recovery'
+export type ForumPostSource = 'publish' | 'resume' | 'recovery'
 export type ForumPostSurface = 'detail' | 'detail_menu' | 'curation_list' | 'review_verdict'
 
 /** Curators give their feedback on the topic while the collection, or a change to it, is being reviewed. */
@@ -38,11 +38,14 @@ export function buildAssigneeReply(assignee: string | null, assigneeName?: strin
 
 const CONFLICT = 409
 
-// The server checks publication against the subgraph, which can lag behind the sync that triggered the post.
-// Nothing else is retried: the server opens the topic before saving its link, so a retried 5xx or timeout could
-// open a second one. Recovery covers those instead.
-const isNotPublishedYet = (error: unknown) =>
-  error instanceof BuilderServerError && error.status === CONFLICT && error.message.includes('not published')
+// Two 409s are worth asking again. "Not published": the server checks publication against the subgraph, which can
+// lag behind the sync that triggered the post. "Being created": another request is opening the topic, and asking
+// again answers its link. Nothing else is retried: the server opens the topic before saving its link, so a retried
+// 5xx or timeout could open a second one. Recovery covers those instead.
+const isWorthRetrying = (error: unknown) =>
+  error instanceof BuilderServerError &&
+  error.status === CONFLICT &&
+  (error.message.includes('not published') || error.message.includes('being created'))
 
 const existingLink = (error: unknown) =>
   error instanceof BuilderServerError && error.status === CONFLICT
@@ -67,7 +70,7 @@ export async function createForumTopic(
     } catch (error) {
       const link = existingLink(error)
       if (link) return { link, existing: true }
-      if (!isNotPublishedYet(error) || attempt >= retries) throw error
+      if (!isWorthRetrying(error) || attempt >= retries) throw error
       await new Promise(resolve => setTimeout(resolve, retryDelayMs * 2 ** attempt))
     }
   }
@@ -84,14 +87,13 @@ export type PostCollectionDeps = {
 }
 
 // Collections whose topic this tab is creating or already tried to recover, so it never posts twice. Other tabs
-// are kept out by `exclusive` plus the re-read; a collaborator in another browser can still race, which only
-// builder-server could prevent.
+// are kept out by `exclusive` plus the re-read, and other browsers by builder-server's own lock.
 const posting = new Set<string>()
 const recovered = new Set<string>()
 
 /** Opens the collection's forum topic once its publish is synced; failures are reported, never thrown. */
 export async function postCollectionToForum(
-  collection: Collection,
+  collection: Pick<Collection, 'id' | 'forumLink'>,
   source: ForumPostSource,
   deps: PostCollectionDeps
 ): Promise<void> {
@@ -114,9 +116,8 @@ export async function postCollectionToForum(
 }
 
 // The publishing tab posts right after its publish sync, which polls for up to an hour (`CONSOLIDATE_RETRIES` in
-// publishCollection.ts: raise this along with it); recovering before then could race it into a second topic, since
-// builder-server's "already has a topic" check isn't atomic. The extra half hour is a margin for slow mining, which
-// has no upper bound. Err on the late side: a late topic costs little, a duplicate one is public.
+// publishCollection.ts: raise this along with it), so recovery leaves it that hour. The extra half hour is a margin
+// for slow mining, which has no upper bound.
 const RECOVERY_GRACE_MS = 90 * 60_000
 // Only recent publishes are recovered, so deploying this doesn't open topics for long-settled collections.
 const RECOVERY_MAX_AGE_MS = 30 * 24 * 60 * 60_000

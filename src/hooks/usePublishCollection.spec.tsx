@@ -10,7 +10,9 @@ import { collectionCurationKey, collectionEventsKey } from '~/hooks/useCuration'
 const api = vi.hoisted(() => ({
   fetchCollectionCuration: vi.fn(),
   pushCollectionCuration: vi.fn(),
-  publishCollectionItems: vi.fn()
+  publishCollectionItems: vi.fn(),
+  fetchCollection: vi.fn(),
+  createCollectionForumPost: vi.fn()
 }))
 const monitoring = vi.hoisted(() => ({ captureError: vi.fn() }))
 vi.mock('~/lib/builder', async importOriginal => ({ ...(await importOriginal<object>()), ...api }))
@@ -25,6 +27,8 @@ const linked = { id: 'c2', urn: 'urn:decentraland:amoy:collections-thirdparty:br
 const pending = { collectionId: 'c1', status: 'pending', assignee: null } as CollectionCuration
 const other = { collectionId: 'c9', status: 'approved', assignee: null } as CollectionCuration
 
+const topic = 'https://forum.decentraland.org/t/collection/1'
+
 let queryClient: QueryClient
 
 const shownCuration = () => queryClient.getQueryData(collectionCurationKey(address, collection.id))
@@ -36,6 +40,8 @@ beforeEach(() => {
   queryClient.setQueryData(collectionCurationKey(address, collection.id), null)
   queryClient.setQueryData(['curations', address], [other])
   api.fetchCollectionCuration.mockResolvedValue(null)
+  api.fetchCollection.mockResolvedValue({})
+  api.createCollectionForumPost.mockResolvedValue(topic)
 })
 
 describe('requestFirstReview', () => {
@@ -99,6 +105,7 @@ describe('requestFirstReview', () => {
 
     expect(api.fetchCollectionCuration).not.toHaveBeenCalled()
     expect(api.pushCollectionCuration).not.toHaveBeenCalled()
+    expect(api.createCollectionForumPost).not.toHaveBeenCalled()
   })
 })
 
@@ -124,6 +131,44 @@ describe('useSyncPublishedItems', () => {
     )
   })
 
+  it('opens the forum topic once it finishes a publish the tab left halfway', async () => {
+    const recent = publishedNow('c-topic')
+    queryClient.setQueryData(['collection', address, recent.id], recent)
+    api.publishCollectionItems.mockResolvedValue({})
+    api.pushCollectionCuration.mockResolvedValue({ ...pending, collectionId: recent.id })
+
+    renderHook(() => useSyncPublishedItems(address, recent, [unsyncedItem]), { wrapper })
+
+    await waitFor(() =>
+      expect(queryClient.getQueryData<Collection>(['collection', address, recent.id])?.forumLink).toBe(topic)
+    )
+  })
+
+  it('opens no second topic when the publishing tab already opened one', async () => {
+    const posted = publishedNow('c-posted')
+    api.publishCollectionItems.mockResolvedValue({})
+    api.fetchCollection.mockResolvedValue({ forumLink: topic })
+    api.pushCollectionCuration.mockResolvedValue({ ...pending, collectionId: posted.id })
+
+    renderHook(() => useSyncPublishedItems(address, posted, [unsyncedItem]), { wrapper })
+
+    await waitFor(() => expect(api.fetchCollection).toHaveBeenCalledWith(address, posted.id))
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(api.createCollectionForumPost).not.toHaveBeenCalled()
+  })
+
+  it('opens no topic for a collection that was already approved', async () => {
+    const approved = { ...publishedNow('c-approved'), isApproved: true } as Collection
+    api.publishCollectionItems.mockResolvedValue({})
+    api.pushCollectionCuration.mockResolvedValue({ ...pending, collectionId: approved.id })
+
+    renderHook(() => useSyncPublishedItems(address, approved, [unsyncedItem]), { wrapper })
+
+    await waitFor(() => expect(api.pushCollectionCuration).toHaveBeenCalled())
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(api.createCollectionForumPost).not.toHaveBeenCalled()
+  })
+
   it('opens no request when the sync fails', async () => {
     const failing = publishedNow('c-failing')
     api.publishCollectionItems.mockRejectedValue(new BuilderServerError('Unavailable', 503))
@@ -134,9 +179,10 @@ describe('useSyncPublishedItems', () => {
     await waitFor(() => expect(api.publishCollectionItems).toHaveBeenCalled())
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(api.pushCollectionCuration).not.toHaveBeenCalled()
+    expect(api.createCollectionForumPost).not.toHaveBeenCalled()
   })
 
-  it('finishes the sync of a collection published long ago without opening a request', async () => {
+  it('finishes the sync of a collection published long ago without opening a request or a topic', async () => {
     const monthsAgo = Date.now() - 90 * 24 * 60 * 60_000
     const old = { ...publishedNow('c-old'), lock: monthsAgo, updatedAt: monthsAgo } as Collection
     api.publishCollectionItems.mockResolvedValue({})
@@ -147,6 +193,7 @@ describe('useSyncPublishedItems', () => {
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(api.fetchCollectionCuration).not.toHaveBeenCalled()
     expect(api.pushCollectionCuration).not.toHaveBeenCalled()
+    expect(api.createCollectionForumPost).not.toHaveBeenCalled()
   })
 
   it('runs one sync per mount however often the collection is refetched', async () => {

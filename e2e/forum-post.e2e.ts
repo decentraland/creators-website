@@ -21,7 +21,27 @@ const pending = publishedCollection({
 })
 const bandana = publishedItem(pending, 0, { is_approved: false })
 
+// Published a moment ago by a tab that closed before the server synced the items with the chain.
+const now = new Date().toISOString()
+const halfway = publishedCollection({
+  name: 'Midnight Racers',
+  is_approved: false,
+  curation_status: 'pending',
+  created_at: now,
+  reviewed_at: now,
+  updated_at: now
+})
+const helmet = publishedItem(halfway, 0, { is_approved: false, blockchain_item_id: null })
+
 describe('forum post', () => {
+  it('opens the review topic when a later visit finishes a publish its tab left halfway', async () => {
+    app = await launchApp({ path: `/collections/${halfway.id}`, builder: { collections: [halfway], items: [helmet] } })
+
+    await waitForTestId(app.page, 'forum-post', 30_000)
+    expect(app.builder.collections.get(halfway.id)?.forum_link).toMatch(/^https:\/\/forum\.decentraland\.org\//)
+    await app.waitForEvent('Create forum post', { collectionId: halfway.id, trigger: 'resume', existing: false })
+  })
+
   it('opens the review topic a publish never posted, and links to it', async () => {
     app = await launchApp({ path: `/collections/${pending.id}`, builder: { collections: [pending], items: [bandana] } })
     const { page } = app
