@@ -34,6 +34,7 @@ export class ApprovalError extends Error {
     | 'changed'
     | 'unsubmitted'
     | 'has_video'
+    | 'stale_hash'
   /** The items the error is about, when the curator must be told which. */
   items?: Item[]
 

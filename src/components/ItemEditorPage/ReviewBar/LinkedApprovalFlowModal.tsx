@@ -101,6 +101,19 @@ export function LinkedApprovalFlowModal({ session, collection, thirdParty, revie
           />
         )
       }
+      if (view.step === 'stale_hash') {
+        return (
+          <ConfirmModal
+            title={t('linked_approval_flow.stale_hash.title')}
+            description={t('linked_approval_flow.stale_hash.description', {
+              items: (view.items ?? []).map(item => item.name).join(', ')
+            })}
+            onClose={onClose}
+            confirm={{ label: t('approval_flow.cancel'), onClick: onClose, testId: 'approval-stale-hash-close' }}
+            testId="approval-stale-hash"
+          />
+        )
+      }
       if (view.step === 'unsubmitted') {
         return (
           <ConfirmModal

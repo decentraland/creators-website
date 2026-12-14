@@ -2076,6 +2076,10 @@
     "has_video": {
       "title": "These items can't be approved yet",
       "description": "{items} include a preview video, which the content servers don't accept for linked items. Nothing was put on chain. The creator needs to upload them again without the video."
+    },
+    "stale_hash": {
+      "title": "These items need to be saved again",
+      "description": "The content submitted for {items} no longer matches the item, so approving would fail. Nothing was put on chain. The creator needs to open each item and save it; it stays in review and can be approved afterwards."
     }
   },
   "review_flow": {

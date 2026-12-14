@@ -232,7 +232,7 @@ Linked collections (curator side):
 | --- | --- | --- |
 | `Approve TP Collection started` | the linked approval flow opens | `collectionId`, `thirdPartyId` |
 | `Set TP Merkle root` | `reviewThirdPartyWithRoot` is mined and indexed | `collectionId`, `thirdPartyId`, `txHash` |
-| `Approve TP Collection` / `… error` | every pending item was deployed and approved / a step failed | `collectionId`, `thirdPartyId`, `items`; on error `step` (`prepare` / `root` / `deploy`, or `changed` / `unsubmitted` when the items moved on since the review), `error` |
+| `Approve TP Collection` / `… error` | every pending item was deployed and approved / a step failed | `collectionId`, `thirdPartyId`, `items`; on error `step` (`prepare` / `root` / `deploy`, or `changed` / `unsubmitted` when the items moved on since the review, `stale_hash` when an item's stored hash no longer matches its content), `error` |
 | `Reject TP Collection` / `… error` | the curator rejects the pending items | `collectionId`, `items` |
 | `Enable third party` / `Disable third party` (+ ` error`) | `reviewThirdParties` is mined | `thirdPartyId`, `txHash` |
 

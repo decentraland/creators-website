@@ -128,10 +128,18 @@ export async function prepareLinkedApproval(
   if (withVideo.length > 0) {
     throw new ApprovalError('has_video', `${withVideo.length} items have a preview video`, withVideo)
   }
-  const drifted = pendingItems.find(
+  // builder-server recomputes an item's hash only when the item is saved, so a hash stored before a later change to
+  // the collection no longer matches the entity: the Catalyst would refuse it after the root spent the cheque.
+  const stale = pendingItems.filter(
     item => approvalData.contentHashes[item.id] !== computeLinkedItemContentHash(collection, item)
   )
-  if (drifted) throw new ApprovalError('changed', `Item ${drifted.id} changed since it was curated`)
+  if (stale.length > 0) {
+    throw new ApprovalError(
+      'stale_hash',
+      `${stale.length} items have a stored hash their content no longer matches`,
+      stale
+    )
+  }
 
   const newItems = pendingItems.filter(item => !item.isApproved).length
 

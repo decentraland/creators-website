@@ -2076,6 +2076,10 @@
     "has_video": {
       "title": "Estos ítems aún no se pueden aprobar",
       "description": "{items} incluyen un video de vista previa, que los servidores de contenido no aceptan en ítems vinculados. No se registró nada en la blockchain. El creador debe volver a subirlos sin el video."
+    },
+    "stale_hash": {
+      "title": "Hay que volver a guardar estos ítems",
+      "description": "El contenido enviado de {items} ya no coincide con el ítem, así que la aprobación fallaría. No se registró nada en la cadena. El creador debe abrir cada ítem y guardarlo; sigue en revisión y podrá aprobarse después."
     }
   },
   "review_flow": {

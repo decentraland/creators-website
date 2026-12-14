@@ -141,4 +141,32 @@ describe('linked collection approval', () => {
     expect(app.builder.curations.get(submitted.id)?.assignee).toBe(other)
     expect(items.map(item => app!.builder.itemCurations.get(item.id)?.status)).toEqual(['rejected', 'rejected'])
   })
+
+  it('tells the curator an item must be saved again when its stored hash no longer matches its content', async () => {
+    const stale = '0x' + 'cd'.repeat(32)
+    app = await launchApp({
+      path: `/collections/editor?collection=${submitted.id}&reviewing=true`,
+      builder: {
+        collections: [submitted],
+        items: [{ ...items[0], local_content_hash: stale }],
+        thirdParties: [thirdParty({ managers: [CREATOR] })],
+        itemCurations: [{ ...pendingCuration(items[0].id), content_hash: stale }],
+        committee: [TEST_ADDRESS]
+      }
+    })
+    app.builder.approvalData.set(submitted.id, {
+      cheque: { ...CHEQUE, qty: 1 },
+      root: null,
+      content_hashes: { [items[0].id]: stale },
+      chequeWasConsumed: false
+    })
+    const { page } = app
+    await waitForTestId(page, 'review-bar', 30_000)
+    await waitForEnabled(page, 'review-action-approve', 30_000)
+    await clickTestId(page, 'review-action-approve')
+
+    await waitForTestId(page, 'approval-stale-hash', 30_000)
+    expect(await page.$eval(byTestId('approval-stale-hash'), el => el.textContent)).toContain(items[0].name)
+    expect(app.transactions).toHaveLength(0)
+  })
 })
