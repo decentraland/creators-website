@@ -2021,7 +2021,6 @@
     "description": "{count, plural, one {# ítem vuelve} other {# ítems vuelven}} al comité de curaduría para su revisión. Cuando se aprueben, los cambios se verán en el mundo.",
     "terms": {
       "title": "Confirma tus datos",
-      "description": "Te escribiremos por correo sobre la revisión de tus cambios.",
       "checkbox": "Garantizo que estos ítems cumplen plenamente los <terms>Términos de uso</terms> y la <policy>Política de contenido</policy>, que tengo los derechos de propiedad intelectual para crear wearables basados en esta colección NFT, y reconozco que la DAO puede rechazar su aprobación."
     },
     "submit": "Enviar a revisión",
@@ -2034,8 +2033,7 @@
     "partial": "{count, plural, one {No se pudo enviar # ítem} other {No se pudieron enviar # ítems}} a revisión. Vuelve a intentarlo con esos.",
     "error": "No pudimos enviar tus cambios. Inténtalo de nuevo.",
     "continue": "Continuar",
-    "email_notice": "Te escribiremos a {email} sobre la revisión.",
-    "terms_notice": "Al enviarlos, garantizas que cumplen plenamente los <terms>Términos de uso</terms> y la <policy>Política de contenido</policy>, que tienes los derechos de propiedad intelectual para crear wearables basados en esta colección NFT, y reconoces que la DAO puede rechazar su aprobación."
+    "terms_notice": "Al enviarlos, aceptas los <terms>Términos de uso</terms> y la <policy>Política de contenido</policy>, y confirmas que tienes los derechos de propiedad intelectual de esta colección de NFT."
   },
   "linked_approval_flow": {
     "root": {

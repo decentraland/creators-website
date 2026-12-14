@@ -2021,7 +2021,6 @@
     "description": "{count, plural, other {# 个物品}}将重新提交给审核委员会审核。获得批准后，更改将在世界中显示。",
     "terms": {
       "title": "确认您的信息",
-      "description": "我们将通过邮件告知您更改的审核情况。",
       "checkbox": "我保证这些物品完全符合<terms>使用条款</terms>和<policy>内容政策</policy>，我拥有基于此 NFT 系列创建可穿戴物品的知识产权，并知悉 DAO 可能拒绝批准这些物品。"
     },
     "submit": "提交审核",
@@ -2034,8 +2033,7 @@
     "partial": "{count, plural, other {# 个物品}}无法提交审核。请针对这些物品重试。",
     "error": "无法推送您的更改，请重试。",
     "continue": "继续",
-    "email_notice": "我们会通过 {email} 向您发送审核相关的邮件。",
-    "terms_notice": "提交即表示您保证这些物品完全符合<terms>使用条款</terms>和<policy>内容政策</policy>，您拥有基于此 NFT 系列创建可穿戴物品的知识产权，并知悉 DAO 可能拒绝批准这些物品。"
+    "terms_notice": "发送即表示您接受<terms>使用条款</terms>和<policy>内容政策</policy>，并确认您拥有此 NFT 系列的知识产权。"
   },
   "linked_approval_flow": {
     "root": {

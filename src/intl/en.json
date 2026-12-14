@@ -2021,7 +2021,6 @@
     "description": "{count, plural, one {# item goes} other {# items go}} back to the curation committee for review. Once approved, the changes show in world.",
     "terms": {
       "title": "Confirm your details",
-      "description": "We'll email you about the review of your changes.",
       "checkbox": "I warrant that these items fully comply with the <terms>Terms of Use</terms> and <policy>Content Policy</policy>, that I hold the IP rights to create wearables based on this NFT collection, and I acknowledge that the DAO may refuse to approve them."
     },
     "submit": "Push for review",
@@ -2034,8 +2033,7 @@
     "partial": "{count, plural, one {# item couldn't be sent} other {# items couldn't be sent}} for review. Try again for those.",
     "error": "We couldn't send your changes. Please try again.",
     "continue": "Continue",
-    "email_notice": "We'll email you about the review at {email}.",
-    "terms_notice": "By sending them, you warrant that they fully comply with the <terms>Terms of Use</terms> and <policy>Content Policy</policy>, that you hold the IP rights to create wearables based on this NFT collection, and you acknowledge that the DAO may refuse to approve them."
+    "terms_notice": "By sending them you accept the <terms>Terms of Use</terms> and <policy>Content Policy</policy> and confirm you hold the IP rights for this NFT collection."
   },
   "linked_approval_flow": {
     "root": {

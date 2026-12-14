@@ -110,22 +110,7 @@ export function PushLinkedChangesModal({ collection, session, items, onClose, on
       <ConfirmModal
         icon={<SyncIcon />}
         title={t('push_linked_modal.title')}
-        description={
-          <>
-            {t('push_linked_modal.description', { count: items.length })}
-            {emailValid && (
-              <>
-                {' '}
-                <span data-testid="push-linked-email-notice">
-                  {t('push_linked_modal.email_notice', { email: currentEmail })}
-                </span>{' '}
-                <span data-testid="push-linked-terms-notice">
-                  {intl.formatMessage({ id: 'push_linked_modal.terms_notice' }, termsLinks)}
-                </span>
-              </>
-            )}
-          </>
-        }
+        description={t('push_linked_modal.description', { count: items.length })}
         onClose={onClose}
         busy={deciding}
         cancel={{
@@ -147,7 +132,13 @@ export function PushLinkedChangesModal({ collection, session, items, onClose, on
               }
         }
         testId="push-linked-modal"
-      />
+      >
+        {emailValid && (
+          <p className={styles.text} data-testid="push-linked-terms-notice">
+            {intl.formatMessage({ id: 'push_linked_modal.terms_notice' }, termsLinks)}
+          </p>
+        )}
+      </ConfirmModal>
     )
   }
 
@@ -160,7 +151,6 @@ export function PushLinkedChangesModal({ collection, session, items, onClose, on
           data-testid="push-linked-terms-step"
         >
           <h3 className={styles.heading}>{t('push_linked_modal.terms.title')}</h3>
-          <p className={styles.text}>{t('push_linked_modal.terms.description')}</p>
           <div className={styles.inputWrapper}>
             <label className={styles.emailField}>
               {t('publish_collection_modal.name_step.email_label')}

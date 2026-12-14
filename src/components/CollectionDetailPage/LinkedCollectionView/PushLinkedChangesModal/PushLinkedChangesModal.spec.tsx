@@ -51,8 +51,7 @@ describe('PushLinkedChangesModal', () => {
     rememberCreatorEmail(ADDRESS, 'jane.doe@example.com')
     renderModal()
 
-    expect(screen.getByTestId('push-linked-email-notice')).toHaveTextContent('jane.doe@example.com')
-    expect(screen.getByTestId('push-linked-terms-notice')).toHaveTextContent(/Terms of Use/)
+    expect(screen.getByTestId('push-linked-terms-notice')).toHaveTextContent(/Terms of Use.*IP rights/)
     await userEvent.click(screen.getByTestId('push-linked-submit'))
 
     expect(screen.queryByTestId('push-linked-email')).not.toBeInTheDocument()
@@ -106,7 +105,6 @@ describe('PushLinkedChangesModal', () => {
 
     profileLoading = false
     rerender(modal())
-    expect(screen.getByTestId('push-linked-email-notice')).toHaveTextContent('john.doe@example.com')
     await userEvent.click(screen.getByTestId('push-linked-submit'))
     expect(pushMutate).toHaveBeenCalledWith(
       expect.objectContaining({ email: 'john.doe@example.com' }),
