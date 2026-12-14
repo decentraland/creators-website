@@ -62,7 +62,7 @@ A Segment `page` call per pathname change, named from a fixed map in `lib/pageVi
 | event | when | props |
 | --- | --- | --- |
 | `Save collection` | a collection is created or renamed | `collectionId`, `item_count` |
-| `Save collection error` | that save failed | `collectionId`, `error` |
+| `Save collection error` | that save failed | `collectionId`, `error` (`name_taken` when builder-server refuses a name another collection has, which is not reported to Sentry) |
 | `Delete collection` | a draft collection is deleted | `collectionId` |
 | `Delete collection error` |  | `collectionId`, `error` |
 | `Preview In World` | a **Preview in World** launch settles (desktop only) | `collectionId`, `itemCount`, `launched` (the desktop explorer opened; `false` = sent to the download page), `trigger` (`detail` = the collection page's ⋯ menu, `editor` = item editor preview bar; not `source`, which the app sets on every event) |
@@ -208,7 +208,7 @@ Committee actions keep the legacy names (the on-chain disable was "Reject collec
 | `Reject collection` | a collection was disabled on chain | `collectionId`, `txHash` |
 | `Reject collection error` |  | `collectionId`, `error` |
 | `Approval flow started` / `Approval flow completed` | the approval dialog opened / finished | `collectionId`, `mode` (`approve` / `enable` / `deploy_missing`) |
-| `Approval flow error` | a step failed | `collectionId`, `step` (`prepare` / `rescue` / `deploy` / `approve`), `error` |
+| `Approval flow error` | a step failed | `collectionId`, `step` (`prepare` / `rescue` / `deploy` / `approve`), `error` (`rate_limited` when the Catalyst turned the uploads away for its per-client limits; that case is not sent to Sentry) |
 | `Rescue items` | stale content hashes were rewritten on chain | `collectionId`, `item_count` |
 | `Rescue items error` |  | `collectionId`, `error` |
 | `Deploy entities` | every pending entity was deployed | `collectionId`, `item_count` |
@@ -232,7 +232,7 @@ Linked collections (curator side):
 | --- | --- | --- |
 | `Approve TP Collection started` | the linked approval flow opens | `collectionId`, `thirdPartyId` |
 | `Set TP Merkle root` | `reviewThirdPartyWithRoot` is mined and indexed | `collectionId`, `thirdPartyId`, `txHash` |
-| `Approve TP Collection` / `… error` | every pending item was deployed and approved / a step failed | `collectionId`, `thirdPartyId`, `items`; on error `step` (`prepare` / `root` / `deploy`, or `changed` / `unsubmitted` when the items moved on since the review, `stale_hash` when an item's stored hash no longer matches its content), `error` |
+| `Approve TP Collection` / `… error` | every pending item was deployed and approved / a step failed | `collectionId`, `thirdPartyId`, `items`; on error `step` (`prepare` / `root` / `deploy`, or `changed` / `unsubmitted` when the items moved on since the review, `stale_hash` when an item's stored hash no longer matches its content), `error` (`rate_limited` as in `Approval flow error`) |
 | `Reject TP Collection` / `… error` | the curator rejects the pending items | `collectionId`, `items` |
 | `Enable third party` / `Disable third party` (+ ` error`) | `reviewThirdParties` is mined | `thirdPartyId`, `txHash` |
 
