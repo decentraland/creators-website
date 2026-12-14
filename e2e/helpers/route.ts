@@ -47,6 +47,8 @@ export type ExternalData = {
   blogPosts: unknown[]
   /** What the Catalyst answers to `POST /content/entities/active`. */
   catalystEntities: unknown[]
+  /** Makes the Catalyst turn every deployment away as rate limited, announcing this wait in seconds. */
+  catalystRateLimit?: number
 }
 
 export const DEFAULT_EXTERNAL_DATA: ExternalData = {
@@ -182,6 +184,18 @@ export function route(req: HTTPRequest, ctx: RouteContext): Promise<void> {
     if (pathname.startsWith('/lambdas/collections/wearables')) return json(req, { wearables: [] })
     if (pathname.startsWith('/content/contents/')) return req.respond({ status: 200, headers: CORS, body: PNG })
     if (pathname === '/content/entities/active') return json(req, ctx.data.catalystEntities)
+    if (pathname === '/content/entities' && method === 'POST' && ctx.data.catalystRateLimit) {
+      return req.respond({
+        status: 429,
+        headers: {
+          ...CORS,
+          'Access-Control-Expose-Headers': '*',
+          'Retry-After': String(ctx.data.catalystRateLimit),
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ error: 'Too many requests' })
+      })
+    }
     return json(req, [])
   }
 

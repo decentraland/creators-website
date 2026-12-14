@@ -129,6 +129,11 @@ export type SyncOptions = {
    * with the collection's next approval.
    */
   ignoreMetrics?: boolean
+  /**
+   * Leave a smart wearable's pending preview video out: it never reaches the Catalyst, so it says nothing about
+   * whether the entity has to be deployed again. For what to deploy; the UI still reads it as a change to review.
+   */
+  ignoreVideo?: boolean
 }
 
 /** Whether the builder item and its deployed entity carry the same metadata, representations and files. */
@@ -153,7 +158,7 @@ export function isItemSynced(item: Item, entity: Entity, options: SyncOptions = 
     if (deployedHashes.get(path) !== item.contents[path]) return false
   }
   const isSmart = Object.keys(item.contents).some(path => path.endsWith('.js'))
-  if (isSmart && item.contents[VIDEO_PATH] !== item.video) return false
+  if (!options.ignoreVideo && isSmart && item.contents[VIDEO_PATH] !== item.video) return false
   return true
 }
 

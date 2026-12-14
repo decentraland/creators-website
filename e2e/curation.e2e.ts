@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { collection, publishedItem } from './fixtures'
 import { launchApp, type App } from './helpers/app'
-import { clickTestId, isShown, testIdsStartingWith, waitForTestId } from './helpers/dom'
+import { clickTestId, isShown, testIdsStartingWith, waitForTestId, waitForText } from './helpers/dom'
 import { decodeTransaction } from './helpers/rpc'
 import { TEST_ADDRESS } from './helpers/session'
 
@@ -87,6 +87,37 @@ describe('curation', () => {
           .querySelector('[data-testid="review-bar"] [data-testid="curation-state"]')
           ?.getAttribute('data-state') === 'approved'
     )
+  })
+
+  it('stops uploading and says when to retry while the Catalyst rate-limits the curator', async () => {
+    app = await launchApp({
+      path: reviewPath,
+      builder: {
+        ...builder,
+        curations: [
+          {
+            id: 'curation-submitted',
+            collection_id: submitted.id,
+            status: 'pending',
+            assignee: TEST_ADDRESS,
+            created_at: NOW,
+            updated_at: NOW
+          }
+        ]
+      },
+      data: { catalystRateLimit: 300 }
+    })
+    const { page } = app
+    await waitForTestId(page, 'review-bar', 30_000)
+    await clickTestId(page, 'review-action-approve')
+    await waitForTestId(page, 'approval-steps', 30_000)
+
+    await clickTestId(page, 'approval-deploy')
+    await waitForTestId(page, 'approval-error', 60_000)
+    await waitForText(page, 'Try again in about 5 minutes')
+    // The first refusal ends the run: the other item is not sent, so it doesn't count against the limit.
+    expect(app.writes.filter(write => write === 'POST /content/entities')).toHaveLength(1)
+    await app.waitForEvent('Approval flow error', { collectionId: submitted.id, step: 'deploy', error: 'rate_limited' })
   })
 
   it('rejects a submission, taking it over first', async () => {
