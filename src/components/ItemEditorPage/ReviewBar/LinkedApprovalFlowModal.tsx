@@ -97,8 +97,21 @@ export function LinkedApprovalFlowModal({ session, collection, thirdParty, revie
               items: (view.items ?? []).map(item => item.name).join(', ')
             })}
             onClose={onClose}
-            confirm={{ label: t('approval_flow.cancel'), onClick: onClose, testId: 'approval-has-video-close' }}
+            confirm={{ label: t('approval_flow.got_it'), onClick: onClose, testId: 'approval-has-video-close' }}
             testId="approval-has-video"
+          />
+        )
+      }
+      if (view.step === 'stale_hash') {
+        return (
+          <ConfirmModal
+            title={t('linked_approval_flow.stale_hash.title')}
+            description={t('linked_approval_flow.stale_hash.description', {
+              items: (view.items ?? []).map(item => item.name).join(', ')
+            })}
+            onClose={onClose}
+            confirm={{ label: t('approval_flow.got_it'), onClick: onClose, testId: 'approval-stale-hash-close' }}
+            testId="approval-stale-hash"
           />
         )
       }
@@ -108,7 +121,7 @@ export function LinkedApprovalFlowModal({ session, collection, thirdParty, revie
             title={t('approval_flow.changed.title')}
             description={t('linked_approval_flow.unsubmitted')}
             onClose={onClose}
-            confirm={{ label: t('approval_flow.cancel'), onClick: onClose, testId: 'approval-unsubmitted-close' }}
+            confirm={{ label: t('approval_flow.got_it'), onClick: onClose, testId: 'approval-unsubmitted-close' }}
             testId="approval-unsubmitted"
           />
         )
@@ -164,6 +177,7 @@ export function LinkedApprovalFlowModal({ session, collection, thirdParty, revie
         done={phase.done}
         total={phase.total}
         testId="approval-uploading"
+        hideTitle
       />
     )
   }

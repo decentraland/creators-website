@@ -134,6 +134,8 @@ describe('ApprovalFlowModal', () => {
     expect(screen.getByTestId('approval-uploading-bar')).toHaveAttribute('value', '1')
     expect(screen.getByTestId('approval-uploading-count')).toHaveTextContent('1/3')
     expect(screen.queryByTestId('approval-uploading-close')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Approve Collection' })).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Approve Collection')
 
     const leaving = new Event('beforeunload', { cancelable: true })
     window.dispatchEvent(leaving)

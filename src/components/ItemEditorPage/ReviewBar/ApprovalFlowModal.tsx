@@ -144,6 +144,7 @@ export function ApprovalFlowModal({ session, collection, curation, mode, items, 
         done={phase.done}
         total={phase.total}
         testId="approval-uploading"
+        hideTitle
       />
     )
   }

@@ -58,7 +58,7 @@ export type LinkedApprovalView =
   | { kind: 'success' }
   | {
       kind: 'error'
-      step: LinkedApprovalStep | 'prepare' | 'changed' | 'unsubmitted' | 'has_video'
+      step: LinkedApprovalStep | 'prepare' | 'changed' | 'unsubmitted' | 'has_video' | 'stale_hash'
       failed: LinkedDeployFailure[]
       /** The items an expected stop is about, named to the curator. */
       items?: Item[]
@@ -124,6 +124,12 @@ export function useLinkedApprovalFlow(
       // Only the creator can fix these: by submitting the edit again, or uploading the items without their video.
       if (error instanceof ApprovalError && (error.reason === 'unsubmitted' || error.reason === 'has_video')) {
         track('Approve TP Collection error', { collectionId: collection.id, step: error.reason })
+        return setView({ kind: 'error', step: error.reason, failed, items: error.items })
+      }
+      // Also only the creator can fix it, by saving the items, but builder-server holding such a hash is worth knowing.
+      if (error instanceof ApprovalError && error.reason === 'stale_hash') {
+        track('Approve TP Collection error', { collectionId: collection.id, step: error.reason })
+        captureError(error, { flow: 'linked_curation_approve', step: 'prepare', collectionId: collection.id })
         return setView({ kind: 'error', step: error.reason, failed, items: error.items })
       }
       track('Approve TP Collection error', { collectionId: collection.id, step, error: errorCode(error) })

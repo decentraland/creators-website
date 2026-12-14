@@ -120,6 +120,58 @@
   }
 }
 
+.linkedContract {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0 8px;
+
+  [data-collapsed] & {
+    display: none;
+  }
+}
+
+.linkedField {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.5;
+
+  & dt {
+    color: var(--color-muted2);
+  }
+  & dd {
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    font-weight: 600;
+    color: var(--color-soft-white);
+  }
+}
+
+/* A 44px hit area that takes no room in the line. */
+.copyButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -14px -12px -14px -8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--color-white);
+  }
+}
+
 .titleGroup {
   display: flex;
   align-items: center;

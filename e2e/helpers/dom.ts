@@ -118,3 +118,36 @@ export async function uploadFiles(page: Page, trigger: () => Promise<void>, path
   const [chooser] = await Promise.all([page.waitForFileChooser({ timeout: 10_000 }), trigger()])
   await chooser.accept(paths)
 }
+
+export type DialogLook = { titleBar: string | null; name: string | null }
+
+/**
+ * Records how a dialog looked when it first appeared, for one that may be gone before a check could catch it: the
+ * text of its title bar (null without one) and its accessible name.
+ */
+export async function recordDialog(page: Page, testId: string): Promise<() => Promise<DialogLook | null>> {
+  const key = `__dialog_${testId}`
+  await page.evaluate(
+    (selector, key) => {
+      const store = window as unknown as Record<string, unknown>
+      store[key] = null
+      const look = (el: Element) => ({
+        titleBar: el.querySelector('h2')?.textContent ?? null,
+        name: el.getAttribute('aria-label')
+      })
+      const found = document.querySelector(selector)
+      if (found) store[key] = look(found)
+      const observer = new MutationObserver(() => {
+        const el = document.querySelector(selector)
+        if (el && !store[key]) {
+          store[key] = look(el)
+          observer.disconnect()
+        }
+      })
+      observer.observe(document.body, { childList: true, subtree: true })
+    },
+    byTestId(testId),
+    key
+  )
+  return () => page.evaluate(key => (window as unknown as Record<string, DialogLook | null>)[key], key)
+}

@@ -6,8 +6,11 @@ import { BodyShape } from '@dcl/schemas'
 import { TranslationProvider } from '~/intl'
 import { type Collection } from '~/lib/collections'
 import { ItemType, type Item } from '~/lib/items'
+import { copyToClipboard } from '~/lib/clipboard'
 import { ItemsSidebar } from './ItemsSidebar'
 import { type ComponentProps, type ReactNode } from 'react'
+
+vi.mock('~/lib/clipboard', () => ({ copyToClipboard: vi.fn().mockResolvedValue(true) }))
 
 const collection: Collection = {
   id: 'c1',
@@ -202,5 +205,28 @@ describe('ItemsSidebar', () => {
     renderSidebar({ collapsed: true })
     const row = screen.getByTestId('items-sidebar-row-dress')
     expect(within(row).queryByTestId('items-sidebar-shape-dress-trigger')).not.toBeInTheDocument()
+  })
+
+  it('shows a linked collection’s network and shortened contract, in review mode too, with a copy button', async () => {
+    const address = '0x1d9fb685c257e74f869ba302e260c0b68f5ebb37'
+    renderSidebar({
+      mode: 'review',
+      collection: {
+        ...collection,
+        urn: 'urn:decentraland:amoy:collections-thirdparty:brand:hats',
+        linkedContractNetwork: 'amoy',
+        linkedContractAddress: address
+      }
+    })
+    expect(screen.getByTestId('items-sidebar-linked-network')).toHaveTextContent('Amoy')
+    expect(screen.getByTestId('items-sidebar-linked-contract-address')).toHaveTextContent('0x1d9f…bb37')
+
+    await userEvent.click(screen.getByTestId('items-sidebar-copy-linked-contract'))
+    expect(copyToClipboard).toHaveBeenCalledWith(address)
+  })
+
+  it('shows no contract for a standard collection', () => {
+    renderSidebar()
+    expect(screen.queryByTestId('items-sidebar-linked-contract')).not.toBeInTheDocument()
   })
 })

@@ -151,11 +151,11 @@ describe('prepareLinkedApproval', () => {
     await expect(
       prepareLinkedApproval(collection, prepareDeps([edited, item('2')], approvalData()))
     ).rejects.toMatchObject({ reason: 'unsubmitted' })
-    // The server's hash still matches, but the content on screen does not.
-    const drifted = item('1', { name: 'Drifted', currentContentHash: item('1').currentContentHash })
+    // The stored hashes agree with each other but not with the item's content: the creator has to save it again.
+    const stale = item('1', { name: 'Stale', currentContentHash: item('1').currentContentHash })
     await expect(
-      prepareLinkedApproval(collection, prepareDeps([drifted, item('2')], approvalData()))
-    ).rejects.toMatchObject({ reason: 'changed' })
+      prepareLinkedApproval(collection, prepareDeps([stale, item('2')], approvalData()))
+    ).rejects.toMatchObject({ reason: 'stale_hash', items: [stale] })
   })
 
   it('leaves out an approved hash the Catalyst does not hold, such as content saved while it was being approved', async () => {
