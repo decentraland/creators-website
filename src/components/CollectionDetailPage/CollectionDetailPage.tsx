@@ -227,9 +227,9 @@ const CollectionDetailPage = () => {
   const curationAddress = canManage || (committee.isCurator && hasRole) ? address : undefined
   useSyncPublishedItems(canManage ? address : undefined, standardCollection, allItems ?? [])
   useForumPostRecovery(address, standardCollection, allItems ?? [])
-  // Price, Sales and Sale Status exist once the collection is published; the owner can put items on sale
-  // once it has been approved at least once, even if it is under review again.
-  const withMarket = !!standardCollection?.isPublished && hasRole
+  // Nothing can be sold before the first approval; a collection approved once keeps its Price, Sales and Sale
+  // Status even if it is under review again.
+  const withMarket = !!standardCollection && hasBeenApproved(standardCollection) && hasRole
   const status = useCollectionStatus(curationAddress, standardCollection)
   const showForumPost = !!standardCollection && isForumPostRelevant(standardCollection, status)
   // Sales here are off-chain public orders only: with the flag off there is no other way to list an item.

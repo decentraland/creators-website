@@ -338,6 +338,19 @@ describe('ChangeFileModal', () => {
     expect(onApply.mock.calls[0][0].category).toBe('eyes')
   })
 
+  it('announces the load and hands the focus to the form that replaces the dropzone', async () => {
+    let finish: (value: unknown) => void = () => undefined
+    loadItemFile.mockReturnValueOnce(new Promise(resolve => (finish = resolve)))
+    renderModal(maleOnly)
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    await userEvent.click(screen.getByTestId('change-file-browse'))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Processing your file'))
+
+    finish({ contents: { 'new.glb': new Blob(['new']) }, model: 'new.glb', bodyShape: null })
+    const form = await screen.findByTestId('change-file-form')
+    await waitFor(() => expect(form).toContainElement(document.activeElement as HTMLElement))
+  })
+
   it('shows why a file was refused and keeps the dropzone', async () => {
     analyzeModel.mockResolvedValue({
       type: ItemType.EMOTE,
@@ -347,7 +360,8 @@ describe('ChangeFileModal', () => {
     })
     const { onApply } = renderModal(maleOnly)
     await userEvent.click(screen.getByTestId('change-file-browse'))
-    expect(await screen.findByTestId('change-file-error')).toHaveTextContent('different item type')
+    expect(await screen.findByRole('alert')).toHaveTextContent('different item type')
+    await waitFor(() => expect(screen.getByTestId('change-file-browse')).toHaveFocus())
     expect(screen.getByTestId('change-file-dropzone')).toBeInTheDocument()
     expect(onApply).not.toHaveBeenCalled()
   })

@@ -70,18 +70,18 @@ Wiring: every distinct main file is checked once, in a module worker with inline
 
 ## 3. File sizes
 
-Constants (`lib/itemFiles.ts`, same values as `@dcl/builder-client` `files/constants.js`): thumbnail 1 MB · wearable 3 MB · skin 8 MB · emote 3 MB · smart wearable 3 MB · video 250 MB.
+Constants (`lib/itemFiles.ts`, same values as `@dcl/builder-client` `files/constants.js` except where noted): thumbnail 1 MB · wearable 3 MB · skin 9 MB (legacy: 8 MB) · emote 3 MB · smart wearable 3 MB · video 250 MB.
 
 | Rule | Status | Here | Builder ref |
 | --- | --- | --- | --- |
 | Zip with manifest: content sum (excl. `thumbnail.png`) vs skin/wearable/emote cap | ported | `loadZip` | builder-client `files.js` `FileTooBigError` |
 | Zip `thumbnail.png` > 1 MB | ported | `loadZip` `thumbnail_too_big` | builder-client `files.js` |
-| Bare `.glb`/`.gltf`: import-time cap (8 MB, most permissive), exact cap re-checked at details step once type/category known | ported (stricter than builder, which uses 8 MB only when `SKIN` is selectable) | `loadItemFile`; `lib/itemFactory.ts` `getSizeError` | `ImportStep.tsx:189` |
+| Bare `.glb`/`.gltf`: import-time cap (9 MB, most permissive), exact cap re-checked at details step once type/category known | ported (stricter than builder, which uses 8 MB only when `SKIN` is selectable) | `loadItemFile`; `lib/itemFactory.ts` `getSizeError` | `ImportStep.tsx:189` |
 | Draft recheck before save: model + thumbnail vs type/category cap → save disabled | ported | `isDraftComplete` → `getSizeError` | `CreateSingleItemModal.tsx:148`; `utils.ts:1021` |
 | Generated / uploaded thumbnail > 1 MB rejected before save | ported, measured on the stored PNG like legacy (quantized at `sagas.ts:492`, checked at `:512`): `ThumbnailModal.tsx` checks the capture / upload after `media.ts` `compressPngBlob`, so how far the creator zoomed in no longer decides it (quantized, a detailed 1024px frame weighs about 0.6 MB); `ThumbnailTooBigError` still refuses near-random pixels (opaque noise filling the frame is about 1.05 MB quantized) and PNGs the page cannot decode. `lib/itemFactory.ts` `assertUploadSize` again at save time | `sagas.ts:512` `ThumbnailFileTooBigError`; `CreateSingleItemModal.tsx:131` (checks 5 MB but message says 1 MB, a builder bug: use 1 MB) |
 | Thumbnail PNG palette-quantized to 256 colors before upload to stay under 1 MB | ported | `media.ts` `compressPngBlob` (upng-js, size floor: the original is kept when quantizing does not shrink it), applied to the thumbnail and `image.png` in `itemFactory.ts` `withCatalystImage` | `sagas.ts:492` `THUMBNAIL_PALETTE_COLORS` |
 | Save-time recompute of final model size deduplicated by hash against existing contents (`calculateModelFinalSize`) | ported in add-items (`uploadItems.ts` `checkOperationSize` fetches the kept stored files); **gap** in the editor's change-file path, where `lib/itemModelImport.ts` sizes the new blobs only (`getSizeError` without `storedSizes`) | `uploadItems.ts` | `modules/item/export.ts:73` |
-| Smart wearable 3 MB cap | ported: smart wearables fall through to `MAX_WEARABLE_FILE_SIZE` in `getSizeError` (skin's 8 MB still wins); the video is excluded from the cap | `itemFactory.spec.ts` | builder-client; `ImportStep.tsx:238` |
+| Smart wearable 3 MB cap | ported: smart wearables fall through to `MAX_WEARABLE_FILE_SIZE` in `getSizeError` (skin's 9 MB still wins); the video is excluded from the cap | `itemFactory.spec.ts` | builder-client; `ImportStep.tsx:238` |
 | Video > 250 MB | ported: `validateVideoFile` (VideoModal) and the zip import (`video_too_big`); mp4 only (`video_wrong_format`); undecodable file (`invalid_video`) | `itemFiles.ts`, `media.ts` `loadVideoMetadata` | `UploadVideoStep.tsx:44`; `sagas.ts`; server `Item.router.ts` `MAX_VIDEO_SIZE` |
 
 ## 4. Emote import rules (outside the GLB suite)

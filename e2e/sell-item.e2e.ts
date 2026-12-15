@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { publishedCollection, publishedItem } from './fixtures'
 import { launchApp, type App } from './helpers/app'
-import { byTestId, clickTestId, waitForEnabled, waitForTestId } from './helpers/dom'
+import { byTestId, clickTestId, isShown, waitForEnabled, waitForTestId } from './helpers/dom'
 import { MARKETPLACE_V3 } from './helpers/market'
 import { TEST_ADDRESS } from './helpers/session'
 
@@ -24,6 +24,26 @@ const creditsOf = (trade: Record<string, unknown>) =>
   Number(BigInt((trade.received as Array<{ amount: string }>)[0].amount) / 10n ** 17n)
 
 describe('sell an item', () => {
+  it('shows nothing about sales until the collection is approved for the first time', async () => {
+    const since = new Date(Date.now() - 60_000).toISOString()
+    const waiting = publishedCollection({
+      name: 'First Drop',
+      is_approved: false,
+      created_at: since,
+      reviewed_at: since,
+      curation_status: 'pending'
+    })
+    const cap = publishedItem(waiting, 0, { is_approved: false })
+    app = await launchApp({
+      path: `/collections/${waiting.id}`,
+      builder: { collections: [waiting], items: [cap] },
+      flags
+    })
+    await waitForTestId(app.page, 'item-row', 30_000)
+    expect(await isShown(app.page, 'list-header-sale-status')).toBe(false)
+    expect(await isShown(app.page, 'item-sale-status')).toBe(false)
+  })
+
   it('enables sales, lists in credits, changes the price and takes it off sale', async () => {
     app = await launchApp({
       path: `/collections/${live.id}`,

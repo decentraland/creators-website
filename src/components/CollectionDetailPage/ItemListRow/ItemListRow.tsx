@@ -37,7 +37,7 @@ type Props = {
   item: Item
   /** Lay out the Play Mode column; the list shows it only when the current view has emotes. */
   withPlayMode?: boolean
-  /** Lay out the Price, Sales and Sale Status columns; the list shows them once the collection has been published. */
+  /** Lay out the Price, Sales and Sale Status columns; the list shows them once the collection has been approved. */
   withMarket?: boolean
   /** The item's primary listing: `null` when it has none, `undefined` while listings are still loading. */
   listing?: ItemListing | null

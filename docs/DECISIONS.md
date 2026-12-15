@@ -122,7 +122,7 @@ Rules for this file:
 ## Sell item, edit price, remove from sale
 
 - **One flow merges legacy's two steps:** "Enable sales" (adding `OffChainMarketplaceV2` to the collection's minters) is the first step of the first sale, not a separate authorization modal.
-- **Only the owner sells.** The off-chain marketplace executes a primary order only when signed by the collection's creator (`NotCreator`), and enabling sales edits the contract's minters, which is creator-only too. Selling is enabled once the collection `hasBeenApproved`.
+- **Only the owner sells.** The off-chain marketplace executes a primary order only when signed by the collection's creator (`NotCreator`), and enabling sales edits the contract's minters, which is creator-only too. Selling is enabled once the collection `hasBeenApproved`; until then the item list shows no Price, Sales or Sale Status.
 - **The 1 MANA minimum blocks instead of warning** (`MIN_SALE_MANA_WEI`): below it the buyer would pay the meta-transaction gas. The ceiling is 1e12 credits or MANA, inside marketplace-server's catalog guard.
 - **Credits are the default currency**, pegged at 1 credit = $0.10; a credits price is signed as a USD-pegged MANA order (`assetType 2`). The MANA USD estimate comes from the Chainlink aggregator the marketplace settles with (`manaUsdAggregator()`), cached 5 minutes, hidden when the round is stale.
 - **A giveaway is encoded the legacy way** (ERC20 MANA, amount 0, zero-address beneficiary). The Shop catalog hides zero-price listings, so giveaways are not visible there; chosen knowingly to match legacy.
