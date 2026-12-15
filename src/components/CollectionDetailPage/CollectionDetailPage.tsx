@@ -74,7 +74,7 @@ import {
 import { ReviewStage, canPushChanges, getReviewStage, hasReviewConversation, isRejectedStage } from '~/lib/curation'
 import { useCommittee } from '~/hooks/useCommittee'
 import { useCollectionCuration, usePushCuration } from '~/hooks/useCuration'
-import { useCollectionEvents } from '~/hooks/useCollectionEvents'
+import { useCollectionEvents, useReviewsBeforePublish } from '~/hooks/useCollectionEvents'
 import {
   NOTE_MAX_LENGTH,
   VALIDATION_ATTEMPTS_PER_DAY,
@@ -319,6 +319,11 @@ const CollectionDetailPage = () => {
   const curation = curationQuery.data ?? null
   const eventsQuery = useCollectionEvents(curationAddress, standardCollection)
   const { events, reviewsUsedToday: reviewsUsed } = eventsQuery
+  const reviewsBeforePublish = useReviewsBeforePublish(
+    curationAddress,
+    standardCollection?.id,
+    publishView === 'wizard'
+  )
   const pushCuration = usePushCuration(address)
   // Sending changes for review runs the same item checks as publishing before its confirm modal.
   const [pushView, setPushView] = useState<'closed' | 'gate' | 'limit' | 'confirm'>('closed')
@@ -850,6 +855,7 @@ const CollectionDetailPage = () => {
               curation={curation}
               events={events}
               reviewsUsedToday={reviewsUsed}
+              reviewsBeforePublish={reviewsBeforePublish}
               items={allItems ?? []}
               canManage={canManage}
               request={reviewRequest}
