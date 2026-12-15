@@ -56,6 +56,12 @@ describe('toCuratorIssues', () => {
       expect.objectContaining({ severity: ValidationSeverity.WARNING, bodyShapes: [BodyShape.FEMALE] })
     ])
   })
+
+  it("names a finding by its check's rule book title, and keeps a check the rule book lacks as it came", () => {
+    const finding = { rule: 'C-01', severity: 'error' as const, message: 'The texture contains a QR code.' }
+    const issues = toCuratorIssues([{ ...finding, check: 'qr-code' }, { ...finding, check: 'not-a-check' }, finding])
+    expect(issues.map(issue => issue.title)).toEqual(['QR codes', 'not-a-check', undefined])
+  })
 })
 
 describe('toCuratorIssues with the item contents', () => {
@@ -316,6 +322,25 @@ describe('getAutomatedIssuesByItem', () => {
         bodyShapes: [BodyShape.MALE]
       }
     ])
+  })
+
+  it("names a finding by its check's rule book title, and keeps a check the rule book lacks as it came", () => {
+    const findings = [
+      { ...finding, check: 'qr-code' },
+      { ...finding, check: 'not-a-check' },
+      { ...finding, check: undefined }
+    ]
+    const events = [
+      event('review.automated_rejected', NOW, {
+        verdict: 'rejected',
+        items: [{ itemId: 'i1', contentHash: 'h', passed: false, findings }]
+      })
+    ]
+    expect(
+      getAutomatedIssuesByItem(events, [])
+        .get('i1')
+        ?.map(issue => issue.title)
+    ).toEqual(['QR codes', 'not-a-check', undefined])
   })
 
   it('shows nothing after a pass, without a verdict, or for items edited while the validator ran', () => {

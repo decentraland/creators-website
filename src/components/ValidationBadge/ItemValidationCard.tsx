@@ -6,7 +6,6 @@ import {
   ReportProblemOutlinedIcon as ErrorIcon
 } from '~/components/Icons'
 import { Tooltip } from '~/components/Tooltip'
-import { useCheckTitles } from '~/hooks/useCheckTitles'
 import { useTranslation } from '~/intl'
 import { type ItemType } from '~/lib/items'
 import { ValidationSeverity, type ValidationIssue } from '~/lib/validation'
@@ -43,8 +42,6 @@ function shapeLabel(shapes: BodyShape[] | undefined): 'male' | 'female' | null {
 export function ItemValidationCard({ subject, issues, onRerun, onSelect, testId = 'item-validation' }: Props) {
   const { t } = useTranslation()
   const [isRunning, setRunning] = useState(false)
-  // An automated review names its checks by id; the browser's checks already carry the title.
-  const titles = useCheckTitles(issues.some(issue => issue.title))
 
   function rerun() {
     if (!onRerun || isRunning) return
@@ -99,7 +96,6 @@ export function ItemValidationCard({ subject, issues, onRerun, onSelect, testId 
         <ul className={styles.issueList} data-testid={`${testId}-issues`}>
           {issues.map((issue, index) => {
             const shape = shapeLabel(issue.bodyShapes)
-            const title = issue.title && (titles[issue.title] ?? issue.title)
             return (
               <li
                 className={styles.issue}
@@ -109,9 +105,9 @@ export function ItemValidationCard({ subject, issues, onRerun, onSelect, testId 
               >
                 {issue.severity === ValidationSeverity.ERROR ? <ErrorIcon /> : <WarningIcon />}
                 <span className={styles.issueText}>
-                  {(title || shape) && (
+                  {(issue.title || shape) && (
                     <span className={styles.issueTitle}>
-                      {title && <strong>{title}</strong>}
+                      {issue.title && <strong>{issue.title}</strong>}
                       {shape && (
                         <span className={styles.shapeLabel} data-testid={`${testId}-shape`}>
                           {t(`item_validation.body_shape.${shape}`)}

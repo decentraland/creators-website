@@ -401,6 +401,11 @@ export function isValidationTrigger(value: unknown): value is ValidationTrigger 
   return typeof value === 'string' && (VALIDATION_TRIGGERS as readonly string[]).includes(value)
 }
 
+/** The rule book's title for the check a finding names by id ("qr-code" → "QR codes"); a check it lacks stays as it came. */
+function checkTitle(check: string | undefined): string | undefined {
+  return check === undefined ? undefined : (__CHECK_TITLES__[check] ?? check)
+}
+
 /**
  * One validator finding as the item checks show it, so the automated review reads like the browser's. The message
  * already says how to fix what it found, so the check's general `fix` is not added to it.
@@ -410,7 +415,7 @@ function toValidationIssue(finding: ValidationFinding): ValidationIssue {
     code: finding.rule,
     severity: finding.severity === 'error' ? ValidationSeverity.ERROR : ValidationSeverity.WARNING,
     message: finding.message,
-    title: finding.check,
+    title: checkTitle(finding.check),
     where: finding.where,
     bodyShapes: finding.bodyShape
       ? [(finding.bodyShape === 'male' ? BODY_SHAPE_MALE : BODY_SHAPE_FEMALE) as BodyShapeUrn]
@@ -436,8 +441,7 @@ function unshapeSharedModelFinding(finding: ValidationFinding, contents: Record<
     ...finding,
     bodyShape: undefined,
     where: `${quote}${path}${quote}`,
-    message: finding.message.split(own).join(path),
-    ...(finding.fix ? { fix: finding.fix.split(own).join(path) } : {})
+    message: finding.message.split(own).join(path)
   }
 }
 
@@ -454,7 +458,7 @@ export function toCuratorIssues(
     code: finding.rule,
     severity: finding.severity === 'error' ? ValidationSeverity.ERROR : ValidationSeverity.WARNING,
     message: finding.message,
-    title: finding.check,
+    title: checkTitle(finding.check),
     where: finding.where,
     bodyShapes: finding.bodyShapes.map(
       shape => (shape === 'male' ? BODY_SHAPE_MALE : BODY_SHAPE_FEMALE) as BodyShapeUrn
