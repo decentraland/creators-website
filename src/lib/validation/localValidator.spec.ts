@@ -246,6 +246,15 @@ describe('local validator', () => {
     expect(result.issues.map(issue => issue.docs)).toEqual(['https://docs.example.com/wearables#triangles'])
   })
 
+  it("links a crashed check to that check's docs", async () => {
+    validate.mockResolvedValue({
+      findings: [],
+      checks: [{ check: 'triangle-count', status: 'errored', skipReason: 'boom' }]
+    })
+    const result = await getValidator().validate({ kind: 'item', item: single }, { type: ItemType.WEARABLE })
+    expect(result.issues.map(issue => issue.docs)).toEqual(['https://docs.example.com/wearables#triangles'])
+  })
+
   it('shows a crashed check even when other checks found something', async () => {
     validate.mockResolvedValue({
       findings: [{ ...finding, severity: 'warning' }],

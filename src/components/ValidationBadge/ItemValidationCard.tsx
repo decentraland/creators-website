@@ -122,9 +122,7 @@ export function ItemValidationCard({ subject, issues, onRerun, onSelect, testId 
                     <a
                       className={styles.learnMore}
                       href={docs}
-                      aria-label={
-                        issue.title ? t('item_validation.learn_more_label', { check: issue.title }) : undefined
-                      }
+                      aria-label={t('item_validation.learn_more_label', { check: issue.title ?? issue.code })}
                       data-testid={`${testId}-learn-more`}
                       onClick={event => {
                         event.preventDefault()
