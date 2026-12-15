@@ -44,6 +44,24 @@ describe('sell an item', () => {
     expect(await isShown(app.page, 'item-sale-status')).toBe(false)
   })
 
+  it('keeps the sale columns while an approved collection is under review again', async () => {
+    const reviewing = publishedCollection({
+      name: 'Second Look',
+      is_approved: false,
+      created_at: new Date(Date.now() - 120_000).toISOString(),
+      reviewed_at: new Date(Date.now() - 60_000).toISOString(),
+      curation_status: 'pending'
+    })
+    const cap = publishedItem(reviewing, 0, { is_approved: false })
+    app = await launchApp({
+      path: `/collections/${reviewing.id}`,
+      builder: { collections: [reviewing], items: [cap] },
+      flags
+    })
+    await waitForTestId(app.page, 'list-header-sale-status', 30_000)
+    await waitForSaleStatus(app, 'not_on_sale')
+  })
+
   it('enables sales, lists in credits, changes the price and takes it off sale', async () => {
     app = await launchApp({
       path: `/collections/${live.id}`,

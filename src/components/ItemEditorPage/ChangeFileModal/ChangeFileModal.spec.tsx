@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BodyShape } from '@dcl/schemas'
 import { Providers } from '~/components/CollectionDetailPage/SellItemFlow/testUtils'
@@ -358,8 +358,13 @@ describe('ChangeFileModal', () => {
       suggestedCategory: null,
       emoteMetrics: {}
     })
+    let finish: (value: unknown) => void = () => undefined
+    loadItemFile.mockReturnValueOnce(new Promise(resolve => (finish = resolve)))
     const { onApply } = renderModal(maleOnly)
     await userEvent.click(screen.getByTestId('change-file-browse'))
+    // Browsers drop the focus from a button that gets disabled; jsdom keeps it.
+    act(() => (document.activeElement as HTMLElement).blur())
+    finish({ contents: { 'new.glb': new Blob(['new']) }, model: 'new.glb', bodyShape: null })
     expect(await screen.findByRole('alert')).toHaveTextContent('different item type')
     await waitFor(() => expect(screen.getByTestId('change-file-browse')).toHaveFocus())
     expect(screen.getByTestId('change-file-dropzone')).toBeInTheDocument()
