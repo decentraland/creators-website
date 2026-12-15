@@ -8,6 +8,7 @@ import {
 import { Tooltip } from '~/components/Tooltip'
 import { useTranslation } from '~/intl'
 import { type ItemType } from '~/lib/items'
+import { isWebUrl, openExternal } from '~/lib/navigation'
 import { ValidationSeverity, type ValidationIssue } from '~/lib/validation'
 import { ItemThumbnail } from '~/components/ItemThumbnail'
 import styles from './ItemValidationCard.module.css'
@@ -96,6 +97,7 @@ export function ItemValidationCard({ subject, issues, onRerun, onSelect, testId 
         <ul className={styles.issueList} data-testid={`${testId}-issues`}>
           {issues.map((issue, index) => {
             const shape = shapeLabel(issue.bodyShapes)
+            const docs = isWebUrl(issue.docs) ? issue.docs : null
             return (
               <li
                 className={styles.issue}
@@ -116,6 +118,22 @@ export function ItemValidationCard({ subject, issues, onRerun, onSelect, testId 
                     </span>
                   )}
                   {issue.message}
+                  {docs && (
+                    <a
+                      className={styles.learnMore}
+                      href={docs}
+                      aria-label={
+                        issue.title ? t('item_validation.learn_more_label', { check: issue.title }) : undefined
+                      }
+                      data-testid={`${testId}-learn-more`}
+                      onClick={event => {
+                        event.preventDefault()
+                        openExternal(docs)
+                      }}
+                    >
+                      {t('item_validation.learn_more')}
+                    </a>
+                  )}
                 </span>
               </li>
             )

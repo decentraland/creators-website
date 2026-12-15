@@ -161,6 +161,14 @@
   }
 }
 
+.learnMore {
+  align-self: flex-start;
+  margin-top: 4px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 .shapeLabel {
   padding: 0 6px;
   border: 1px solid currentColor;

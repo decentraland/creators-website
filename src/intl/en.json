@@ -1606,6 +1606,8 @@
     "unknown_warning": "We couldn't check this item's size. If it's over the limit, it can't be approved."
   },
   "item_validation": {
+    "learn_more": "Learn more",
+    "learn_more_label": "Learn more about {check}",
     "checking": "Checking your items…",
     "rerun": "Check again",
     "rerun_label": "Check this item again",

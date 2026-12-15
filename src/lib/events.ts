@@ -409,6 +409,7 @@ function toValidationIssue(finding: ValidationFinding): ValidationIssue {
     message: finding.fix ? `${finding.message} ${finding.fix}` : finding.message,
     title: finding.check,
     where: finding.where,
+    docs: finding.docs,
     bodyShapes: finding.bodyShape
       ? [(finding.bodyShape === 'male' ? BODY_SHAPE_MALE : BODY_SHAPE_FEMALE) as BodyShapeUrn]
       : undefined
@@ -453,6 +454,7 @@ export function toCuratorIssues(
     message: finding.message,
     title: finding.check,
     where: finding.where,
+    docs: finding.docs,
     bodyShapes: finding.bodyShapes.map(
       shape => (shape === 'male' ? BODY_SHAPE_MALE : BODY_SHAPE_FEMALE) as BodyShapeUrn
     )

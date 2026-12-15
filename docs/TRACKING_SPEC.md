@@ -365,4 +365,5 @@ react-query swallows query and mutation failures (they become `error` state, nev
 ## 6. Not tracked (deliberately)
 
 - Scenes, LAND, ENS — they live in the legacy builder.
+- Learn more links to the docs, validation findings' included.
 - Per-item events during a bulk upload (see `Add items`) and per-keystroke editor activity: noise.
