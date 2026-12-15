@@ -62,7 +62,7 @@ A Segment `page` call per pathname change, named from a fixed map in `lib/pageVi
 | event | when | props |
 | --- | --- | --- |
 | `Save collection` | a collection is created or renamed | `collectionId`, `item_count` |
-| `Save collection error` | that save failed | `collectionId`, `error` |
+| `Save collection error` | that save failed | `collectionId`, `error` (`name_taken` when builder-server refuses a name another collection has, which is not reported to Sentry) |
 | `Delete collection` | a draft collection is deleted | `collectionId` |
 | `Delete collection error` |  | `collectionId`, `error` |
 | `Preview In World` | a **Preview in World** launch settles (desktop only) | `collectionId`, `itemCount`, `launched` (the desktop explorer opened; `false` = sent to the download page), `trigger` (`detail` = the collection page's ⋯ menu, `editor` = item editor preview bar; not `source`, which the app sets on every event) |
@@ -76,7 +76,7 @@ A Segment `page` call per pathname change, named from a fixed map in `lib/pageVi
 | `Credits checkout settled` | back from Stripe, once the order's outcome is known (nothing while confirming) | `orderId`, `status` (a settled order status: `credited` / `failed` / `abandoned`; `initiated` when nobody paid by the poll's deadline; `pending` when the order was paid but still processing at the deadline, or the read failed), `credits` (granted, else `null`) |
 | `Filter linked collections` | the Linked chip on My collections is selected | `count` |
 | `View linked collection` | a linked (third-party) collection's detail loads | `collectionId`, `item_count`, `network` |
-| `Copy linked contract address` | the linked contract address is copied on the detail | `collectionId`, `network` |
+| `Copy linked contract address` | the linked contract address is copied on the detail or the item editor's sidebar | `collectionId`, `network` |
 | `Create TP Collection` | a linked collection is created (legacy name and props) | `collectionId`, `thirdPartyId`, `linkedContractAddress`, `linkedContractNetwork`, `collectionName` |
 | `Change TP Collection URN` / `Change TP Item URN` | a linked collection's or item's URN suffix is saved (legacy names) | `oldURN`, `newURN` |
 | `Edit Item Mapping` | a linked item's token mapping is saved from its detail row | `itemId`, `mappingType` |
@@ -85,7 +85,7 @@ A Segment `page` call per pathname change, named from a fixed map in `lib/pageVi
 | `Sign TP cheque` | the creator signs the slots cheque (wizard step 2) | `collectionId`, `thirdPartyId`, `qty` |
 | `Publish TP Items` | the whole linked publish finished | `collectionId`, `thirdPartyId`, `items`, `pushed`, `txHash` |
 | `Publish TP Items error` | a step failed | `collectionId`, `step` (`check` … `push`, `unknown` for a throw outside the flow), `error` |
-| `Push TP Changes` / `… error` | already-approved linked items are sent for review again | `collectionId`, `items`, `failed` / `error` |
+| `Push TP Changes` / `… error` | linked items (approved and edited, or rejected) are sent for review again | `collectionId`, `items`, `failed` / `error` |
 | `Edit TP Collection Contract` | a linked collection was moved to another registered contract and its items re-linked | `collectionId`, `from`, `to`, `items` (how many were re-linked) |
 | `Open collection by contract` | a signed-in creator lands on `/collections?contract=<address>` (marketplace's link to a collection it only knows by contract) and it resolves | `outcome` (`found` / `not_found` / `invalid` (not an address, nothing read) / `error` (read failed, also reported by the query cache)), `collectionId` (when found) |
 
@@ -162,6 +162,14 @@ The legacy builder put an item on sale by setting a price and beneficiary on-cha
 | `Mint items` | items were sent to their recipients | `collectionId`, `item_count`, `copies`, `recipient_count` |
 | `Mint items error` |  | `collectionId`, `error`, `item_count`, `copies`, `recipient_count` — the batch size is what tells a cap-sized send apart from a small one when failures move |
 
+Listings cancelled by the marketplace upgrade (the legacy builder tracks none of this, so the names are ours). Re-listing ends in the regular `Set price and beneficiary`:
+
+| event | when | props |
+| --- | --- | --- |
+| `Cancelled listings notice` | the notice about cancelled listings showed (again after a newly cancelled one) | `page` (`collections` / `collection`), `collectionId` (collection page only), `count` |
+| `Dismiss cancelled listings notice` | the creator closed it | the same props |
+| `Relist cancelled listing` | **Put on sale again** clicked, opening the sell form at the previous price | `collectionId`, `itemId` |
+
 Sentry flow `send_items` (with `collectionId` and the batch size) for every send failure that is not a wallet rejection or a wallet on the wrong account or network: a revert, a relayer refusal or an RPC error. Those two are events only.
 
 ### Collection discounts
@@ -189,18 +197,18 @@ Committee actions keep the legacy names (the on-chain disable was "Reject collec
 | `Assign curator error` |  | `collectionId`, `error` |
 | `Reject curation` | a review request was rejected | `collectionId`, `first_review`, `reasons` (the reason codes, empty without the reasons form) |
 | `Reject curation error` |  | `collectionId`, `error` |
-| `Request validation` | the creator asked for another automated review (**Review again**) and builder-server accepted it | `collectionId`, `attempts_left` (after this one) |
+| `Request validation` | the creator asked for another automated review (**Review again**) and builder-server accepted it | `collectionId`, `attempts_left` (the creator's, across their collections, after this one) |
 | `Request validation error` | the request failed, 429 and 409 included (they are answers, not Sentry errors) | `collectionId`, `error` |
 | `Appeal curation` | the creator asked for a curator review of a rejected collection and builder-server accepted it | `collectionId`, `has_note` |
 | `Appeal curation error` |  | `collectionId`, `error` |
-| `Review Modal Opened` | one of the review flow's modals opened, by the review itself or by the creator | `collectionId`, `stage` (the review stage, `null` without a timeline), `modal` (`reviewing` \| `issues` \| `request` \| `sent` \| `limit` \| `additional` \| `activity`) |
+| `Review Modal Opened` | one of the review flow's modals opened, by the review itself or by the creator | `collectionId`, `stage` (the review stage, `null` without a timeline), `modal` (`reviewing` \| `validate` (the confirmation before another automated review) \| `issues` \| `request` \| `sent` \| `limit` (also from Publish changes at the limit) \| `additional` \| `activity`) |
 | `Post review comment` | a creator or a curator wrote on the collection's review timeline and builder-server stored it | `collectionId`, `role` (`creator` \| `curator`), `has_item`, `length` |
 | `Post review comment error` |  | `collectionId`, `role`, `error` |
 | `Open activity` | the collection's Activity timeline modal opened | `collectionId` |
 | `Reject collection` | a collection was disabled on chain | `collectionId`, `txHash` |
 | `Reject collection error` |  | `collectionId`, `error` |
 | `Approval flow started` / `Approval flow completed` | the approval dialog opened / finished | `collectionId`, `mode` (`approve` / `enable` / `deploy_missing`) |
-| `Approval flow error` | a step failed | `collectionId`, `step` (`prepare` / `rescue` / `deploy` / `approve`), `error` |
+| `Approval flow error` | a step failed | `collectionId`, `step` (`prepare` / `rescue` / `deploy` / `approve`), `error` (`rate_limited` when the Catalyst turned the uploads away for its per-client limits; that case is not sent to Sentry) |
 | `Rescue items` | stale content hashes were rewritten on chain | `collectionId`, `item_count` |
 | `Rescue items error` |  | `collectionId`, `error` |
 | `Deploy entities` | every pending entity was deployed | `collectionId`, `item_count` |
@@ -209,10 +217,10 @@ Committee actions keep the legacy names (the on-chain disable was "Reject collec
 | `Approval error details copied` | the curator copied a failure's raw details for support | `collectionId` |
 | `Approve collection` | the collection was approved (or enabled) on chain | `collectionId`, `txHash` |
 | `Approve collection error` |  | `collectionId`, `error` |
-| `Approve curation` | the pending review request was marked approved | `collectionId`, `has_note` |
+| `Approve curation` | the pending review request was marked approved | `collectionId` |
 | `Push curation` | a creator sent a collection back to the committee: an approved one's changes, or a rejected first review again | `collectionId`, `first_review`, `has_note` |
 | `Push curation error` |  | `collectionId`, `error` |
-| `Review Validation Result` | the review bar's checks of a collection's pending items first settle, once per collection opened (cached results included) | `collectionId`, `itemCount`, `errors`, `warnings`, `itemsWithIssues`, `durationMs` (from opening) |
+| `Review Validation Result` | the review bar's checks of a collection's pending items first settle, once per collection opened (cached results included); not sent when the automated review already has a verdict, since the bar runs no checks then | `collectionId`, `itemCount`, `errors`, `warnings`, `itemsWithIssues`, `durationMs` (from opening) |
 | `Review Validation Opened` | the curator opened the collection's validation results | `collectionId`, `status` (`warnings` \| `errors`) |
 | `Review Preview In World` | a **Preview in World** launch from the editor in review mode settles (desktop only) | `collectionId`, `itemCount`, `launched` (the desktop explorer opened; `false` = sent to the download page) |
 
@@ -224,7 +232,7 @@ Linked collections (curator side):
 | --- | --- | --- |
 | `Approve TP Collection started` | the linked approval flow opens | `collectionId`, `thirdPartyId` |
 | `Set TP Merkle root` | `reviewThirdPartyWithRoot` is mined and indexed | `collectionId`, `thirdPartyId`, `txHash` |
-| `Approve TP Collection` / `… error` | every pending item was deployed and approved / a step failed | `collectionId`, `thirdPartyId`, `items`; on error `step` (`prepare` / `root` / `deploy`, or `changed` / `unsubmitted` when the items moved on since the review), `error` |
+| `Approve TP Collection` / `… error` | every pending item was deployed and approved / a step failed | `collectionId`, `thirdPartyId`, `items`; on error `step` (`prepare` / `root` / `deploy`, or `changed` / `unsubmitted` when the items moved on since the review, `stale_hash` when an item's stored hash no longer matches its content), `error` (`rate_limited` as in `Approval flow error`) |
 | `Reject TP Collection` / `… error` | the curator rejects the pending items | `collectionId`, `items` |
 | `Enable third party` / `Disable third party` (+ ` error`) | `reviewThirdParties` is mined | `thirdPartyId`, `txHash` |
 
@@ -234,7 +242,7 @@ Legacy names where the legacy builder had the event. Give-ups and failed assigne
 
 | event | when | props |
 | --- | --- | --- |
-| `Create forum post` | the collection's topic was created, or found already created | `collectionId`, `trigger` (`publish` / `recovery`), `existing` |
+| `Create forum post` | the collection's topic was created, or found already created | `collectionId`, `trigger` (`publish` / `resume` / `recovery`), `existing` |
 | `Create forum post error` | creating it failed after the retries | `collectionId`, `trigger`, `error` |
 | `Forum post opened` | the topic link was clicked | `collectionId`, `surface` (`detail` / `detail_menu` / `curation_list` / `review_verdict`) |
 | `Assignee forum post error` | the assignment reply could not be posted | `collectionId`, `error` |
@@ -345,6 +353,7 @@ Every `flow` tag the app sends, with what it covers. A wallet rejection or a wal
 | `linked_curation_approve` / `linked_curation_reject` / `linked_curation_review` | the linked curation actions (above) |
 | `live_preview` | the Blender live preview (below) |
 | `validation_worker` / `model_validation` / `thumbnail_validation` / `validation` | item validation (above); `validation_worker` carries `step: 'timeout'` when a hung worker was replaced |
+| `query` (`query_key: cancelled-listings`) | the cancelled listings request failing; the notices are hidden and it is not retried until the next page load |
 | `query` / `mutation` / `render` | the react-query cache reporters and the error boundary (below) |
 
 The Blender live preview reports with `flow: 'live_preview'`: a bridge that answers but breaks the contract (`step: 'poll'` — an invalid `/state` payload, a failed `/model.glb` after a good state: add-on / page schema drift), a streamed GLB the spring bone parser or the preview cannot take (`parse_spring_bones`, `preview`), and a physics push the renderer rejects (`physics`, once per session). An unreachable bridge and a denied local-network permission are the creator's to fix, so they stay Segment events.

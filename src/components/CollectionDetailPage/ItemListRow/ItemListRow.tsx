@@ -3,7 +3,7 @@ import { useIntl } from 'react-intl'
 import { useTranslation } from '~/intl'
 import { getContentsStorageUrl } from '~/lib/builder'
 import { ITEM_NAME_MAX_LENGTH, isValidItemName } from '~/lib/itemFactory'
-import { ItemType, getItemBodyShapeType, getItemSales, isSmartWearable, type Item } from '~/lib/items'
+import { ItemType, getItemBodyShapeType, getItemSales, isItemSoldOut, isSmartWearable, type Item } from '~/lib/items'
 import { EmotePlayMode } from '~/lib/itemFactory'
 import { type ItemListing } from '~/lib/listings'
 import { type ItemRowStatus } from '~/lib/itemSync'
@@ -100,7 +100,7 @@ export function ItemListRow({
   const isEmote = item.type === ItemType.EMOTE
   const isSmart = isSmartWearable(item)
   const sales = withMarket ? getItemSales(item) : undefined
-  const isSoldOut = !!sales && sales.minted >= sales.maxSupply
+  const isSoldOut = withMarket && isItemSoldOut(item)
   // Blank while listings load, and for a viewer who may not sell an unlisted item (the sold-out pill still shows).
   const isSaleStatusEmpty = listing === undefined || (listing === null && !onPutOnSale && !isSoldOut)
   const shopUrl = withMarket && contractAddress && item.tokenId ? shopItemUrl(contractAddress, item.tokenId) : undefined

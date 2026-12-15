@@ -2,19 +2,21 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useIntl } from 'react-intl'
 import {
   ArrowBackIcon,
-  ChatBubbleOutlineIcon as ActivityIcon,
   EditIcon,
+  HistoryIcon as ActivityIcon,
   PersonAddAltIcon as AssignIcon
 } from '~/components/Icons'
 import { useTranslation } from '~/intl'
 import { AssignCuratorModal } from '~/components/AssignCuratorModal'
 import { Button } from '~/components/Button'
+import { AutomatedVerdictModal } from '~/components/AutomatedVerdictModal'
 import { CollectionActivityModal } from '~/components/CollectionActivityModal'
 import { ConfirmModal } from '~/components/ConfirmModal'
 import { CurationStatePill } from '~/components/CurationStatePill'
 import { ProfileBadge } from '~/components/ProfileBadge'
 import { AutomatedReviewIcon } from '~/components/AutomatedReviewIcon'
 import { Tooltip } from '~/components/Tooltip'
+import { cx } from '~/lib/cx'
 import { ValidationBadge, toValidationSubject, type ItemResult } from '~/components/ValidationBadge'
 import { useCollectionEvents } from '~/hooks/useCollectionEvents'
 import { useCollectionValidation } from '~/hooks/useCollectionValidation'
@@ -44,7 +46,6 @@ import { type Item } from '~/lib/items'
 import { useNotifications } from '~/lib/notifications'
 import { formatTimeAgo } from '~/lib/time'
 import { countIssues, getValidationStatus } from '~/lib/validation'
-import { AutomatedVerdictModal } from './AutomatedVerdictModal'
 import { ApprovalFlowModal } from './ApprovalFlowModal'
 import { DisableCollectionFlow } from './DisableCollectionFlow'
 import { ForumVerdictModal } from './ForumVerdictModal'
@@ -120,7 +121,14 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
 
   const showActions = !isLoading && !isCurationError && actions.length > 0
 
-  const validates = collection.isPublished && !isLoading && !isCurationError && VALIDATED_STATES.includes(state)
+  // The automated review runs the same rule book, so its verdict replaces the browser's checks.
+  const validates =
+    collection.isPublished &&
+    !isLoading &&
+    !isCurationError &&
+    VALIDATED_STATES.includes(state) &&
+    !reasonsPending &&
+    !automatedVerdict
   // An item the Catalyst couldn't compare is checked anyway rather than left out.
   const validationItems = useMemo(
     () =>
@@ -271,16 +279,22 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
               </Tooltip>
             )}
             {events && (
-              <button
-                className={styles.assigneeChip}
-                type="button"
-                data-awaited={creatorReplied ? '' : undefined}
-                data-testid="review-activity"
-                onClick={() => setDialog('activity')}
+              <Tooltip
+                content={t(creatorReplied ? 'item_editor.review.creator_replied' : 'item_editor.review.activity')}
+                asChild
+                testId="review-activity-tooltip"
               >
-                <ActivityIcon fontSize="small" />
-                {t(creatorReplied ? 'item_editor.review.creator_replied' : 'item_editor.review.activity')}
-              </button>
+                <button
+                  className={cx(styles.assigneeChip, styles.iconChip)}
+                  type="button"
+                  aria-label={t(creatorReplied ? 'item_editor.review.creator_replied' : 'item_editor.review.activity')}
+                  data-awaited={creatorReplied ? '' : undefined}
+                  data-testid="review-activity"
+                  onClick={() => setDialog('activity')}
+                >
+                  <ActivityIcon fontSize="small" />
+                </button>
+              </Tooltip>
             )}
             {assignee ? (
               <button
@@ -423,7 +437,6 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
           curation={curation}
           mode={approval}
           items={items}
-          withNote={withReasons}
           onClose={() => setApproval(null)}
         />
       )}

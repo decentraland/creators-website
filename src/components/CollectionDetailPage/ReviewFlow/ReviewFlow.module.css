@@ -15,6 +15,11 @@
     color: var(--color-info-lighter);
   }
 
+  &[data-tone="success"] {
+    background: var(--color-success-overlay);
+    color: var(--color-green);
+  }
+
   &[data-tone="error"] {
     background: var(--color-error-overlay);
     color: var(--color-error-text);
@@ -99,4 +104,24 @@
   font-size: 14px;
   font-weight: 600;
   cursor: default;
+
+  &:is(button) {
+    min-height: 36px;
+    padding: 0 8px;
+    border: none;
+    border-radius: var(--radius-btn-sm);
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  &:is(button):hover {
+    background: var(--color-glass-faint);
+  }
+
+  &:is(button):focus-visible {
+    outline: 2px solid var(--color-soft-white);
+    outline-offset: 2px;
+  }
 }

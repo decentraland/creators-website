@@ -4,7 +4,7 @@
 
 import { type BodyShape as BodyShapeUrn } from '@dcl/schemas'
 import { BODY_SHAPE_FEMALE, BODY_SHAPE_MALE, type Item } from '~/lib/items'
-import { ValidationSeverity, type ValidationIssue } from '~/lib/validation/types'
+import { ValidationSeverity, type ItemCheck, type ValidationIssue } from '~/lib/validation/types'
 
 export const COLLECTION_EVENT_TYPES = [
   'collection.published',
@@ -97,9 +97,6 @@ type CurationDecisionPayload = {
 
 /** `review.automated_error` reasons the server never resends: only a curator or a new request moves the review on. */
 export type FinalAutomatedErrorReason = 'sweep_exhausted' | 'too_large'
-/** The request never reached the validator; the server's sweep sends it again within minutes. */
-const PUBLISH_FAILED_REASON = 'publish_failed'
-
 export type CollectionEventPayload = Omit<Partial<ValidationVerdictPayload>, 'reason'> &
   CurationDecisionPayload & {
     /** `third_party` / `unsupported_items` / `validator_error` on `review.human_required`, `FinalAutomatedErrorReason` on `review.automated_error`; open for newer ones. */
@@ -131,6 +128,8 @@ export type CollectionEventsPage = {
   total: number
   page: number
   limit: number
+  /** Automated reviews the collection's creator used today across all their collections, as the server counts them. */
+  reviewsUsedToday: number
 }
 
 const VERDICT_TYPES = new Set(['review.automated_passed', 'review.automated_rejected'])
@@ -161,13 +160,9 @@ export type CuratorVerdictOutcome = 'passed' | 'rejected' | 'unsupported'
 
 export type CuratorVerdict = CollectionEvent & { payload: ValidationVerdictPayload; outcome: CuratorVerdictOutcome }
 
-/**
- * The newest automated result a curator can open: a pass, a rejection, or a run that left items it can't judge
- * to a curator. `events` newest first.
- */
-export function getCuratorVerdict(events: CollectionEvent[]): CuratorVerdict | null {
-  const event = events.find(candidate => VERDICT_TYPES.has(candidate.type) || isUnsupportedItemsReview(candidate))
-  if (!event || !Array.isArray(event.payload.items)) return null
+/** An event that carries a run's item results, as the curator's verdict modal reads it. */
+export function toCuratorVerdict(event: CollectionEvent): CuratorVerdict | null {
+  if (!Array.isArray(event.payload.items)) return null
   const outcome: CuratorVerdictOutcome =
     event.type === 'review.automated_passed'
       ? 'passed'
@@ -186,6 +181,15 @@ export function getCuratorVerdict(events: CollectionEvent[]): CuratorVerdict | n
       staleItemIds: event.payload.staleItemIds
     }
   }
+}
+
+/**
+ * The newest automated result a curator can open: a pass, a rejection, or a run that left items it can't judge
+ * to a curator. `events` newest first.
+ */
+export function getCuratorVerdict(events: CollectionEvent[]): CuratorVerdict | null {
+  const event = events.find(candidate => VERDICT_TYPES.has(candidate.type) || isUnsupportedItemsReview(candidate))
+  return event ? toCuratorVerdict(event) : null
 }
 
 /**
@@ -224,32 +228,6 @@ export function getValidationResetIn(now = Date.now()): { unit: 'hours' | 'minut
     : { unit: 'minutes', count: Math.max(1, Math.ceil(left / MINUTE_MS)) }
 }
 
-/**
- * Automated reviews used today: every run the creator caused (the publish, a retry, submitted changes; never
- * the server's own re-sends) newer than the later of today 00:00 UTC and the newest curator decision. A run
- * whose request never reached the validator doesn't count. The server counts the same way, so the counter
- * and the 429 agree. `events` newest first.
- */
-export function countValidationAttempts(events: CollectionEvent[], now = Date.now()): number {
-  const dayStart = startOfUtcDay(now)
-  // The server records the failed send right after its start; creators get no validationId to pair them by.
-  let unsentStarts = 0
-  let attempts = 0
-  for (const event of events) {
-    if (event.createdAt < dayStart || HUMAN_DECISION_TYPES.has(event.type)) break
-    if (event.type === 'review.automated_error' && event.payload.reason === PUBLISH_FAILED_REASON) unsentStarts++
-    else if (event.type === 'review.automated_started') {
-      if (unsentStarts > 0) unsentStarts--
-      else if (event.payload.trigger !== 'sweep') attempts++
-    }
-  }
-  return attempts
-}
-
-export function getValidationAttemptsLeft(events: CollectionEvent[], now = Date.now()): number {
-  return Math.max(0, VALIDATION_ATTEMPTS_PER_DAY - countValidationAttempts(events, now))
-}
-
 export const COMMENT_EVENT_TYPE = 'review.comment'
 export const COMMENT_MAX_LENGTH = 2000
 export const NOTE_MAX_LENGTH = 2000
@@ -266,6 +244,11 @@ const UNSUPPORTED_ITEMS_REASON = 'unsupported_items'
 
 export function isUnsupportedItemsReview(event: CollectionEvent | undefined): boolean {
   return event?.type === 'review.human_required' && event.payload.reason === UNSUPPORTED_ITEMS_REASON
+}
+
+/** `review.human_required` written because the creator sent changes past the day's automated reviews. */
+export function isLimitReachedHandoff(event: CollectionEvent | undefined): boolean {
+  return event?.type === 'review.human_required' && event.payload.reason === 'limit_reached'
 }
 
 export const VALIDATOR_ERROR_REASON = 'validator_error'
@@ -350,6 +333,26 @@ export function getFailedItems(payload: ValidationVerdictPayload): ValidationIte
     .map(item => (Array.isArray(item.findings) ? item : { ...item, findings: [] }))
 }
 
+/** An item of a run with its findings, and why the run left it without a verdict when it did. */
+export type VerdictCheck = ItemCheck & { unchecked?: 'unchecked' | 'unsupported' }
+
+/**
+ * One run's findings as it judged them, plus the items it could not check. A run without a single finding gives
+ * nothing: there is no problem to list next to the unchecked items.
+ */
+export function getVerdictChecks(payload: CollectionEvent['payload'], items: Item[]): VerdictCheck[] {
+  if (!Array.isArray(payload.items)) return []
+  const byId = new Map(items.map(item => [item.id, item]))
+  const results = getFailedItems({ verdict: 'rejected', items: payload.items })
+  if (!results.some(result => result.findings.length > 0 && byId.has(result.itemId))) return []
+  return results.flatMap(result => {
+    const item = byId.get(result.itemId)
+    const unchecked = result.passed === null ? (result.unsupported ? 'unsupported' : 'unchecked') : undefined
+    if (!item || (result.findings.length === 0 && !unchecked)) return []
+    return [{ item, issues: result.findings.map(toValidationIssue), ...(unchecked && { unchecked }) }]
+  })
+}
+
 /** Items the validator explicitly failed; an unchecked (`null`) item is not counted as one. */
 export function countFailedItems(items: ValidationItemResult[]): number {
   return items.filter(item => item.passed === false).length
@@ -391,7 +394,7 @@ export function isRejectReasonCode(code: unknown): code is RejectReasonCode {
   return typeof code === 'string' && (REJECT_REASON_CODES as readonly string[]).includes(code)
 }
 
-const VALIDATION_TRIGGERS = ['publish', 'retry', 'changes', 'sweep'] as const
+const VALIDATION_TRIGGERS = ['publish', 'retry', 'changes', 'sweep', 'edit'] as const
 export type ValidationTrigger = (typeof VALIDATION_TRIGGERS)[number]
 
 export function isValidationTrigger(value: unknown): value is ValidationTrigger {

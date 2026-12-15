@@ -6,8 +6,11 @@ import { BodyShape } from '@dcl/schemas'
 import { TranslationProvider } from '~/intl'
 import { type Collection } from '~/lib/collections'
 import { ItemType, type Item } from '~/lib/items'
+import { copyToClipboard } from '~/lib/clipboard'
 import { ItemsSidebar } from './ItemsSidebar'
 import { type ComponentProps, type ReactNode } from 'react'
+
+vi.mock('~/lib/clipboard', () => ({ copyToClipboard: vi.fn().mockResolvedValue(true) }))
 
 const collection: Collection = {
   id: 'c1',
@@ -127,6 +130,19 @@ describe('ItemsSidebar', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/collections/c1')
   })
 
+  it("keeps the review's feedback at hand and opens it", async () => {
+    const onOpen = vi.fn()
+    renderSidebar({ feedback: { source: 'automated', itemCount: 2, onOpen } })
+    expect(screen.getByTestId('items-sidebar-feedback')).toHaveTextContent('Issues found in 2 items')
+    await userEvent.click(screen.getByTestId('items-sidebar-feedback-open'))
+    expect(onOpen).toHaveBeenCalled()
+  })
+
+  it('shows no feedback to a curator reviewing the collection', () => {
+    renderSidebar({ mode: 'review', feedback: { source: 'curator', itemCount: 0, onOpen: vi.fn() } })
+    expect(screen.queryByTestId('items-sidebar-feedback')).toBeNull()
+  })
+
   it('shows no back link to a visitor with nowhere to go back to', () => {
     renderSidebar({ back: undefined })
     expect(screen.queryByTestId('items-sidebar-back')).not.toBeInTheDocument()
@@ -189,5 +205,28 @@ describe('ItemsSidebar', () => {
     renderSidebar({ collapsed: true })
     const row = screen.getByTestId('items-sidebar-row-dress')
     expect(within(row).queryByTestId('items-sidebar-shape-dress-trigger')).not.toBeInTheDocument()
+  })
+
+  it('shows a linked collection’s network and shortened contract, in review mode too, with a copy button', async () => {
+    const address = '0x1d9fb685c257e74f869ba302e260c0b68f5ebb37'
+    renderSidebar({
+      mode: 'review',
+      collection: {
+        ...collection,
+        urn: 'urn:decentraland:amoy:collections-thirdparty:brand:hats',
+        linkedContractNetwork: 'amoy',
+        linkedContractAddress: address
+      }
+    })
+    expect(screen.getByTestId('items-sidebar-linked-network')).toHaveTextContent('Amoy')
+    expect(screen.getByTestId('items-sidebar-linked-contract-address')).toHaveTextContent('0x1d9f…bb37')
+
+    await userEvent.click(screen.getByTestId('items-sidebar-copy-linked-contract'))
+    expect(copyToClipboard).toHaveBeenCalledWith(address)
+  })
+
+  it('shows no contract for a standard collection', () => {
+    renderSidebar()
+    expect(screen.queryByTestId('items-sidebar-linked-contract')).not.toBeInTheDocument()
   })
 })

@@ -15,6 +15,7 @@ import {
   getItemDisplayStatus,
   getItemMetadata,
   getItemSales,
+  isItemSoldOut,
   getMissingBodyShapeType,
   hasEmptyModelMetrics,
   ItemType,
@@ -164,6 +165,12 @@ describe('getItemSales', () => {
 
   it('has no sales without a rarity', () => {
     expect(getItemSales({ ...base, rarity: undefined })).toBeUndefined()
+  })
+
+  it('is sold out once the whole supply is minted', () => {
+    expect(isItemSoldOut({ ...base, rarity: 'legendary', totalSupply: 100 })).toBe(true)
+    expect(isItemSoldOut({ ...base, rarity: 'legendary', totalSupply: 99 })).toBe(false)
+    expect(isItemSoldOut({ ...base, rarity: undefined, totalSupply: 100 })).toBe(false)
   })
 })
 

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { type Entity } from '@dcl/schemas'
+import { CatalystRateLimitError } from './catalyst'
 import { type Collection } from './collections'
 import {
   ApprovalError,
@@ -151,6 +152,17 @@ describe('findItemsToDeploy', () => {
     expect(findItemsToDeploy([changed, missing], [entityOf({ ...changed, name: 'Old name' })], true)).toEqual([missing])
   })
 
+  it('leaves out a smart wearable already on the Catalyst while its preview video waits for approval', () => {
+    const base = item('1')
+    const smart = {
+      ...base,
+      video: 'bafvideoapproved',
+      contents: { ...base.contents, 'bin/index.js': 'bafjs', 'video.mp4': 'bafvideopending' }
+    }
+    const deployedContents = Object.fromEntries(Object.entries(smart.contents).filter(([path]) => path !== 'video.mp4'))
+    expect(findItemsToDeploy([smart], [entityOf({ ...smart, contents: deployedContents })])).toEqual([])
+  })
+
   it('deploys a tag-only edit together with its rescue, so the Catalyst never lags the chain', async () => {
     const approved = item('1')
     const content = getEntityContent(approved)
@@ -204,6 +216,14 @@ describe('deployItems', () => {
     const result = await deployItems(collection, [item('1'), item('2')], d)
     expect(result.failed).toEqual([{ item: expect.objectContaining({ id: '1' }), message: '400' }])
     expect(result.deployed.map(deployed => deployed.id)).toEqual(['2'])
+  })
+
+  it('stops at a rate limit without sending the items left', async () => {
+    const deployEntity = vi.fn().mockRejectedValue(new CatalystRateLimitError(120))
+    await expect(deployItems(collection, [item('1'), item('2')], deps({ deployEntity }))).rejects.toMatchObject({
+      retryAfterSeconds: 120
+    })
+    expect(deployEntity).toHaveBeenCalledTimes(1)
   })
 
   it('stops when the session cannot sign', async () => {

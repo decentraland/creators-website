@@ -17,7 +17,7 @@
       "draft": "草稿（{count}）",
       "under_review": "审核中（{count}）",
       "rejected": "需修改（{count}）",
-      "disabled": "已暂停（{count}）",
+      "disabled": "未激活（{count}）",
       "linked": "已关联（{count}）"
     },
     "view_mode": "视图模式",
@@ -74,8 +74,8 @@
     "under_review_hint": "您的系列正在审核中。审核完成后我们会通知您。",
     "published": "已发布",
     "rejected": "需修改",
-    "disabled": "已暂停",
-    "disabled_hint": "您的系列已被审核团队暂停。请联系为您指派的审核员进行复查。",
+    "disabled": "未激活",
+    "disabled_hint": "您的系列已被审核团队停用。请联系为您指派的审核员进行复查。",
     "linked": "已关联"
   },
   "pagination": {
@@ -314,7 +314,9 @@
       "action": "发布更改",
       "title": "发布更改",
       "description": "您的更改将由审核委员会审核。在更改获得批准之前，买家看到的仍是您物品的上一个已批准版本。",
+      "description_automated": "您的更改将先经过自动审核，再由审核委员会批准。在更改获得批准之前，买家看到的仍是您物品的上一个已批准版本。",
       "confirm": "提交审核",
+      "confirm_curator": "提交给审核员",
       "cancel": "取消",
       "error": "我们无法提交您的更改进行审核，请重试。",
       "success": "您的更改已提交审核"
@@ -323,7 +325,9 @@
       "action": "再次申请审核",
       "title": "再次申请审核",
       "description": "审核委员会将再次审核您的系列。请先确保您已完成对方要求的修改。",
+      "description_automated": "您的系列将先再次经过自动审核，再由审核委员会审核。请先确保您已修复相关问题。",
       "confirm": "申请审核",
+      "confirm_curator": "提交给审核员",
       "cancel": "取消",
       "error": "我们无法申请新的审核，请重试。",
       "success": "您的系列已提交审核"
@@ -747,7 +751,12 @@
         "new": "新",
         "changes": "更改"
       },
-      "reviewed": "已审核"
+      "reviewed": "已审核",
+      "feedback": {
+        "automated": "{count, plural, =0 {自动审核要求修改} other {# 个物品存在问题}}",
+        "curator": "审核员要求修改",
+        "open": "查看反馈"
+      }
     },
     "picker": {
       "title": "系列",
@@ -1002,10 +1011,7 @@
         "pending": "正在启用第三方…"
       }
     },
-    "read_only_reviewing": "系列自动审核进行期间，此物品为只读。",
-    "curator_request": {
-      "title": "审核员要求修改"
-    }
+    "read_only_reviewing": "系列自动审核进行期间，此物品为只读。"
   },
   "zoom_controls": {
     "in": "放大",
@@ -1523,6 +1529,7 @@
   "approval_flow": {
     "title": "批准系列",
     "cancel": "取消",
+    "got_it": "知道了",
     "loading": "正在检查系列的物品……",
     "signature_title": "需要签名",
     "columns": {
@@ -1577,6 +1584,8 @@
       "rescue": "在系列合约上批准物品时出错了，请稍后重试。",
       "deploy": "上传物品时出错了，请稍后重试。",
       "approve": "启用该系列时出错了，请稍后重试。",
+      "rate_limited": "内容服务器正在限制来自您网络的上传，因此其余物品尚未发送。已上传的物品会保留。请稍后重试。",
+      "rate_limited_wait": "内容服务器正在限制来自您网络的上传，因此其余物品尚未发送。已上传的物品会保留。请在约 {time}后重试。",
       "details": "错误详情",
       "copy": "复制",
       "copied": "已复制",
@@ -1588,11 +1597,7 @@
       "description": "在您打开此系列后，创作者保存了部分物品的更改。请在批准前查看最新版本。",
       "confirm": "查看更改"
     },
-    "enable_body": "启用该系列，使其物品可以按上一个已批准版本重新铸造。创作者尚未提交审核的更改不会包含在内。请在钱包中确认。",
-    "note": {
-      "label": "给创作者的备注（可选）",
-      "placeholder": "创作者需要了解或稍后修复的事项"
-    }
+    "enable_body": "启用该系列，使其物品可以按上一个已批准版本重新铸造。创作者尚未提交审核的更改不会包含在内。请在钱包中确认。"
   },
   "item_size": {
     "label": "物品大小",
@@ -1658,13 +1663,15 @@
     },
     "item_status": {
       "ready_to_publish": "可发布",
-      "under_review": "审核中",
-      "rejected": "已拒绝",
-      "published": "已发布",
-      "ready_to_push": "可推送更改",
       "pending_mapping": "待映射",
       "pending_migration": "待迁移",
-      "retry": "无法加载 · 重试"
+      "retry": "无法加载 · 重试",
+      "ready_to_publish_hint": "尚未提交审核。请选中并发布，以将其提交给审核委员会。",
+      "under_review_hint": "已提交给审核委员会。在获得批准之前，上一个已批准版本（如有）仍然有效。",
+      "rejected_hint": "审核委员会要求修改。请修改该物品，然后选中并推送，以重新提交审核。",
+      "ready_to_push_hint": "更改已保存，但尚未提交给审核委员会。请选中该物品并推送更改，以获得批准。",
+      "pending_mapping_hint": "此物品尚无代币映射。请添加映射后再发布。",
+      "pending_migration_hint": "此物品在代币映射推出之前发布。请添加映射并发布更改，以提交审核。"
     },
     "mapping": {
       "none": "无映射",
@@ -1681,7 +1688,7 @@
     "filter": {
       "all": "所有物品",
       "published": "已发布",
-      "ready_to_push": "可推送更改",
+      "ready_to_push": "已修改",
       "pending_mapping": "待映射",
       "pending_migration": "待迁移",
       "draft": "草稿",
@@ -2014,11 +2021,10 @@
   },
   "push_linked_modal": {
     "title": "推送更改",
-    "description": "自上次批准以来，{count, plural, other {# 个物品}}已发生更改。要在世界中显示这些更改，必须重新审核并批准。是否提交审核？",
+    "description": "{count, plural, other {# 个物品}}将重新提交给审核委员会审核。获得批准后，更改将在世界中显示。",
     "terms": {
       "title": "确认您的信息",
-      "description": "我们将通过邮件告知您更改的审核情况。",
-      "checkbox": "我保证所修改的物品完全符合<terms>使用条款</terms>和<policy>内容政策</policy>，我拥有基于此 NFT 系列创建可穿戴物品的知识产权，并知悉 DAO 可能拒绝批准这些更改。"
+      "checkbox": "我保证这些物品完全符合<terms>使用条款</terms>和<policy>内容政策</policy>，我拥有基于此 NFT 系列创建可穿戴物品的知识产权，并知悉 DAO 可能拒绝批准这些物品。"
     },
     "submit": "提交审核",
     "running": {
@@ -2028,7 +2034,9 @@
     },
     "success": "{count, plural, other {已提交 # 个物品}}进行审核",
     "partial": "{count, plural, other {# 个物品}}无法提交审核。请针对这些物品重试。",
-    "error": "无法推送您的更改，请重试。"
+    "error": "无法推送您的更改，请重试。",
+    "continue": "继续",
+    "terms_notice": "发送即表示您接受<terms>使用条款</terms>和<policy>内容政策</policy>，并确认您拥有此 NFT 系列的知识产权。"
   },
   "linked_approval_flow": {
     "root": {
@@ -2069,6 +2077,10 @@
     "has_video": {
       "title": "这些物品暂时无法批准",
       "description": "{items} 包含预览视频，而内容服务器不接受关联物品带有视频。未在链上执行任何操作。创作者需要在不含视频的情况下重新上传这些物品。"
+    },
+    "stale_hash": {
+      "title": "需要重新保存这些物品",
+      "description": "{items} 提交的内容与物品当前内容不一致，批准将会失败。链上未做任何操作。创作者需要打开每个物品并保存；物品将保持审核中，之后即可批准。"
     }
   },
   "review_flow": {
@@ -2077,7 +2089,6 @@
       "awaiting_curator": "自动审核已通过。您的系列正在等待审核员审核。",
       "human_review": "审核员将审核您的系列。",
       "needs_curator": "无法对您的系列进行自动审核。它正在等待审核员审核。",
-      "appealed": "您已申请人工审核。审核员将查看您的系列。",
       "rejected_by_validator": "自动审核在您的物品中发现了问题。请修复后重新审核，或申请审核员审核您的系列。",
       "rejected_by_curator": "审核员要求修改您的系列。请更新您的物品后再次申请审核。",
       "curator_comments": "审核员给您留了 {count} 条评论"
@@ -2093,8 +2104,9 @@
       "title": "部分物品需要您的注意",
       "intro": "我们发现了一些问题，需要先解决，您的系列才能交给审核员。请修复后重新审核；如果您认为这些问题是误判，也可以申请审核员审核。",
       "request": "申请审核员审核",
-      "back": "返回系列",
-      "see": "查看反馈"
+      "back": "知道了",
+      "see": "查看反馈",
+      "unchecked": "自动审核无法检查此物品"
     },
     "request": {
       "title": "申请审核员审核？",
@@ -2106,11 +2118,11 @@
     },
     "sent": {
       "title": "系列已送审！",
-      "description": "您的系列已发送给 Decentraland 审核员审核。审核员审核需要更多时间。无论您的系列获得批准还是需要修改，审核完成后我们都会通知您。"
+      "description": "我们已将您的系列发送给 Decentraland 审核员审核，审核最多可能需要 48 小时。无论您的系列获得批准还是需要修改，审核完成后我们都会通知您。"
     },
     "limit": {
       "title": "已达到每日自动审核上限",
-      "description": "您已达到每日 {max} 次自动审核的上限。您可以申请 Decentraland 审核员进行人工审核（可能需要更长时间），或在 {time}后审核次数重置时再试。",
+      "description": "您已达到每日 {max} 次自动审核的上限。您可以申请 Decentraland 审核员进行人工审核（可能需要更长时间），或等待 {time}后再试。",
       "description_wait": "您已达到每日 {max} 次自动审核的上限。请在 {time}后审核次数重置时重试。",
       "reset_hours": "{count} 小时",
       "reset_minutes": "{count} 分钟",
@@ -2119,20 +2131,17 @@
     },
     "additional": {
       "title": "您的系列需要额外审核",
-      "description": "您系列中的部分内容需要进一步查看。我们已将其发送给 Decentraland 审核员审核。审核员审核需要更多时间。获得批准或需要修改时，我们会通知您。"
+      "description": "您系列中的部分内容需要进一步查看。我们已将其发送给 Decentraland 审核员审核，审核最多可能需要 48 小时。获得批准或需要修改时，我们会通知您。"
     },
-    "validate_again": "重新审核",
-    "no_changes": "自上次自动审核以来没有任何更改。请更新您的物品后再重新审核。",
     "request_review": "申请审核员审核",
     "running": "已有一次审核正在进行，请在完成后再试。",
     "nothing_to_validate": "没有可自动审核的新内容。请编辑物品并发布更改，或申请审核员审核。",
     "busy": "系列正在更新，请稍后重试。",
     "appeal_open": "此系列已申请过审核员审核。",
     "appeal_error": "我们无法发送您的申请，请重试。",
-    "validation_started": "自动审核已开始。完成后我们会更新此页面。",
     "validation_error": "我们无法启动自动审核，请重试。",
     "view_comments": "查看评论",
-    "curator_replied": "审核员评论"
+    "curator_replied": "审核员正在等待您的回复"
   },
   "review_stage_hint": {
     "rejected_by_validator": "自动审核要求修改。",
@@ -2153,25 +2162,12 @@
     "other": "其他"
   },
   "findings": {
-    "measured": "测得值：{measured}",
-    "limit": "限制：{limit}",
-    "fix": "如何修复",
-    "docs": "了解更多",
-    "severity": {
-      "error": "错误",
-      "warning": "警告"
-    },
     "item_passed": "已通过",
-    "item_failed": "未通过",
     "item_unchecked": "未检查",
     "unknown_item": "物品 {id}",
     "visual_summary": "视觉审核",
     "item_unsupported": "无法自动检查",
-    "item_error": "自动审核无法检查：{error}",
-    "body_shape": {
-      "male": "男性",
-      "female": "女性"
-    }
+    "item_error": "自动审核无法检查：{error}"
   },
   "reject_curation_modal": {
     "title": "要求修改",
@@ -2185,7 +2181,13 @@
     "cancel": "取消",
     "confirm": "要求修改",
     "error": "我们无法发送该请求，请重试。",
-    "success": "已要求修改 {collection}"
+    "success": "已要求修改 {collection}",
+    "discard": {
+      "title": "放弃您的反馈？",
+      "description": "如果现在离开，您输入的原因和留言将不会保留。",
+      "leave": "放弃",
+      "keep": "继续编辑"
+    }
   },
   "automated_verdict": {
     "title": "自动审核",
@@ -2220,18 +2222,20 @@
       "publish": "发布时",
       "retry": "由创作者请求",
       "changes": "更改后",
-      "sweep": "自动重新发送"
+      "sweep": "自动重新发送",
+      "edit": "编辑物品后"
     },
     "event": {
       "collection.published": "发布了该系列",
       "review.human_required": "已提交审核委员会（第三方系列）",
       "review.human_required_unsupported": "部分物品无法自动审核，审核员将进行审核",
+      "review.human_required_limit": "今日自动审核次数已用完，审核员将审核这些更改",
       "review.automated_started": "自动审核已开始（{trigger}）",
       "review.automated_passed": "自动审核已通过",
       "review.automated_rejected": "自动审核在 {count, plural, other {# 个物品}}中发现了问题",
       "review.automated_error": "自动审核已重新开始",
       "review.automated_error_curator": "自动审核失败，将会重试",
-      "review.appeal_requested": "申请了人工审核",
+      "review.appeal_requested": "申请了审核员审核",
       "review.assigned": "将审核指派给了 {assignee}",
       "review.unassigned": "取消了审核指派",
       "review.approved": "批准了该系列",
@@ -2245,7 +2249,6 @@
       "review.comment": "发表了评论"
     },
     "show_findings": "显示检查结果",
-    "hide_findings": "隐藏检查结果",
     "comment": {
       "label_creator": "给审核员留言",
       "label_curator": "给创作者留言",
@@ -2260,5 +2263,18 @@
   },
   "item_thumbnail": {
     "generating": "正在生成缩略图…"
+  },
+  "cancelled_listings": {
+    "collections": {
+      "title": "{count, plural, other {您有 # 个物品挂单已被取消}}",
+      "description": "Decentraland 升级了 Marketplace，旧版本上签署的挂单因此被取消。请打开每个系列，重新上架其中的物品。",
+      "listings": "{count, plural, other {# 个挂单}}"
+    },
+    "collection": {
+      "title": "{count, plural, other {此系列中有 # 个挂单已被取消}}",
+      "description": "Decentraland 升级了 Marketplace，旧版本上签署的挂单因此被取消。请重新上架这些物品，让买家可以继续获得它们。",
+      "previous_price": "原价：",
+      "put_on_sale": "重新上架出售"
+    }
   }
 }

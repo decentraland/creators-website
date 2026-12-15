@@ -76,6 +76,10 @@ describe('itemToDefinition', () => {
 })
 
 describe('buildPreviewOptions', () => {
+  it('lets the Unity camera orbit vertically as far as Babylon does', () => {
+    expect(buildPreviewOptions({ kind: 'items', items: [wearable] }, avatar, PreviewEmote.IDLE).freeOrbit).toBe(true)
+  })
+
   it('sends the avatar, the dressed items and the chosen animation', () => {
     const options = buildPreviewOptions({ kind: 'items', items: [wearable] }, avatar, PreviewEmote.DANCE)
     expect(options).toMatchObject({

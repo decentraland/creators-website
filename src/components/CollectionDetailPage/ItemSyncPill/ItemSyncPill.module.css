@@ -11,23 +11,22 @@
   text-transform: uppercase;
   white-space: nowrap;
 
-  &[data-status="published"] {
+  &[data-tone="published"] {
     color: var(--color-green);
     border-color: var(--color-green);
     background: var(--color-green-tint);
   }
-  &[data-status="modified"] {
+  &[data-tone="modified"] {
     color: var(--color-info-lighter);
     border-color: var(--color-info-light);
     background: var(--color-info-tint);
   }
-  &[data-status="under_review"] {
+  &[data-tone="under_review"] {
     color: var(--color-amber);
     border-color: var(--color-amber);
     background: var(--color-orange-tint);
   }
-  &[data-status="rejected"],
-  &[data-status="missing"] {
+  &[data-tone="rejected"] {
     color: var(--color-red-bright);
     border-color: var(--color-red-bright);
     background: var(--color-red-tint);

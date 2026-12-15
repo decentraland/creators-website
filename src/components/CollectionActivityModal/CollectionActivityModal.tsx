@@ -1,12 +1,20 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from '~/intl'
+import { AutomatedIssuesModal } from '~/components/AutomatedIssuesModal'
+import { AutomatedVerdictModal } from '~/components/AutomatedVerdictModal'
 import { Button } from '~/components/Button'
 import { Modal } from '~/components/Modal'
 import { useCollectionEvents } from '~/hooks/useCollectionEvents'
 import { useCommittee } from '~/hooks/useCommittee'
 import { track } from '~/lib/analytics'
 import { type Collection } from '~/lib/collections'
-import { type ReviewParty } from '~/lib/events'
+import {
+  type CollectionEvent,
+  type ReviewParty,
+  getLatestVerdict,
+  getVerdictChecks,
+  toCuratorVerdict
+} from '~/lib/events'
 import { type Item } from '~/lib/items'
 import { CommentComposer } from './CommentComposer'
 import { EventRow } from './EventRow'
@@ -19,11 +27,25 @@ type Props = {
   items?: Item[]
   /** The side the viewer writes as: the collection's role holders as its creator, the committee as a curator. Without it they only read. */
   commentAs?: ReviewParty
+  /** Asks a curator from the findings of the run that rejected the collection, the latest one. */
+  onRequestReview?: () => void
   onClose: () => void
 }
 
+/** A run left something for the curator to read: an item it failed or could not check. */
+function hasUnpassedItems(event: CollectionEvent): boolean {
+  return Array.isArray(event.payload.items) && event.payload.items.some(item => item.passed !== true)
+}
+
 /** The collection's review timeline, newest first, and the box creators and curators write to each other from. */
-export function CollectionActivityModal({ collection, address, items = [], commentAs, onClose }: Props) {
+export function CollectionActivityModal({
+  collection,
+  address,
+  items = [],
+  commentAs,
+  onRequestReview,
+  onClose
+}: Props) {
   const { t } = useTranslation()
   const { isCurator } = useCommittee(address)
   const query = useCollectionEvents(address, collection)
@@ -32,6 +54,23 @@ export function CollectionActivityModal({ collection, address, items = [], comme
   const events = query.events ?? []
   // A failed "Load more" keeps what is loaded on screen; only a failed first page empties the modal.
   const isError = query.isError && !isFetchNextPageError
+  // Creators read a run's findings in the modal that announced them; curators in the one their review bar opens.
+  const [findingsOf, setFindingsOf] = useState<CollectionEvent | null>(null)
+  const checksByEvent = useMemo(
+    () =>
+      new Map(
+        (query.events ?? [])
+          .filter(event => event.type === 'review.automated_rejected')
+          .map(event => [event.id, getVerdictChecks(event.payload, items)] as const)
+          .filter(([, checks]) => checks.length > 0)
+      ),
+    [query.events, items]
+  )
+  const curatorVerdict = useMemo(
+    () => (isCurator && findingsOf ? toCuratorVerdict(findingsOf) : null),
+    [isCurator, findingsOf]
+  )
+  const latestVerdictId = useMemo(() => getLatestVerdict(query.events ?? [])?.id, [query.events])
 
   useEffect(() => {
     track('Open activity', { collectionId: collection.id })
@@ -77,7 +116,17 @@ export function CollectionActivityModal({ collection, address, items = [], comme
             {composer}
             <ol className={styles.timeline} data-testid="activity-timeline">
               {events.map(event => (
-                <EventRow key={event.id} event={event} items={items} isCurator={isCurator} />
+                <EventRow
+                  key={event.id}
+                  event={event}
+                  items={items}
+                  isCurator={isCurator}
+                  onShowFindings={
+                    (isCurator ? hasUnpassedItems(event) : checksByEvent.has(event.id))
+                      ? () => setFindingsOf(event)
+                      : undefined
+                  }
+                />
               ))}
             </ol>
             {isFetchNextPageError && (
@@ -102,6 +151,17 @@ export function CollectionActivityModal({ collection, address, items = [], comme
           </>
         )}
       </div>
+      {curatorVerdict ? (
+        <AutomatedVerdictModal verdict={curatorVerdict} items={items} onClose={() => setFindingsOf(null)} />
+      ) : (
+        findingsOf && (
+          <AutomatedIssuesModal
+            results={checksByEvent.get(findingsOf.id) ?? []}
+            onRequestReview={findingsOf.id === latestVerdictId ? onRequestReview : undefined}
+            onClose={() => setFindingsOf(null)}
+          />
+        )
+      )}
     </Modal>
   )
 }

@@ -17,7 +17,7 @@
       "draft": "Borrador ({count})",
       "under_review": "En revisión ({count})",
       "rejected": "Requieren cambios ({count})",
-      "disabled": "Pausadas ({count})",
+      "disabled": "Inactivas ({count})",
       "linked": "Vinculadas ({count})"
     },
     "view_mode": "Modo de vista",
@@ -74,8 +74,8 @@
     "under_review_hint": "Tu colección está siendo revisada para su aprobación. Te avisaremos cuando la revisión termine.",
     "published": "Publicada",
     "rejected": "Requiere cambios",
-    "disabled": "Pausada",
-    "disabled_hint": "Tu colección fue pausada por el equipo de curación. Ponte en contacto con tu curador asignado para revisarla.",
+    "disabled": "Inactiva",
+    "disabled_hint": "Tu colección fue desactivada por el equipo de curación. Ponte en contacto con tu curador asignado para revisarla.",
     "linked": "Vinculada"
   },
   "pagination": {
@@ -314,7 +314,9 @@
       "action": "Publicar cambios",
       "title": "Publicar cambios",
       "description": "El comité de curaduría revisará tus cambios. Hasta que los cambios se aprueben, los compradores reciben la última versión aprobada de tus ítems.",
+      "description_automated": "Primero una revisión automática comprueba tus cambios y luego el comité de curaduría los aprueba. Hasta que los cambios se aprueben, los compradores reciben la última versión aprobada de tus ítems.",
       "confirm": "Enviar a revisión",
+      "confirm_curator": "Enviar a un curador",
       "cancel": "Cancelar",
       "error": "No pudimos enviar tus cambios a revisión. Inténtalo de nuevo.",
       "success": "Tus cambios se enviaron a revisión"
@@ -323,7 +325,9 @@
       "action": "Solicitar revisión de nuevo",
       "title": "Solicitar revisión de nuevo",
       "description": "El comité de curaduría revisará tu colección de nuevo. Asegúrate de haber hecho antes los cambios que te pidieron.",
+      "description_automated": "Primero una revisión automática vuelve a comprobar tu colección y luego el comité de curaduría la revisa. Asegúrate de haber corregido antes los problemas.",
       "confirm": "Solicitar revisión",
+      "confirm_curator": "Enviar a un curador",
       "cancel": "Cancelar",
       "error": "No pudimos solicitar una nueva revisión. Inténtalo de nuevo.",
       "success": "Tu colección se envió a revisión"
@@ -747,7 +751,12 @@
         "new": "Nuevo",
         "changes": "Cambios"
       },
-      "reviewed": "Revisado"
+      "reviewed": "Revisado",
+      "feedback": {
+        "automated": "{count, plural, =0 {La revisión automática pidió correcciones} one {Problemas en # ítem} other {Problemas en # ítems}}",
+        "curator": "Un curador pidió correcciones",
+        "open": "Ver comentarios"
+      }
     },
     "picker": {
       "title": "Colecciones",
@@ -1002,10 +1011,7 @@
         "pending": "Habilitando tercero…"
       }
     },
-    "read_only_reviewing": "Este ítem es de solo lectura mientras se ejecuta la revisión automática de la colección.",
-    "curator_request": {
-      "title": "Un curador pidió cambios"
-    }
+    "read_only_reviewing": "Este ítem es de solo lectura mientras se ejecuta la revisión automática de la colección."
   },
   "zoom_controls": {
     "in": "Acercar",
@@ -1523,6 +1529,7 @@
   "approval_flow": {
     "title": "Aprobar colección",
     "cancel": "Cancelar",
+    "got_it": "Entendido",
     "loading": "Revisando los ítems de la colección…",
     "signature_title": "Firma requerida",
     "columns": {
@@ -1577,6 +1584,8 @@
       "rescue": "Algo salió mal al aprobar los ítems en el contrato de la colección. Inténtalo de nuevo más tarde.",
       "deploy": "Algo salió mal al subir los ítems. Inténtalo de nuevo más tarde.",
       "approve": "Algo salió mal al habilitar la colección. Inténtalo de nuevo más tarde.",
+      "rate_limited": "El servidor de contenido está limitando las subidas desde tu red, así que los ítems restantes no se enviaron. Los que ya se subieron se conservan. Inténtalo de nuevo más tarde.",
+      "rate_limited_wait": "El servidor de contenido está limitando las subidas desde tu red, así que los ítems restantes no se enviaron. Los que ya se subieron se conservan. Inténtalo de nuevo en aproximadamente {time}.",
       "details": "Detalles del error",
       "copy": "Copiar",
       "copied": "Copiado",
@@ -1588,11 +1597,7 @@
       "description": "El creador guardó cambios en algunos ítems después de que abriste esta colección. Revisa la última versión antes de aprobarla.",
       "confirm": "Revisar cambios"
     },
-    "enable_body": "Habilita la colección para que sus ítems se puedan mintear de nuevo, tal como se aprobaron por última vez. Los cambios que el creador no envió a revisión quedan afuera. Confirma en tu wallet.",
-    "note": {
-      "label": "Nota para el creador (opcional)",
-      "placeholder": "Algo que el creador deba saber o corregir más adelante"
-    }
+    "enable_body": "Habilita la colección para que sus ítems se puedan mintear de nuevo, tal como se aprobaron por última vez. Los cambios que el creador no envió a revisión quedan afuera. Confirma en tu wallet."
   },
   "item_size": {
     "label": "Tamaño del ítem",
@@ -1658,13 +1663,15 @@
     },
     "item_status": {
       "ready_to_publish": "Listo para publicar",
-      "under_review": "En revisión",
-      "rejected": "Rechazado",
-      "published": "Publicado",
-      "ready_to_push": "Listo para enviar cambios",
       "pending_mapping": "Falta el mapeo",
       "pending_migration": "Migración pendiente",
-      "retry": "No se pudo cargar · Reintentar"
+      "retry": "No se pudo cargar · Reintentar",
+      "ready_to_publish_hint": "Aún no se envió a revisión. Selecciónalo y publícalo para enviarlo al comité de curaduría.",
+      "under_review_hint": "Enviado al comité de curaduría. Hasta que se apruebe, sigue vigente la última versión aprobada, si la hay.",
+      "rejected_hint": "El comité de curaduría pidió cambios. Corrige el ítem y luego selecciónalo y envíalo para que se revise de nuevo.",
+      "ready_to_push_hint": "Cambios guardados pero aún no enviados al comité de curaduría. Selecciona el ítem y envía sus cambios para que se aprueben.",
+      "pending_mapping_hint": "Este ítem aún no tiene un mapeo de tokens. Agrega uno para publicarlo.",
+      "pending_migration_hint": "Se publicó antes de que existiera el mapeo de tokens. Agrega un mapeo y publica los cambios para que se revise."
     },
     "mapping": {
       "none": "Sin vincular",
@@ -1681,7 +1688,7 @@
     "filter": {
       "all": "Todos los ítems",
       "published": "Publicados",
-      "ready_to_push": "Listos para enviar cambios",
+      "ready_to_push": "Modificados",
       "pending_mapping": "Falta el mapeo",
       "pending_migration": "Migración pendiente",
       "draft": "Borrador",
@@ -2014,11 +2021,10 @@
   },
   "push_linked_modal": {
     "title": "Enviar cambios",
-    "description": "{count, plural, one {# ítem cambió} other {# ítems cambiaron}} desde la última aprobación. Para verlos en el mundo, deben revisarse y aprobarse de nuevo. ¿Los envías a revisión?",
+    "description": "{count, plural, one {# ítem vuelve} other {# ítems vuelven}} al comité de curaduría para su revisión. Cuando se aprueben, los cambios se verán en el mundo.",
     "terms": {
       "title": "Confirma tus datos",
-      "description": "Te escribiremos por correo sobre la revisión de tus cambios.",
-      "checkbox": "Garantizo que los ítems modificados cumplen plenamente los <terms>Términos de uso</terms> y la <policy>Política de contenido</policy>, que tengo los derechos de propiedad intelectual para crear wearables basados en esta colección NFT, y reconozco que la DAO puede rechazar la aprobación de los cambios."
+      "checkbox": "Garantizo que estos ítems cumplen plenamente los <terms>Términos de uso</terms> y la <policy>Política de contenido</policy>, que tengo los derechos de propiedad intelectual para crear wearables basados en esta colección NFT, y reconozco que la DAO puede rechazar su aprobación."
     },
     "submit": "Enviar a revisión",
     "running": {
@@ -2028,7 +2034,9 @@
     },
     "success": "{count, plural, one {# ítem enviado} other {# ítems enviados}} a revisión",
     "partial": "{count, plural, one {No se pudo enviar # ítem} other {No se pudieron enviar # ítems}} a revisión. Vuelve a intentarlo con esos.",
-    "error": "No pudimos enviar tus cambios. Inténtalo de nuevo."
+    "error": "No pudimos enviar tus cambios. Inténtalo de nuevo.",
+    "continue": "Continuar",
+    "terms_notice": "Al enviarlos, aceptas los <terms>Términos de uso</terms> y la <policy>Política de contenido</policy>, y confirmas que tienes los derechos de propiedad intelectual de esta colección de NFT."
   },
   "linked_approval_flow": {
     "root": {
@@ -2069,6 +2077,10 @@
     "has_video": {
       "title": "Estos ítems aún no se pueden aprobar",
       "description": "{items} incluyen un video de vista previa, que los servidores de contenido no aceptan en ítems vinculados. No se registró nada en la blockchain. El creador debe volver a subirlos sin el video."
+    },
+    "stale_hash": {
+      "title": "Hay que volver a guardar estos ítems",
+      "description": "El contenido enviado de {items} ya no coincide con el ítem, así que la aprobación fallaría. No se registró nada en la cadena. El creador debe abrir cada ítem y guardarlo; sigue en revisión y podrá aprobarse después."
     }
   },
   "review_flow": {
@@ -2077,7 +2089,6 @@
       "awaiting_curator": "La revisión automática pasó. Tu colección ahora espera la revisión de un curador.",
       "human_review": "Un curador revisará tu colección.",
       "needs_curator": "No se pudo hacer la revisión automática de tu colección. Ahora espera la revisión de un curador.",
-      "appealed": "Pediste una revisión humana. Un curador revisará tu colección.",
       "rejected_by_validator": "La revisión automática encontró problemas en tus ítems. Corrígelos y revisa de nuevo, o pide que un curador revise tu colección.",
       "rejected_by_curator": "Un curador pidió cambios en tu colección. Actualiza tus ítems y luego pide la revisión de nuevo.",
       "curator_comments": "{count, plural, one {Un curador te dejó un comentario} other {Un curador te dejó # comentarios}}"
@@ -2093,8 +2104,9 @@
       "title": "Algunos ítems necesitan tu atención",
       "intro": "Encontramos algunos problemas que hay que resolver antes de que tu colección pase a un curador. Corrígelos y revisa de nuevo, o pide una revisión de un curador si crees que se marcaron por error.",
       "request": "Pedir revisión de un curador",
-      "back": "Volver a la colección",
-      "see": "Ver comentarios"
+      "back": "Entendido",
+      "see": "Ver comentarios",
+      "unchecked": "La revisión automática no pudo comprobar este ítem"
     },
     "request": {
       "title": "¿Pedir una revisión de un curador?",
@@ -2106,11 +2118,11 @@
     },
     "sent": {
       "title": "¡Colección enviada a revisión!",
-      "description": "Tu colección se envió a un curador de Decentraland para su revisión. Las revisiones de curadores llevan más tiempo. Te avisaremos cuando termine, tanto si tu colección se aprueba como si necesita cambios."
+      "description": "Enviamos tu colección a un curador de Decentraland para su revisión, que puede tardar hasta 48 horas. Te avisaremos cuando termine, tanto si tu colección se aprueba como si necesita cambios."
     },
     "limit": {
       "title": "Alcanzaste el límite diario de revisiones automáticas",
-      "description": "Alcanzaste el límite de {max} revisiones automáticas por día. Puedes pedir una revisión manual a un curador de Decentraland, que puede tardar un poco más, o intentarlo de nuevo en {time}, cuando se reinicien tus revisiones.",
+      "description": "Alcanzaste el límite de {max} revisiones automáticas por día. Puedes pedir una revisión manual a un curador de Decentraland, que puede tardar un poco más, o esperar {time} para intentarlo de nuevo.",
       "description_wait": "Alcanzaste el límite de {max} revisiones automáticas por día. Vuelve a intentarlo en {time}, cuando se reinicien tus revisiones.",
       "reset_hours": "{count, plural, one {# hora} other {# horas}}",
       "reset_minutes": "{count, plural, one {# minuto} other {# minutos}}",
@@ -2119,20 +2131,17 @@
     },
     "additional": {
       "title": "Tu colección necesita una revisión adicional",
-      "description": "Parte del contenido de tu colección requiere una mirada más detallada. La enviamos a un curador de Decentraland para su revisión. Las revisiones de curadores llevan más tiempo. Te avisaremos cuando se apruebe o si hace falta algún cambio."
+      "description": "Parte del contenido de tu colección requiere una mirada más detallada. La enviamos a un curador de Decentraland para su revisión, que puede tardar hasta 48 horas. Te avisaremos cuando se apruebe o si hace falta algún cambio."
     },
-    "validate_again": "Revisar de nuevo",
-    "no_changes": "No hay cambios desde la última revisión automática. Actualiza tus ítems para revisar de nuevo.",
     "request_review": "Pedir revisión de un curador",
     "running": "Ya hay una revisión en curso. Inténtalo cuando termine.",
     "nothing_to_validate": "No hay nada nuevo para revisar automáticamente. Edita un ítem y publica tus cambios, o pide una revisión de un curador.",
     "busy": "La colección se está actualizando. Inténtalo de nuevo en un momento.",
     "appeal_open": "Ya se pidió una revisión de un curador para esta colección.",
     "appeal_error": "No pudimos enviar tu solicitud. Inténtalo de nuevo.",
-    "validation_started": "Revisión automática iniciada. Actualizaremos esta página cuando termine.",
     "validation_error": "No pudimos iniciar la revisión automática. Inténtalo de nuevo.",
     "view_comments": "{count, plural, one {Ver comentario} other {Ver comentarios}}",
-    "curator_replied": "Comentario del curador"
+    "curator_replied": "Un curador espera tu respuesta"
   },
   "review_stage_hint": {
     "rejected_by_validator": "Cambios pedidos por la revisión automática.",
@@ -2153,25 +2162,12 @@
     "other": "Otro"
   },
   "findings": {
-    "measured": "Medido: {measured}",
-    "limit": "Límite: {limit}",
-    "fix": "Cómo arreglarlo",
-    "docs": "Más información",
-    "severity": {
-      "error": "Error",
-      "warning": "Advertencia"
-    },
     "item_passed": "Aprobado",
-    "item_failed": "Rechazado",
     "item_unchecked": "Sin revisar",
     "unknown_item": "Ítem {id}",
     "visual_summary": "Revisión visual",
     "item_unsupported": "No se puede revisar automáticamente",
-    "item_error": "La revisión automática no pudo comprobarlo: {error}",
-    "body_shape": {
-      "male": "Masculino",
-      "female": "Femenino"
-    }
+    "item_error": "La revisión automática no pudo comprobarlo: {error}"
   },
   "reject_curation_modal": {
     "title": "Pedir cambios",
@@ -2185,7 +2181,13 @@
     "cancel": "Cancelar",
     "confirm": "Pedir cambios",
     "error": "No pudimos enviar el pedido. Inténtalo de nuevo.",
-    "success": "Se pidieron cambios en {collection}"
+    "success": "Se pidieron cambios en {collection}",
+    "discard": {
+      "title": "¿Descartar tus comentarios?",
+      "description": "Si sales ahora, los motivos y el mensaje que ingresaste no se conservarán.",
+      "leave": "Descartar",
+      "keep": "Seguir editando"
+    }
   },
   "automated_verdict": {
     "title": "Revisión automática",
@@ -2220,18 +2222,20 @@
       "publish": "al publicar",
       "retry": "pedida por el creador",
       "changes": "tras los cambios",
-      "sweep": "reenviada automáticamente"
+      "sweep": "reenviada automáticamente",
+      "edit": "tras editar un ítem"
     },
     "event": {
       "collection.published": "publicó la colección",
       "review.human_required": "Enviada al comité de curaduría (colección de terceros)",
       "review.human_required_unsupported": "Algunos ítems no se pueden revisar automáticamente, un curador los revisará",
+      "review.human_required_limit": "Se agotaron las revisiones automáticas del día, un curador revisará los cambios",
       "review.automated_started": "Revisión automática iniciada ({trigger})",
       "review.automated_passed": "La revisión automática pasó",
       "review.automated_rejected": "La revisión automática encontró problemas en {count, plural, one {# ítem} other {# ítems}}",
       "review.automated_error": "Revisión automática reiniciada",
       "review.automated_error_curator": "La revisión automática falló y se reintentará",
-      "review.appeal_requested": "pidió una revisión humana",
+      "review.appeal_requested": "pidió una revisión de un curador",
       "review.assigned": "asignó la revisión a {assignee}",
       "review.unassigned": "quitó la asignación de la revisión",
       "review.approved": "aprobó la colección",
@@ -2245,7 +2249,6 @@
       "review.comment": "comentó"
     },
     "show_findings": "Ver hallazgos",
-    "hide_findings": "Ocultar hallazgos",
     "comment": {
       "label_creator": "Escribe a los curadores",
       "label_curator": "Escribe al creador",
@@ -2260,5 +2263,18 @@
   },
   "item_thumbnail": {
     "generating": "Generando miniatura…"
+  },
+  "cancelled_listings": {
+    "collections": {
+      "title": "{count, plural, one {Se canceló # de tus publicaciones de ítems} other {Se cancelaron # de tus publicaciones de ítems}}",
+      "description": "Decentraland actualizó su marketplace, lo que canceló las publicaciones firmadas en la versión anterior. Abre cada colección para volver a poner sus ítems en venta.",
+      "listings": "{count, plural, one {# publicación} other {# publicaciones}}"
+    },
+    "collection": {
+      "title": "{count, plural, one {Se canceló # publicación de esta colección} other {Se cancelaron # publicaciones de esta colección}}",
+      "description": "Decentraland actualizó su marketplace, lo que canceló las publicaciones firmadas en la versión anterior. Vuelve a poner estos ítems en venta para que los compradores puedan seguir obteniéndolos.",
+      "previous_price": "Precio anterior:",
+      "put_on_sale": "Poner en venta de nuevo"
+    }
   }
 }

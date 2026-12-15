@@ -41,7 +41,12 @@ export enum FeatureFlag {
    * appeals. Mirrors the server's flag so the app never calls what the server doesn't serve. The reviews the
    * server runs in the background for the curators' channel have their own flag, which the app never reads.
    */
-  AUTO_CURATION_REVIEW_FLOW = 'auto-curation-review-flow'
+  AUTO_CURATION_REVIEW_FLOW = 'auto-curation-review-flow',
+  /**
+   * The notices about item listings the V1/V2 marketplace signature-index bump cancelled. Shared with the
+   * legacy builder, the marketplace and the Shop banners; turned on only after the bump.
+   */
+  CANCELLED_ORDERS_BANNER = 'cancelled-orders-banner'
 }
 
 /** Each flag lives under the application that owns it, and is fetched from that application's file. */
@@ -59,7 +64,8 @@ const APPLICATION: Record<FeatureFlag, string> = {
   [FeatureFlag.COLLECTION_DISCOUNTS]: 'builder',
   [FeatureFlag.SHOP_CREATOR_SALES]: 'dapps',
   [FeatureFlag.SHOP_LEGACY_COUPONS]: 'dapps',
-  [FeatureFlag.AUTO_CURATION_REVIEW_FLOW]: 'builder'
+  [FeatureFlag.AUTO_CURATION_REVIEW_FLOW]: 'builder',
+  [FeatureFlag.CANCELLED_ORDERS_BANNER]: 'dapps'
 }
 
 const TTL_MS = 60_000

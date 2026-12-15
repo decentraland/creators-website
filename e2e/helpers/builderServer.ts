@@ -127,6 +127,7 @@ export type RemoteCurationRow = {
   updated_at: string
 }
 
+const badRequest = (error: string): BuilderResponse => ({ status: 400, body: { ok: false, error } })
 const conflict = (error: string, data?: unknown): BuilderResponse => ({ status: 409, body: { ok: false, error, data } })
 const locked = (): BuilderResponse => ({ status: 423, body: { ok: false, error: 'The collection is locked' } })
 const LOCK_MS = 24 * 60 * 60 * 1000
@@ -174,6 +175,19 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
     return event
   }
 
+  // As the server counts them: every collection of the owner, since 00:00 UTC, not the server's own runs.
+  const SERVER_TRIGGERS: unknown[] = ['sweep', 'edit']
+  const DAILY_REVIEWS = 5
+  const reviewsUsedToday = (owner: string) => {
+    const dayStart = new Date(new Date().toISOString().slice(0, 10)).toISOString()
+    return events.filter(
+      event =>
+        event.type === 'review.automated_started' &&
+        event.created_at >= dayStart &&
+        !SERVER_TRIGGERS.includes(event.payload.trigger) &&
+        collections.get(event.collection_id)?.eth_address.toLowerCase() === owner.toLowerCase()
+    ).length
+  }
   const itemsOf = (collectionId: string) => [...items.values()].filter(item => item.collection_id === collectionId)
   const withCount = (row: RemoteCollectionRow): RemoteCollectionRow => ({
     ...row,
@@ -191,10 +205,12 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
   function listCollections(address: string, query: URLSearchParams): BuilderResponse {
     const q = query.get('q')?.toLowerCase()
     const published = query.get('is_published')
+    const contract = query.get('contract_address')?.toLowerCase()
     const owned = [...collections.values()]
       .filter(row => [row.eth_address, ...row.managers, ...row.minters].some(a => a.toLowerCase() === address))
       .filter(row => !q || row.name.toLowerCase().includes(q))
       .filter(row => published === null || String(row.is_published) === published)
+      .filter(row => !contract || row.contract_address?.toLowerCase() === contract)
     const counts = Object.fromEntries(STATUSES.map(s => [s, owned.filter(row => statusOf(row) === s).length]))
     const status = query.get('status')
     const type = query.get('type')
@@ -377,6 +393,21 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
         itemCurations.set(itemId, curation)
         return curation
       })
+      // The publish opens the collection's virtual curation, or only bumps the one it has.
+      const virtual = curations.get(id)
+      setCuration(
+        id,
+        virtual
+          ? { ...virtual, updated_at: now() }
+          : {
+              id: `curation-${id}`,
+              collection_id: id,
+              status: 'pending',
+              assignee: null,
+              created_at: now(),
+              updated_at: now()
+            }
+      )
       return ok({ collection: withCount(row), items: itemsOf(id), itemCurations: published })
     }
     if (method === 'POST' && sub === 'publish') {
@@ -394,7 +425,8 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
       row.forum_link = `https://forum.decentraland.org/t/e2e-${id}`
       return ok(row.forum_link)
     }
-    if (method === 'GET' && sub === 'events') return ok(paginate(eventsOf(id), query))
+    if (method === 'GET' && sub === 'events')
+      return ok({ ...paginate(eventsOf(id), query), reviewsUsedToday: reviewsUsedToday(row.eth_address) })
     if (method === 'POST' && sub === 'comments') {
       const { message, itemId } = body as { message: string; itemId?: string }
       const actor = (seed.committee ?? []).length > 0 ? 'curator' : 'creator'
@@ -419,6 +451,11 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
         updated_at: now()
       }
       setCuration(id, curation)
+      // Past the owner's daily limit a creator's changes go to a curator without an automated review.
+      if (!assignee && reviewsUsedToday(row.eth_address) >= DAILY_REVIEWS) {
+        recordEvent(id, 'changes.submitted', 'creator', { itemIds: itemsOf(id).map(item => item.id) })
+        recordEvent(id, 'review.human_required', 'system', { reason: 'limit_reached' })
+      }
       return ok(curation)
     }
     if (method === 'PATCH' && sub === 'curation') {
@@ -475,6 +512,23 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
       return ok(true)
     }
     if (method === 'GET' && sub === 'curation') return ok(itemCurations.get(id) ?? null)
+    // A new request for an item curated before (approved and edited, or rejected): no slot or cheque involved.
+    if (method === 'POST' && sub === 'curation') {
+      const latest = itemCurations.get(id)
+      if (!latest) return badRequest("Item curations can't be created for items that weren't curated before")
+      if (latest.status === 'pending') return badRequest('There is already an ongoing review request')
+      const curation: RemoteItemCurationRow = {
+        id: `item-curation-${id}-${Date.now()}`,
+        item_id: id,
+        status: 'pending',
+        content_hash: row.local_content_hash ?? null,
+        is_mapping_complete: !!row.mappings,
+        created_at: now(),
+        updated_at: now()
+      }
+      itemCurations.set(id, curation)
+      return ok(curation)
+    }
     if (method === 'PATCH' && sub === 'curation') {
       const current = itemCurations.get(id)
       if (!current) return notFound('item curation')

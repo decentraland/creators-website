@@ -4,7 +4,7 @@ import { setFeatureFlags } from '~/test/featureFlags'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { NO_EXPIRATION, formatDateValue, minExpirationDate, parseExpirationDate } from '~/lib/sales'
-import { SellItemModal } from './SellItemModal'
+import { SellItemModal, sellValuesForPrice } from './SellItemModal'
 import { useLocale } from '~/store/locale'
 import { ADDRESS, FRIEND, Providers, item, makeSession } from './testUtils'
 
@@ -243,5 +243,31 @@ describe('SellItemModal', () => {
     expect(screen.getByTestId('sell-cancel')).toBeDisabled()
     expect(submit()).toHaveAttribute('aria-busy', 'true')
     expect(screen.getByTestId('sell-item-modal-close')).toBeDisabled()
+  })
+})
+
+describe('sellValuesForPrice', () => {
+  const on = { creditsEnabled: true }
+
+  it('prefills a previous price in its own currency, or as a giveaway', () => {
+    expect(sellValuesForPrice({ kind: 'credits', credits: 25 }, on).price).toEqual({
+      currency: 'credits',
+      amount: '25'
+    })
+    expect(sellValuesForPrice({ kind: 'mana', manaWei: 3_000_000_000_000_000_000n }, on).price).toEqual({
+      currency: 'mana',
+      amount: '3'
+    })
+    expect(sellValuesForPrice({ kind: 'free' }, on)).toMatchObject({ free: true })
+  })
+
+  it('prefills a credits price in MANA at the oracle rate when credits cannot be listed', () => {
+    const price = { kind: 'credits' as const, credits: 25 }
+    // $2.50 at $0.27 per MANA, rounded up to the cent.
+    expect(sellValuesForPrice(price, { creditsEnabled: false, manaUsdRate: 270_000_000_000_000_000n }).price).toEqual({
+      currency: 'mana',
+      amount: '9.26'
+    })
+    expect(sellValuesForPrice(price, { creditsEnabled: false }).price).toEqual({ currency: 'mana', amount: '' })
   })
 })

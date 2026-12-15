@@ -27,7 +27,20 @@ export type CatalogRow = {
   tradeId: string | null
 }
 
-export type MarketSeed = { items?: MarketItem[]; catalog?: CatalogRow[]; coupons?: unknown[] }
+/** A trade cancelled by the marketplace's signature-index bump, as `GET /v1/cancelled-trades` reports it. */
+export type CancelledTrade = {
+  id: string
+  type: 'public_item_order'
+  asset: { contractAddress: string; itemId: string | null; tokenId: null; name: string | null; image: null }
+  price: { assetType: number; amount: string } | null
+}
+
+export type MarketSeed = {
+  items?: MarketItem[]
+  catalog?: CatalogRow[]
+  coupons?: unknown[]
+  cancelledTrades?: CancelledTrade[]
+}
 
 export type MarketResponse = { status: number; body: unknown }
 
@@ -40,6 +53,7 @@ export function createMarket(seed: MarketSeed = {}) {
   const trades = new Map<string, Record<string, unknown>>()
   let tradeCount = 0
   const coupons = [...(seed.coupons ?? [])] as Array<Record<string, unknown>>
+  const cancelledTrades = [...(seed.cancelledTrades ?? [])]
 
   const byContract = <T extends { contractAddress: string; itemId: string }>(rows: T[], query: URLSearchParams) =>
     rows.filter(
@@ -53,6 +67,21 @@ export function createMarket(seed: MarketSeed = {}) {
     if (method === 'GET' && path === '/v1/items') return { status: 200, body: { data: byContract(items, query) } }
     if (method === 'GET' && path === '/v3/catalog/unified') {
       return { status: 200, body: { data: byContract(catalog, query) } }
+    }
+    if (method === 'GET' && path === '/v1/cancelled-trades') {
+      // Only the trades still to be re-created: an item listed again drops out.
+      const pending = cancelledTrades.filter(
+        ({ asset }) =>
+          !items.some(
+            row =>
+              row.isOnSale &&
+              row.contractAddress.toLowerCase() === asset.contractAddress.toLowerCase() &&
+              row.itemId === asset.itemId
+          )
+      )
+      const first = Number(query.get('first') ?? 20)
+      const skip = Number(query.get('skip') ?? 0)
+      return { status: 200, body: { data: pending.slice(skip, skip + first), total: pending.length } }
     }
     if (method === 'GET' && path === '/v1/coupons') {
       const signer = query.get('signer')?.toLowerCase()
@@ -140,7 +169,7 @@ export function createMarket(seed: MarketSeed = {}) {
     }
   }
 
-  return { handle, applyTransaction, items, catalog, trades, coupons }
+  return { handle, applyTransaction, items, catalog, trades, coupons, cancelledTrades }
 }
 
 export type Market = ReturnType<typeof createMarket>

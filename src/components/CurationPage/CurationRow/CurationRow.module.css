@@ -252,11 +252,15 @@
 }
 
 .replied {
-  padding: 2px 8px;
+  /* Above the row's stretched link, so the tooltip gets the hover and the tap. */
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
   border-radius: var(--radius-pill);
   background: var(--color-warning-overlay);
   color: var(--color-warning-text);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
 }

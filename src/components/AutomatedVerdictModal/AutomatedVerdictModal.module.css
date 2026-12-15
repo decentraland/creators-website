@@ -113,6 +113,14 @@
   &::after {
     margin-left: 4px;
   }
+
+  &[data-static] {
+    cursor: default;
+
+    &::after {
+      content: none;
+    }
+  }
 }
 
 .groupSummary {

@@ -62,4 +62,35 @@ describe('review modal memory', () => {
     expect(wasReviewModalSeen('c9', 'handoff:e1')).toBe(true)
     expect(wasReviewModalSeen('c9', 'handoff:e2')).toBe(false)
   })
+
+  it("hides a read rejection's notice until the next rejection", async () => {
+    const { dismissReviewNotice, wasReviewNoticeDismissed } = await load()
+    dismissReviewNotice('c1', 'issues:e1')
+
+    expect(wasReviewNoticeDismissed('c1', 'issues:e1')).toBe(true)
+    expect(wasReviewNoticeDismissed('c1', 'issues:e2')).toBe(false)
+    expect(wasReviewNoticeDismissed('c2', 'issues:e1')).toBe(false)
+  })
+
+  it('keeps a notice hidden on the next visit, and apart from the modals', async () => {
+    const first = await load()
+    first.dismissReviewNotice('c1', 'fixes:r1:1')
+
+    const next = await load()
+    expect(next.wasReviewNoticeDismissed('c1', 'fixes:r1:1')).toBe(true)
+    expect(next.wasReviewModalSeen('c1', 'fixes:r1:1')).toBe(false)
+  })
+
+  it('keeps a notice hidden for the visit when the browser blocks storage', async () => {
+    const { dismissReviewNotice, wasReviewNoticeDismissed } = await load()
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError')
+    })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError')
+    })
+
+    expect(() => dismissReviewNotice('c9', 'issues:e1')).not.toThrow()
+    expect(wasReviewNoticeDismissed('c9', 'issues:e1')).toBe(true)
+  })
 })

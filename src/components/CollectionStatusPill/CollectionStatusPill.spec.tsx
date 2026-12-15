@@ -3,7 +3,7 @@ import { type ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TranslationProvider } from '~/intl'
-import { CurationStatus, type Collection } from '~/lib/collections'
+import { CollectionDisplayStatus, CurationStatus, type Collection } from '~/lib/collections'
 import { CollectionStatusPill } from './CollectionStatusPill'
 
 const underReview: Collection = {
@@ -47,5 +47,12 @@ describe('CollectionStatusPill', () => {
     renderPill({ collection: { ...underReview, curationStatus: CurationStatus.REJECTED } })
     expect(screen.getByTestId('collection-status')).toHaveAttribute('data-status', 'rejected')
     expect(screen.getByTestId('collection-status')).toHaveTextContent(/needs fixes/i)
+    expect(screen.getByTestId('collection-status-icon')).toBeInTheDocument()
+  })
+
+  it('calls a disabled collection Inactive, without an icon', () => {
+    renderPill({ collection: published, status: CollectionDisplayStatus.DISABLED })
+    expect(screen.getByTestId('collection-status')).toHaveTextContent(/inactive/i)
+    expect(screen.queryByTestId('collection-status-icon')).not.toBeInTheDocument()
   })
 })

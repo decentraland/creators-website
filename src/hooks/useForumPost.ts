@@ -16,7 +16,7 @@ import { profileQuery } from '~/hooks/useProfile'
 export function postToForum(
   queryClient: QueryClient,
   address: string,
-  collection: Collection,
+  collection: Pick<Collection, 'id' | 'forumLink'>,
   source: ForumPostSource
 ): Promise<void> {
   const key = ['collection', address, collection.id]

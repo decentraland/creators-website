@@ -10,7 +10,7 @@ import {
   useCollectionStatus,
   useSaveCollection
 } from '~/hooks/useCollection'
-import { BuilderServerError, ValidationLimitError, isCollectionBusy, isValidationRunning } from '~/lib/builder'
+import { BuilderServerError, isCollectionBusy, isValidationRunning } from '~/lib/builder'
 import { isSocialLogin } from '~/lib/auth'
 import { FeatureFlag } from '~/lib/featureFlags'
 import { getValidationStatus } from '~/lib/validation'
@@ -36,7 +36,7 @@ import { useManaUsdRate } from '~/hooks/useSales'
 import { type CollectionDiscount } from '~/lib/coupons'
 import { getMaticChainId } from '~/lib/publishCollection'
 import { canSendCollectionItems } from '~/lib/mint'
-import { ItemType, canEditItemDetails, canEditItemPrice, type Item } from '~/lib/items'
+import { ItemType, canEditItemDetails, canEditItemPrice, isItemSoldOut, type Item } from '~/lib/items'
 import {
   ITEM_TYPE_FILTERS,
   ItemTypeFilter,
@@ -52,6 +52,7 @@ import { useLockedCollectionDeployed, useSyncPublishedItems } from '~/hooks/useP
 import { usePublishInFlight } from '~/store/publishSync'
 import { useThumbnailEditor } from '~/hooks/useThumbnailEditor'
 import { useCollectionListings } from '~/hooks/useCollectionListings'
+import { useCancelledListings } from '~/hooks/useCancelledListings'
 import { useBeforeUnloadGuard } from '~/hooks/useBeforeUnloadGuard'
 import {
   DISCOUNT_OPENED_EVENT,
@@ -78,9 +79,7 @@ import {
   NOTE_MAX_LENGTH,
   VALIDATION_ATTEMPTS_PER_DAY,
   getAutomatedIssuesByItem,
-  countValidationAttempts,
-  hasChangesSinceVerdict,
-  startOfUtcDay
+  hasChangesSinceVerdict
 } from '~/lib/events'
 import { pageRangeLabel } from '~/lib/pagination'
 import { ITEM_EXTENSIONS, THUMBNAIL_PATH } from '~/lib/itemFiles'
@@ -114,12 +113,14 @@ import { useThirdParty } from '~/hooks/useLinkedCollection'
 import { getThirdPartyId, isThirdPartyManager } from '~/lib/thirdParty'
 import { AddItemsModal } from './AddItemsModal'
 import { LinkedCollectionView } from './LinkedCollectionView'
-import { ReviewFlow, type ReviewFlowRequest } from './ReviewFlow'
+import { CancelledItemsNotice } from './CancelledItemsNotice'
+import { DailyLimitModal, ReviewFlow, type ReviewFlowRequest } from './ReviewFlow'
 import { ItemActionsMenu } from './ItemActionsMenu'
 import { ItemListRow } from './ItemListRow'
 import { PublishCollectionModal, PublishSuccessModal, type PublishResume } from './PublishCollectionModal'
 import { ValidationGate } from './PublishCollectionModal/ValidationGate'
-import { SellItemFlow, UpdatePriceFlow } from './SellItemFlow'
+import { SellItemFlow, UpdatePriceFlow, sellValuesForPrice } from './SellItemFlow'
+import { type SalePrice } from '~/lib/sales'
 import { ManageRolesFlow } from './ManageRolesFlow'
 import { TransferOwnershipFlow } from './TransferOwnershipFlow'
 import { SendItemsFlow } from './SendItemsFlow'
@@ -153,7 +154,9 @@ const CollectionDetailPage = () => {
   const topUpReturn = useMemo(() => parseTopUpReturn(searchParams), [searchParams])
   const [addItemsFiles, setAddItemsFiles] = useState<File[] | null>(null)
   const [isDragging, setDragging] = useState(false)
-  const [sellingItem, setSellingItem] = useState<Item | null>(null)
+  // `price` prefills the form when the creator puts a cancelled listing on sale again.
+  const [selling, setSelling] = useState<{ item: Item; price?: SalePrice | null } | null>(null)
+  const setSellingItem = useCallback((item: Item) => setSelling({ item }), [])
   // The price dialog keeps the listing it opened with: the flow rewrites the listings cache itself.
   const [priceEdit, setPriceEdit] = useState<{ item: Item; listing: ItemListing & { tradeId: string } } | null>(null)
   const filesInputRef = useRef<HTMLInputElement>(null)
@@ -241,10 +244,15 @@ const CollectionDetailPage = () => {
   const [managingRoles, setManagingRoles] = useState<RoleKind | null>(null)
   const [isTransferring, setTransferring] = useState(false)
   const listingsQuery = useCollectionListings(withMarket ? standardCollection.contractAddress : undefined)
+  const cancelledListings = useCancelledListings(withMarket && isSeller ? address : undefined)
+  const relist = useCallback((item: Item, price: SalePrice | null) => setSelling({ item, price }), [])
   const listings = listingsQuery.data
   // `undefined` keeps the price cell blank while the catalog loads; a failed request shows no price rather than an error.
   const listingFor = (item: Item) =>
     listings ? (listings.get(item.tokenId ?? '') ?? null) : listingsQuery.isError ? null : undefined
+  // Gated like the item list's Put on sale, which hides for sold-out and listed items.
+  const canRelist = (item: Item) =>
+    isApprovedForSale && item.isPublished && !!item.tokenId && listingFor(item) === null && !isItemSoldOut(item)
   const discountFlags = useDiscountFlags()
   // Only the collection's creator can sign a discount over it: marketplace-server checks the on-chain creator.
   // While the Shop applies discounts, running ones stay listed and endable even with creation off here.
@@ -274,8 +282,14 @@ const CollectionDetailPage = () => {
     () => !!discountFlags.manaListings && [...(listings?.values() ?? [])].some(listing => listing.currency === 'mana'),
     [listings, discountFlags.manaListings]
   )
-  // Only once the modal is open: the rate is three contract reads, and only its preview needs it.
-  const manaRate = useManaUsdRate(discountOpen && reachesMana).data
+  // Read as the sell form reads it: credits stay offered while the flag loads.
+  const creditsFlag = useFeatureFlag(FeatureFlag.CREDITS_PRIMARY_LISTINGS)
+  const creditsEnabled = creditsFlag.isLoading || creditsFlag.enabled
+  // The rate is three contract reads: only once the discount modal is open and its preview needs it, or while a
+  // cancelled credits listing may have to be re-listed in MANA.
+  const manaRate = useManaUsdRate(
+    (discountOpen && reachesMana) || (!creditsEnabled && cancelledListings.length > 0)
+  ).data
   const sale = useMemo(
     () =>
       listings && standardCollection && allItems
@@ -304,10 +318,10 @@ const CollectionDetailPage = () => {
   const curationQuery = useCollectionCuration(curationAddress, standardCollection)
   const curation = curationQuery.data ?? null
   const eventsQuery = useCollectionEvents(curationAddress, standardCollection)
-  const { events } = eventsQuery
+  const { events, reviewsUsedToday: reviewsUsed } = eventsQuery
   const pushCuration = usePushCuration(address)
   // Sending changes for review runs the same item checks as publishing before its confirm modal.
-  const [pushView, setPushView] = useState<'closed' | 'gate' | 'confirm'>('closed')
+  const [pushView, setPushView] = useState<'closed' | 'gate' | 'limit' | 'confirm'>('closed')
   const hasUnsyncedItems = useMemo(
     () => [...syncs.values()].some(sync => sync.status === ItemSyncStatus.UNSYNCED),
     [syncs]
@@ -368,10 +382,11 @@ const CollectionDetailPage = () => {
   )
   // The same content always gets the same result, so another automated review waits for a saved or added item.
   const hasNewContent = useMemo(() => hasChangesSinceVerdict(events ?? [], allItems ?? []), [events, allItems])
-  const today = startOfUtcDay(Date.now())
-  const reviewsUsed = useMemo(() => countValidationAttempts(events ?? [], today), [events, today])
   // After a rejection the creator asks for a review again, whether it was the first one or a pushed update.
   const pushCopy = curation?.status === 'rejected' ? 'request_review' : 'push_changes'
+  // Past the day's automated reviews, changes still go: straight to a curator.
+  const pushToCurator = autoCuration && reviewsUsed >= VALIDATION_ATTEMPTS_PER_DAY
+  const pushDescription = autoCuration && !pushToCurator ? 'description_automated' : 'description'
   const rowStatuses = useMemo(
     () => new Map(results.map(item => [item.id, getItemRowStatus(item, syncs.get(item.id), curation)])),
     [results, syncs, curation]
@@ -738,7 +753,7 @@ const CollectionDetailPage = () => {
                   {t('collection_discount.create')}
                 </Button>
               )}
-              {showPushChanges && (
+              {showPushChanges && !showReviewAgain && (
                 <Tooltip
                   content={
                     reviewLocked
@@ -758,23 +773,22 @@ const CollectionDetailPage = () => {
                     data-testid="push-changes"
                     aria-disabled={pushBlocked || undefined}
                     onClick={() => {
-                      if (!pushBlocked) setPushView('gate')
+                      if (pushBlocked) return
+                      setPushView('gate')
+                      // The day's count spans the creator's collections and day: re-read it while the pre-step runs.
+                      if (autoCuration) void eventsQuery.refetch()
                     }}
                   >
                     {t(`collection_detail_page.${pushCopy}.action`)}
                   </Button>
                 </Tooltip>
               )}
-              {showReviewAgain && (
+              {showReviewAgain && hasNewContent && (
                 <Tooltip
-                  content={
-                    hasNewContent
-                      ? t('review_flow.attempts', {
-                          used: Math.min(reviewsUsed, VALIDATION_ATTEMPTS_PER_DAY),
-                          max: VALIDATION_ATTEMPTS_PER_DAY
-                        })
-                      : t('review_flow.no_changes')
-                  }
+                  content={t('review_flow.attempts', {
+                    used: Math.min(reviewsUsed, VALIDATION_ATTEMPTS_PER_DAY),
+                    max: VALIDATION_ATTEMPTS_PER_DAY
+                  })}
                   placement="bottom"
                   asChild
                   testId="validate-again-tooltip"
@@ -784,14 +798,22 @@ const CollectionDetailPage = () => {
                     variant="primary"
                     data-desktop-only
                     data-testid="validate-again"
-                    aria-disabled={!hasNewContent || undefined}
-                    onClick={() => {
-                      if (hasNewContent) setReviewRequest('validate')
-                    }}
+                    onClick={() => setReviewRequest('validate')}
                   >
-                    {t('review_flow.validate_again')}
+                    {t('collection_detail_page.request_review.action')}
                   </Button>
                 </Tooltip>
+              )}
+              {showReviewAgain && !hasNewContent && (
+                <Button
+                  type="button"
+                  variant="dark"
+                  data-desktop-only
+                  data-testid="request-curator-review-page"
+                  onClick={() => setReviewRequest('appeal')}
+                >
+                  {t('review_flow.request_review')}
+                </Button>
               )}
               {address && (
                 <CollectionActionsMenu
@@ -827,10 +849,22 @@ const CollectionDetailPage = () => {
               address={address}
               curation={curation}
               events={events}
+              reviewsUsedToday={reviewsUsed}
               items={allItems ?? []}
               canManage={canManage}
               request={reviewRequest}
               onRequestHandled={clearReviewRequest}
+            />
+          )}
+
+          {address && standardCollection && allItems && cancelledListings.length > 0 && (
+            <CancelledItemsNotice
+              address={address}
+              collection={standardCollection}
+              items={allItems}
+              listings={cancelledListings}
+              canRelist={canRelist}
+              onRelist={relist}
             />
           )}
 
@@ -1058,16 +1092,22 @@ const CollectionDetailPage = () => {
                 if (stage === ReviewStage.REJECTED_BY_CURATOR) {
                   closePush()
                   setReviewRequest('appeal')
+                } else if (pushToCurator) {
+                  setPushView('limit')
+                  track('Review Modal Opened', { collectionId: collection.id, stage, modal: 'limit' })
                 } else setPushView('confirm')
               }}
               onClose={closePush}
             />
           )}
+          {pushView === 'limit' && (
+            <DailyLimitModal attemptsUsed={reviewsUsed} onContinue={() => setPushView('confirm')} onClose={closePush} />
+          )}
           {pushView === 'confirm' && (
             <ConfirmModal
               icon={<SyncIcon />}
               title={t(`collection_detail_page.${pushCopy}.title`)}
-              description={t(`collection_detail_page.${pushCopy}.description`)}
+              description={t(`collection_detail_page.${pushCopy}.${pushDescription}`)}
               error={pushCuration.isError ? t(`collection_detail_page.${pushCopy}.error`) : null}
               busy={pushCuration.isPending}
               onClose={closePush}
@@ -1077,7 +1117,7 @@ const CollectionDetailPage = () => {
                 testId: 'push-changes-cancel'
               }}
               confirm={{
-                label: t(`collection_detail_page.${pushCopy}.confirm`),
+                label: t(`collection_detail_page.${pushCopy}.${pushToCurator ? 'confirm_curator' : 'confirm'}`),
                 onClick: () =>
                   pushCuration.mutate(
                     { collection, note: (withPushNote && pushNote.trim()) || undefined },
@@ -1086,12 +1126,9 @@ const CollectionDetailPage = () => {
                         closePush()
                         showToast(t(`collection_detail_page.${pushCopy}.success`))
                       },
-                      // The automated review answers for itself: the day's reviews are spent, or one is running.
+                      // The automated review answers for itself while one is running.
                       onError: error => {
-                        if (error instanceof ValidationLimitError) {
-                          closePush()
-                          setReviewRequest('limit')
-                        } else if (isValidationRunning(error)) {
+                        if (isValidationRunning(error)) {
                           closePush()
                           showToast(t('review_flow.running'), { type: 'warn' })
                         } else if (isCollectionBusy(error)) {
@@ -1183,13 +1220,16 @@ const CollectionDetailPage = () => {
               onClose={() => setEndingDiscount(null)}
             />
           )}
-          {sellingItem && session && (
+          {selling && session && (
             <SellItemFlow
-              item={sellingItem}
+              item={selling.item}
               collection={collection}
               session={session}
-              hasPendingChanges={hasPendingChanges(syncs.get(sellingItem.id)?.status)}
-              onClose={() => setSellingItem(null)}
+              hasPendingChanges={hasPendingChanges(syncs.get(selling.item.id)?.status)}
+              initialValues={
+                selling.price ? sellValuesForPrice(selling.price, { creditsEnabled, manaUsdRate: manaRate }) : undefined
+              }
+              onClose={() => setSelling(null)}
             />
           )}
         </>

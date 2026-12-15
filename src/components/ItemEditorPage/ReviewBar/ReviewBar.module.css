@@ -75,13 +75,33 @@
   &[aria-disabled] {
     cursor: default;
   }
-  &[data-awaited] {
-    border-color: var(--color-warning-text);
-    color: var(--color-warning-text);
-  }
 
   @media (max-width: 768px) {
     min-height: 44px;
+  }
+}
+
+.iconChip {
+  position: relative;
+  flex-shrink: 0;
+  justify-content: center;
+  width: 36px;
+  padding: 0;
+
+  /* The tooltip and the label say the creator replied; the dot sits on the round border. */
+  &[data-awaited]::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--radius-pill);
+    background: var(--color-dcl-red);
+  }
+
+  @media (max-width: 768px) {
+    width: 44px;
   }
 }
 

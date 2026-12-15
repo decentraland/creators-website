@@ -17,7 +17,7 @@
       "draft": "Draft ({count})",
       "under_review": "Under review ({count})",
       "rejected": "Needs fixes ({count})",
-      "disabled": "Paused ({count})",
+      "disabled": "Inactive ({count})",
       "linked": "Linked ({count})"
     },
     "view_mode": "View mode",
@@ -74,8 +74,8 @@
     "under_review_hint": "Your collection is being reviewed for approval. We’ll notify you once the review is complete.",
     "published": "Published",
     "rejected": "Needs fixes",
-    "disabled": "Paused",
-    "disabled_hint": "Your collection was paused by the curation team. Please get in touch with your assigned curator to review it.",
+    "disabled": "Inactive",
+    "disabled_hint": "Your collection was deactivated by the curation team. Please get in touch with your assigned curator to review it.",
     "linked": "Linked"
   },
   "pagination": {
@@ -314,7 +314,9 @@
       "action": "Publish changes",
       "title": "Publish changes",
       "description": "Your changes will be reviewed by the curation committee. Until the changes are approved, buyers get the last approved version of your items.",
+      "description_automated": "An automated review checks your changes first, then the curation committee approves them. Until the changes are approved, buyers get the last approved version of your items.",
       "confirm": "Send for review",
+      "confirm_curator": "Send to a curator",
       "cancel": "Cancel",
       "error": "We couldn't send your changes for review. Please try again.",
       "success": "Your changes were sent for review"
@@ -323,7 +325,9 @@
       "action": "Request review again",
       "title": "Request review again",
       "description": "The curation committee will review your collection again. Make sure you've made the fixes they asked for first.",
+      "description_automated": "An automated review checks your collection again first, then the curation committee reviews it. Make sure you've fixed the issues first.",
       "confirm": "Request review",
+      "confirm_curator": "Send to a curator",
       "cancel": "Cancel",
       "error": "We couldn't request a new review. Please try again.",
       "success": "Your collection was sent for review"
@@ -747,7 +751,12 @@
         "new": "New",
         "changes": "Changes"
       },
-      "reviewed": "Reviewed"
+      "reviewed": "Reviewed",
+      "feedback": {
+        "automated": "{count, plural, =0 {Automated review requested fixes} one {Issues found in # item} other {Issues found in # items}}",
+        "curator": "A curator requested fixes",
+        "open": "View feedback"
+      }
     },
     "picker": {
       "title": "Collections",
@@ -1002,10 +1011,7 @@
         "pending": "Enabling third party…"
       }
     },
-    "read_only_reviewing": "This item is read-only while the collection's automated review runs.",
-    "curator_request": {
-      "title": "A curator requested fixes"
-    }
+    "read_only_reviewing": "This item is read-only while the collection's automated review runs."
   },
   "zoom_controls": {
     "in": "Zoom in",
@@ -1523,6 +1529,7 @@
   "approval_flow": {
     "title": "Approve Collection",
     "cancel": "Cancel",
+    "got_it": "Got it",
     "loading": "Checking the collection's items…",
     "signature_title": "Signature required",
     "columns": {
@@ -1577,6 +1584,8 @@
       "rescue": "Something went wrong while approving the items on the collection contract. Please try again later.",
       "deploy": "Something went wrong while uploading the items. Please try again later.",
       "approve": "Something went wrong while enabling the collection. Please try again later.",
+      "rate_limited": "The content server is limiting uploads from your network, so the remaining items were not sent. The ones already uploaded are kept. Please try again later.",
+      "rate_limited_wait": "The content server is limiting uploads from your network, so the remaining items were not sent. The ones already uploaded are kept. Try again in about {time}.",
       "details": "Error details",
       "copy": "Copy",
       "copied": "Copied",
@@ -1588,11 +1597,7 @@
       "description": "The creator saved changes to some items after you opened this collection. Review the latest version before approving it.",
       "confirm": "Review changes"
     },
-    "enable_body": "Enable the collection so its items can be minted again, as last approved. Changes the creator hasn't sent for review stay out. Please confirm in your wallet.",
-    "note": {
-      "label": "Note for the creator (optional)",
-      "placeholder": "Anything the creator should know or fix later"
-    }
+    "enable_body": "Enable the collection so its items can be minted again, as last approved. Changes the creator hasn't sent for review stay out. Please confirm in your wallet."
   },
   "item_size": {
     "label": "Item size",
@@ -1658,13 +1663,15 @@
     },
     "item_status": {
       "ready_to_publish": "Ready to publish",
-      "under_review": "Under review",
-      "rejected": "Rejected",
-      "published": "Published",
-      "ready_to_push": "Ready to push changes",
       "pending_mapping": "Pending mapping",
       "pending_migration": "Pending migration",
-      "retry": "Couldn't load · Retry"
+      "retry": "Couldn't load · Retry",
+      "ready_to_publish_hint": "Not sent for review yet. Select it and publish it to send it to the curation committee.",
+      "under_review_hint": "Sent to the curation committee. Until it's approved, the last approved version, if any, stays live.",
+      "rejected_hint": "The curation committee requested fixes. Fix the item, then select it and push it to send it for review again.",
+      "ready_to_push_hint": "Changes saved but not sent to the curation committee yet. Select the item and push its changes to get them approved.",
+      "pending_mapping_hint": "This item has no token mapping yet. Add one to publish it.",
+      "pending_migration_hint": "Published before token mappings existed. Add a mapping and publish the changes to get it reviewed."
     },
     "mapping": {
       "none": "No mapping",
@@ -1681,7 +1688,7 @@
     "filter": {
       "all": "All items",
       "published": "Published",
-      "ready_to_push": "Ready to push changes",
+      "ready_to_push": "Modified",
       "pending_mapping": "Pending mapping",
       "pending_migration": "Pending migration",
       "draft": "Draft",
@@ -2014,11 +2021,10 @@
   },
   "push_linked_modal": {
     "title": "Push changes",
-    "description": "{count, plural, one {# item has} other {# items have}} changed since curation last approved them. To show the changes in world, they must be reviewed and approved again. Push them for review?",
+    "description": "{count, plural, one {# item goes} other {# items go}} back to the curation committee for review. Once approved, the changes show in world.",
     "terms": {
       "title": "Confirm your details",
-      "description": "We'll email you about the review of your changes.",
-      "checkbox": "I warrant that the changed items fully comply with the <terms>Terms of Use</terms> and <policy>Content Policy</policy>, that I hold the IP rights to create wearables based on this NFT collection, and I acknowledge that the DAO may refuse to approve the changes."
+      "checkbox": "I warrant that these items fully comply with the <terms>Terms of Use</terms> and <policy>Content Policy</policy>, that I hold the IP rights to create wearables based on this NFT collection, and I acknowledge that the DAO may refuse to approve them."
     },
     "submit": "Push for review",
     "running": {
@@ -2028,7 +2034,9 @@
     },
     "success": "{count, plural, one {# item sent} other {# items sent}} for review",
     "partial": "{count, plural, one {# item couldn't be sent} other {# items couldn't be sent}} for review. Try again for those.",
-    "error": "We couldn't send your changes. Please try again."
+    "error": "We couldn't send your changes. Please try again.",
+    "continue": "Continue",
+    "terms_notice": "By sending them you accept the <terms>Terms of Use</terms> and <policy>Content Policy</policy> and confirm you hold the IP rights for this NFT collection."
   },
   "linked_approval_flow": {
     "root": {
@@ -2069,6 +2077,10 @@
     "has_video": {
       "title": "These items can't be approved yet",
       "description": "{items} include a preview video, which the content servers don't accept for linked items. Nothing was put on chain. The creator needs to upload them again without the video."
+    },
+    "stale_hash": {
+      "title": "These items need to be saved again",
+      "description": "The content submitted for {items} no longer matches the item, so approving would fail. Nothing was put on chain. The creator needs to open each item and save it; it stays in review and can be approved afterwards."
     }
   },
   "review_flow": {
@@ -2077,7 +2089,6 @@
       "awaiting_curator": "Automated review passed. Your collection is now waiting for a curator's review.",
       "human_review": "A curator will review your collection.",
       "needs_curator": "The automated review couldn't run on your collection. It's now waiting for a curator's review.",
-      "appealed": "You asked for a human review. A curator will look at your collection.",
       "rejected_by_validator": "The automated review found issues in your items. Fix them and review again, or ask a curator to review your collection.",
       "rejected_by_curator": "A curator requested fixes on your collection. Update your items, then request review again.",
       "curator_comments": "{count, plural, one {A curator left you a comment} other {A curator left you # comments}}"
@@ -2093,8 +2104,9 @@
       "title": "Some items need your attention",
       "intro": "We found a few issues that need to be resolved before your collection can move on to a curator. Fix them and review again, or request a curator review if you think they were flagged by mistake.",
       "request": "Request curator review",
-      "back": "Back to collection",
-      "see": "View feedback"
+      "back": "Got it",
+      "see": "View feedback",
+      "unchecked": "The automated review couldn't check this item"
     },
     "request": {
       "title": "Request curator review?",
@@ -2106,11 +2118,11 @@
     },
     "sent": {
       "title": "Collection sent for review!",
-      "description": "Your collection has been sent to a Decentraland curator for review. Curator reviews take more time. We'll notify you once the review is complete, whether your collection is approved or needs changes."
+      "description": "We've sent your collection to a Decentraland curator for review, which may take up to 48 hours. We'll notify you once the review is complete, whether your collection is approved or needs changes."
     },
     "limit": {
       "title": "Daily automated review limit reached",
-      "description": "You've reached the limit of {max} automated reviews per day. You can request a manual review from a Decentraland curator, which may take a little longer, or try again in {time}, when your reviews reset.",
+      "description": "You've reached the limit of {max} automated reviews per day. You can request a manual review from a Decentraland curator, which may take a little longer, or wait {time} to try again.",
       "description_wait": "You've reached the limit of {max} automated reviews per day. Try again in {time}, when your reviews reset.",
       "reset_hours": "{count, plural, one {# hour} other {# hours}}",
       "reset_minutes": "{count, plural, one {# minute} other {# minutes}}",
@@ -2119,20 +2131,17 @@
     },
     "additional": {
       "title": "Your collection needs an additional review",
-      "description": "Some content in your collection requires a closer look. We've sent it to a Decentraland curator for review. Curator reviews take more time. We'll notify you once it's approved or if any changes are needed."
+      "description": "Some content in your collection requires a closer look. We've sent it to a Decentraland curator for review, which may take up to 48 hours. We'll notify you once it's approved or if any changes are needed."
     },
-    "validate_again": "Review again",
-    "no_changes": "Nothing has changed since the last automated review. Update your items to review again.",
     "request_review": "Request curator review",
     "running": "A review is already running. Try again when it finishes.",
     "nothing_to_validate": "There's nothing new for the automated review. Edit an item and publish your changes, or request a curator review.",
     "busy": "The collection is being updated, try again in a moment.",
     "appeal_open": "A curator review was already requested for this collection.",
     "appeal_error": "We couldn't send your request. Please try again.",
-    "validation_started": "Automated review started. We'll update this page when it finishes.",
     "validation_error": "We couldn't start the automated review. Please try again.",
     "view_comments": "{count, plural, one {View comment} other {View comments}}",
-    "curator_replied": "Curator comment"
+    "curator_replied": "A curator is waiting for your reply"
   },
   "review_stage_hint": {
     "rejected_by_validator": "Fixes requested by the automated review.",
@@ -2153,25 +2162,12 @@
     "other": "Other"
   },
   "findings": {
-    "measured": "Measured: {measured}",
-    "limit": "Limit: {limit}",
-    "fix": "How to fix",
-    "docs": "Learn more",
-    "severity": {
-      "error": "Error",
-      "warning": "Warning"
-    },
     "item_passed": "Passed",
-    "item_failed": "Failed",
     "item_unchecked": "Not checked",
     "unknown_item": "Item {id}",
     "visual_summary": "Visual review",
     "item_unsupported": "Not covered by the automated review",
-    "item_error": "The automated review couldn't check it: {error}",
-    "body_shape": {
-      "male": "Male",
-      "female": "Female"
-    }
+    "item_error": "The automated review couldn't check it: {error}"
   },
   "reject_curation_modal": {
     "title": "Request fixes",
@@ -2185,7 +2181,13 @@
     "cancel": "Cancel",
     "confirm": "Request fixes",
     "error": "We couldn't send the request. Please try again.",
-    "success": "Fixes requested on {collection}"
+    "success": "Fixes requested on {collection}",
+    "discard": {
+      "title": "Discard your feedback?",
+      "description": "If you leave now, the reasons and message you entered won't be kept.",
+      "leave": "Discard",
+      "keep": "Keep editing"
+    }
   },
   "automated_verdict": {
     "title": "Automated review",
@@ -2220,18 +2222,20 @@
       "publish": "on publish",
       "retry": "requested by the creator",
       "changes": "after changes",
-      "sweep": "resent automatically"
+      "sweep": "resent automatically",
+      "edit": "after an item was edited"
     },
     "event": {
       "collection.published": "published the collection",
       "review.human_required": "Sent to the curation committee (third-party collection)",
       "review.human_required_unsupported": "Some items can't go through the automated review, a curator will review them",
+      "review.human_required_limit": "Today's automated reviews were used up, a curator will review the changes",
       "review.automated_started": "Automated review started ({trigger})",
       "review.automated_passed": "Automated review passed",
       "review.automated_rejected": "Automated review found issues in {count, plural, one {# item} other {# items}}",
       "review.automated_error": "Automated review restarted",
       "review.automated_error_curator": "Automated review failed and will be retried",
-      "review.appeal_requested": "requested a human review",
+      "review.appeal_requested": "requested a curator review",
       "review.assigned": "assigned the review to {assignee}",
       "review.unassigned": "unassigned the review",
       "review.approved": "approved the collection",
@@ -2245,7 +2249,6 @@
       "review.comment": "commented"
     },
     "show_findings": "Show findings",
-    "hide_findings": "Hide findings",
     "comment": {
       "label_creator": "Write to the curators",
       "label_curator": "Write to the creator",
@@ -2260,5 +2263,18 @@
   },
   "item_thumbnail": {
     "generating": "Generating thumbnail…"
+  },
+  "cancelled_listings": {
+    "collections": {
+      "title": "{count, plural, one {# of your item listings was cancelled} other {# of your item listings were cancelled}}",
+      "description": "Decentraland upgraded its marketplace, which cancelled the listings signed on the previous version. Open each collection to put its items on sale again.",
+      "listings": "{count, plural, one {# listing} other {# listings}}"
+    },
+    "collection": {
+      "title": "{count, plural, one {# listing in this collection was cancelled} other {# listings in this collection were cancelled}}",
+      "description": "Decentraland upgraded its marketplace, which cancelled the listings signed on the previous version. Put these items on sale again so buyers can keep getting them.",
+      "previous_price": "Previous price:",
+      "put_on_sale": "Put on sale again"
+    }
   }
 }

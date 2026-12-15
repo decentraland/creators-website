@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { LinkIcon } from '~/components/Icons'
+import { AlertIcon, LinkIcon } from '~/components/Icons'
 import { useTranslation } from '~/intl'
 import { InfoTooltip } from '~/components/Tooltip'
 import { CollectionDisplayStatus, getCollectionDisplayStatus, type Collection } from '~/lib/collections'
@@ -18,7 +18,8 @@ export function CollectionStatusPill({ collection, status: statusOverride, hint 
   const status = statusOverride ?? getCollectionDisplayStatus(collection)
   return (
     <span className={styles.pill} data-testid="collection-status" data-status={status}>
-      {status === CollectionDisplayStatus.LINKED && <LinkIcon aria-hidden />}
+      {status === CollectionDisplayStatus.REJECTED && <AlertIcon data-testid="collection-status-icon" />}
+      {status === CollectionDisplayStatus.LINKED && <LinkIcon aria-hidden data-testid="collection-status-icon" />}
       {t(`collection_status.${status}`)}
       {hint && <InfoTooltip placement="right" content={hint} testId="collection-status-hint" />}
     </span>

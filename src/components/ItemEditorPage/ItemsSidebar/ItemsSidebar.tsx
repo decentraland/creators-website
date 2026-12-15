@@ -13,7 +13,10 @@ import {
   GraphicEqIcon as PlayingIcon,
   KeyboardDoubleArrowLeftIcon as CollapseIcon,
   KeyboardDoubleArrowRightIcon as ExpandIcon,
+  ChevronRightIcon,
+  ContentCopyIcon,
   EditIcon,
+  ErrorOutlineIcon as FeedbackIcon,
   FemaleIcon,
   MaleIcon,
   VisibilityIcon as DressedIcon,
@@ -24,10 +27,14 @@ import { Tooltip } from '~/components/Tooltip'
 import { useScrollFades } from '~/hooks/useScrollFades'
 import { useTranslation } from '~/intl'
 import { track } from '~/lib/analytics'
+import { shortenAddress } from '~/lib/address'
 import { getContentsStorageUrl } from '~/lib/builder'
+import { copyToClipboard } from '~/lib/clipboard'
 import { isLinkedCollection, type Collection, type CollectionDisplayStatus } from '~/lib/collections'
 import { groupItemsByType, hasRepresentationFor, type EditorMode } from '~/lib/itemEditor'
 import { BodyShapeType, ItemType, getItemBodyShapeType, isSmartWearable, type Item } from '~/lib/items'
+import { useNotifications } from '~/lib/notifications'
+import { REGISTRY_NETWORKS } from '~/lib/thirdParty'
 import { EditorSection } from '../EditorSection'
 import { cx } from '~/lib/cx'
 import styles from './ItemsSidebar.module.css'
@@ -67,7 +74,16 @@ type Props = {
    * changes) and the rest of the collection, ticking the ones the curator has opened.
    */
   review?: { pendingIds: ReadonlySet<string>; reviewedIds: ReadonlySet<string> }
+  /** The fixes the last review asked of the creator, kept at hand while they work; opens the activity. */
+  feedback?: ReviewFeedback
   testId?: string
+}
+
+export type ReviewFeedback = {
+  source: 'automated' | 'curator'
+  /** Items the automated review found issues in; a curator's request is about the whole collection. */
+  itemCount: number
+  onOpen: () => void
 }
 
 export function ItemsSidebar({
@@ -91,9 +107,11 @@ export function ItemsSidebar({
   onToggleDressed,
   onToggleEmotePlay,
   review,
+  feedback,
   testId = 'items-sidebar'
 }: Props) {
   const { t } = useTranslation()
+  const showToast = useNotifications(state => state.showToast)
   const listRef = useRef<HTMLDivElement>(null)
   useScrollFades(listRef, 'y')
   // A selection made elsewhere (a freshly added item, a deep link) can sit outside the scrolled list.
@@ -115,6 +133,15 @@ export function ItemsSidebar({
   )
   const grouped = groups.wearables.length > 0 && groups.emotes.length > 0
   const showAddItems = mode === 'edit' && canAddItems
+  const linkedNetwork = collection.linkedContractNetwork
+  const linkedAddress = collection.linkedContractAddress
+
+  async function copyLinkedContract() {
+    if (!linkedAddress) return
+    track('Copy linked contract address', { collectionId: collection.id, network: linkedNetwork })
+    if (await copyToClipboard(linkedAddress)) showToast(t('linked_collection.contract_copied'))
+    else showToast(t('collection_detail_page.actions.copy_failed'), { type: 'error' })
+  }
 
   function onRowClick(item: Item) {
     if (item.id !== selectedId) {
@@ -306,6 +333,67 @@ export function ItemsSidebar({
               )}
             </div>
           </div>
+          {isLinkedCollection(collection) && linkedNetwork && linkedAddress && (
+            <dl className={styles.linkedContract} data-testid={`${testId}-linked-contract`}>
+              <div className={styles.linkedField}>
+                <dt>{t('linked_collection.network')}</dt>
+                <dd data-testid={`${testId}-linked-network`}>
+                  {REGISTRY_NETWORKS.has(linkedNetwork)
+                    ? t(`linked_collection.networks.${linkedNetwork}`)
+                    : linkedNetwork}
+                </dd>
+              </div>
+              <div className={styles.linkedField}>
+                <dt>{t('linked_collection.contract')}</dt>
+                <dd title={linkedAddress} data-testid={`${testId}-linked-contract-address`}>
+                  {shortenAddress(linkedAddress)}
+                  <button
+                    className={styles.copyButton}
+                    type="button"
+                    aria-label={t('linked_collection.copy_contract')}
+                    data-testid={`${testId}-copy-linked-contract`}
+                    onClick={() => void copyLinkedContract()}
+                  >
+                    <ContentCopyIcon fontSize="small" />
+                  </button>
+                </dd>
+              </div>
+            </dl>
+          )}
+          {feedback && mode === 'edit' && (
+            <div className={styles.feedback} data-source={feedback.source} data-testid={`${testId}-feedback`}>
+              {collapsed ? (
+                <Tooltip
+                  content={t(`item_editor.sidebar.feedback.${feedback.source}`, { count: feedback.itemCount })}
+                  placement="right"
+                  asChild
+                  testId={`${testId}-feedback-tooltip`}
+                >
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon"
+                    aria-label={t('item_editor.sidebar.feedback.open')}
+                    data-testid={`${testId}-feedback-open`}
+                    onClick={feedback.onOpen}
+                  >
+                    <FeedbackIcon fontSize="small" />
+                  </Button>
+                </Tooltip>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.feedbackRow}
+                  data-testid={`${testId}-feedback-open`}
+                  onClick={feedback.onOpen}
+                >
+                  <FeedbackIcon fontSize="small" aria-hidden />
+                  <span>{t(`item_editor.sidebar.feedback.${feedback.source}`, { count: feedback.itemCount })}</span>
+                  <ChevronRightIcon fontSize="small" aria-hidden />
+                </button>
+              )}
+            </div>
+          )}
           {showAddItems && (
             <div className={styles.headerMeta}>
               {collapsed ? (

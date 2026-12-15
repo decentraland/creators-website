@@ -81,7 +81,7 @@
   position: absolute;
   top: 8px;
   left: 8px;
-  /* The mosaic behind is arbitrary art: the tint alone would not keep the label readable. */
+  /* The mosaic behind is arbitrary art: the tint alone would not keep the icon readable. */
   background: var(--color-overlay);
 }
 

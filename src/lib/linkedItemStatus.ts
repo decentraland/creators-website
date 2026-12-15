@@ -16,7 +16,7 @@ export type ItemCuration = {
 }
 
 export enum LinkedItemStatus {
-  /** Never sent for review (or its last request was rejected). */
+  /** Never sent for review. */
   READY_TO_PUBLISH = 'ready_to_publish',
   UNDER_REVIEW = 'under_review',
   REJECTED = 'rejected',
@@ -50,18 +50,21 @@ export function getLinkedItemStatus(item: Item, curation: ItemCuration | null | 
   return LinkedItemStatus.READY_TO_PUBLISH
 }
 
-/** Items that go through the publish flow (a cheque and, when slots are missing, a fee). */
+/** Items that go through the publish flow (a cheque and, when slots are missing, a fee): never-submitted ones only. */
 export function canPublishLinkedItem(status: LinkedItemStatus): boolean {
-  return status === LinkedItemStatus.READY_TO_PUBLISH || status === LinkedItemStatus.REJECTED
+  return status === LinkedItemStatus.READY_TO_PUBLISH
 }
 
 /**
- * Items whose changes can be sent for review again without a cheque (legacy isAllowedToPushChanges): approved
- * ones whose builder copy no longer matches what curation last saw.
+ * Items that can be sent for review again without a cheque: rejected ones, whose slot their first submission already
+ * took, and (legacy isAllowedToPushChanges) approved ones whose builder copy no longer matches what curation last saw.
  */
 export function canPushLinkedItem(item: Item, curation: ItemCuration | null | undefined): boolean {
-  if (!item.isApproved || !curation) return false
-  if (curation.status === CurationStatus.REJECTED) return false
+  if (!curation) return false
+  // Like a publish, a re-send needs the item's mapping complete.
+  if (curation.status === CurationStatus.REJECTED)
+    return getLinkedItemStatus(item, curation) === LinkedItemStatus.REJECTED
+  if (!item.isApproved) return false
   // Already sent: the pending request holds this very content.
   if (curation.status === CurationStatus.PENDING && curation.contentHash === item.currentContentHash) return false
   if (item.currentContentHash !== item.catalystContentHash) return true

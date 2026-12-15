@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { type ComponentProps } from 'react'
+import { StrictMode, type ComponentProps } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TranslationProvider } from '~/intl'
@@ -72,6 +72,23 @@ beforeEach(() => {
 })
 
 describe('ValidationGate', () => {
+  it('decides once, even when the page re-renders it before the decision lands', () => {
+    const ready = { isValidating: false, results: [{ item: clean, issues: [] }] }
+    const props = { collectionId: 'c1', flow: 'push_changes' as const, blockOnErrors: false, onClose }
+    const { rerender } = render(
+      <StrictMode>
+        <ValidationGate {...props} validation={ready} onPass={() => onPass()} />
+      </StrictMode>,
+      { wrapper: TranslationProvider }
+    )
+    rerender(
+      <StrictMode>
+        <ValidationGate {...props} validation={ready} onPass={() => onPass()} />
+      </StrictMode>
+    )
+    expect(onPass).toHaveBeenCalledTimes(1)
+  })
+
   it('waits for the checks and passes straight through when every item is clean', () => {
     const { update } = renderGate()
     expect(screen.getByTestId('publish-validating')).toBeInTheDocument()
