@@ -1,6 +1,7 @@
 // The rule book call itself, shared by the worker and the inline fallback. Its input and output are plain,
 // structured-clonable data so a run can cross the worker boundary.
 import { type Finding, type Group } from '@dcl-regenesislabs/wearable-validator'
+import { titlesOf } from './checkTitles'
 
 export type RuleBookJob =
   | { kind: 'model'; files: Map<string, Uint8Array>; metadata: unknown; category?: string }
@@ -38,10 +39,6 @@ export async function runRuleBook(job: RuleBookJob, signal?: AbortSignal): Promi
           { groups: MODEL_GROUPS, category: job.category, signal }
         )
       : await validate({ files: new Map([[job.path, job.bytes]]) }, { checks: ['thumbnail'], signal })
-  const titles: Record<string, string> = {}
-  for (const [check, definition] of Object.entries(checks as Record<string, { title?: string } | undefined>)) {
-    if (definition?.title) titles[check] = definition.title
-  }
   return {
     findings: result.findings.map(({ check, severity, message, where, measured, limit, data }) => ({
       check,
@@ -53,6 +50,6 @@ export async function runRuleBook(job: RuleBookJob, signal?: AbortSignal): Promi
       reason: typeof data?.reason === 'string' ? data.reason : undefined
     })),
     checks: result.checks.map(({ check, status, skipReason }) => ({ check, status, skipReason })),
-    titles
+    titles: titlesOf(checks)
   }
 }

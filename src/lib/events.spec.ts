@@ -310,7 +310,7 @@ describe('getAutomatedIssuesByItem', () => {
       {
         code: 'M-01',
         severity: ValidationSeverity.ERROR,
-        message: 'Too many triangles. Decimate the mesh.',
+        message: 'Too many triangles.',
         title: 'Triangle count',
         where: 'male/hat.glb',
         bodyShapes: [BodyShape.MALE]
