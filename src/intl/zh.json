@@ -1607,6 +1607,8 @@
     "unknown_warning": "我们无法检查此物品的大小。如果超出限制，它将无法获得批准。"
   },
   "item_validation": {
+    "learn_more": "了解更多",
+    "learn_more_label": "了解更多：{check}",
     "checking": "正在检查您的物品……",
     "rerun": "重新检查",
     "rerun_label": "重新检查此物品",

@@ -18,6 +18,8 @@ export type ValidationIssue = {
   title?: string
   /** File, mesh or bone the issue points at. */
   where?: string
+  /** The creator-docs section that explains the check. */
+  docs?: string
   /** Set when the item has a separate model per body shape and only these shapes' model has the issue. */
   bodyShapes?: BodyShape[]
 }

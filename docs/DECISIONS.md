@@ -98,7 +98,7 @@ Rules for this file:
 
 ## Item validation
 
-- **The wearable-validator rule book is the only validator** and its English messages and check titles are shown as-is, so the editor says exactly what curation says. Only the copy the app adds around them goes through `t()`.
+- **The wearable-validator rule book is the only validator** and its English messages and check titles are shown as-is, so the editor says exactly what curation says. In the results cards each finding links the creator-docs section its check names. Only the copy the app adds around them goes through `t()`.
 - **Every distinct model of an item is checked** (both body shapes; a shared unisex file once), with issues tagged by the shape they were found in and never merged.
 - **A check that crashes or cannot run is a warning, never an error**, and never blocks publishing. The rule book runs in a module worker (same-origin blob shim importing the CDN chunk) with inline fallback; a run over 60s is taken as hung and the worker is replaced.
 - **Results for saved items are cached in IndexedDB** (`idb-keyval`), keyed by content hashes plus type, category, hide lists (`hides`, `replaces` and each model's overrides), loop and body shapes, and cleared whenever the cache revision or validator version changes. Failed runs are never persisted. The editor, the collection page, the publish modal and the curators' badge share it.

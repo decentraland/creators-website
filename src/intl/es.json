@@ -1607,6 +1607,8 @@
     "unknown_warning": "No pudimos comprobar el tamaño de este ítem. Si supera el límite, no podrá aprobarse."
   },
   "item_validation": {
+    "learn_more": "Más información",
+    "learn_more_label": "Más información sobre {check}",
     "checking": "Revisando tus ítems…",
     "rerun": "Revisar de nuevo",
     "rerun_label": "Revisar este ítem de nuevo",
