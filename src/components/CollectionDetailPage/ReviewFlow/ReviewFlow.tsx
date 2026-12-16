@@ -77,6 +77,8 @@ type Props = {
   events: CollectionEvent[] | null
   /** Across every collection of the creator, as the server counts them. */
   reviewsUsedToday: number
+  /** The day's count before this publication, shown with the new run until the published collection's timeline loads. */
+  reviewsBeforePublish?: number | null
   items: Item[]
   /** Owner or collaborator: may review again and ask for a curator. */
   canManage: boolean
@@ -96,6 +98,7 @@ export function ReviewFlow({
   curation,
   events,
   reviewsUsedToday,
+  reviewsBeforePublish = null,
   items,
   canManage,
   request,
@@ -107,9 +110,10 @@ export function ReviewFlow({
   const requestValidation = useRequestValidation(address)
   const appeal = useAppealCuration(address)
   const [modal, setModal] = useState<ReviewModal | null>(null)
-  // A run started here is counted before the refreshed timeline lists it. After a publish nothing is known
-  // until the published collection's timeline loads, and that count already includes the run.
+  // A run started here is counted before the refreshed timeline lists it.
   const [startedRuns, setStartedRuns] = useState<number | null>(null)
+  // The stage event the running modal opened on: until the refreshed timeline lists the new run, it is the last run's outcome.
+  const [outcomeBefore, setOutcomeBefore] = useState<string | undefined>(undefined)
 
   const timeline = useMemo(() => events ?? [], [events])
   const stage = useMemo(() => getReviewStage(collection, curation, events), [collection, curation, events])
@@ -152,6 +156,7 @@ export function ReviewFlow({
       {
         onSuccess: () => {
           setStartedRuns(reviewsUsedToday + 1)
+          setOutcomeBefore(cause?.id)
           open('reviewing')
         },
         onError: error => {
@@ -167,7 +172,7 @@ export function ReviewFlow({
         }
       }
     )
-  }, [running, reviewsUsedToday, collection, startValidation, showToast, t, open])
+  }, [running, reviewsUsedToday, cause?.id, collection, startValidation, showToast, t, open])
 
   const requestReview = useCallback(() => {
     if (appealOpen) {
@@ -184,27 +189,64 @@ export function ReviewFlow({
       else open('validate')
     } else if (request === 'appeal') requestReview()
     else {
-      if (request === 'reviewing') setStartedRuns(null)
+      // A first review: whatever the timeline tells is this run's.
+      if (request === 'reviewing') {
+        setStartedRuns(null)
+        setOutcomeBefore(undefined)
+      }
       open(request)
     }
     onRequestHandled()
   }, [request, running, open, requestReview, onRequestHandled, showToast, t])
 
   // The verdict and the hand-off announce themselves once; the notice reopens the findings any time.
+  // While the creator watches the running modal, the outcome takes its place.
+  const runEnded = modal === 'reviewing' && !running && !!cause && cause.id !== outcomeBefore
+  const runRejected = runEnded && cause.id === verdict?.id && verdictFindings.length > 0
+  // A rejection can leave nothing to list (its items were deleted); until the items load, it only looks that way.
+  const rejectedWithoutFindings =
+    runEnded &&
+    cause.id === verdict?.id &&
+    verdict.payload.verdict === 'rejected' &&
+    stage === ReviewStage.REJECTED_BY_VALIDATOR &&
+    items.length > 0 &&
+    verdictFindings.length === 0
   useEffect(() => {
-    if (modal || !canManage || modalsOnly) return
-    if (stage === ReviewStage.REJECTED_BY_VALIDATOR && verdict && automatedResults.length > 0) {
+    if (!canManage) return
+    if (rejectedWithoutFindings) {
+      setModal(null)
+      return
+    }
+    if (modal === 'reviewing') {
+      if (!runRejected && !(runEnded && stage === ReviewStage.NEEDS_CURATOR)) return
+    } else if (modal || modalsOnly) return
+    const watching = modal === 'reviewing'
+    if (stage === ReviewStage.REJECTED_BY_VALIDATOR && verdict && (watching || automatedResults.length > 0)) {
       const key = `verdict:${verdict.id}`
-      if (wasReviewModalSeen(collection.id, key)) return
+      // Another tab may have shown it already; this one still has the running modal open.
+      if (!watching && wasReviewModalSeen(collection.id, key)) return
       markReviewModalSeen(collection.id, key)
       open('issues')
     } else if (stage === ReviewStage.NEEDS_CURATOR && cause && !isLimitReachedHandoff(cause)) {
       const key = `handoff:${cause.id}`
-      if (wasReviewModalSeen(collection.id, key)) return
+      if (!watching && wasReviewModalSeen(collection.id, key)) return
       markReviewModalSeen(collection.id, key)
       open('additional')
     }
-  }, [modal, canManage, modalsOnly, stage, verdict, automatedResults.length, cause, collection.id, open])
+  }, [
+    modal,
+    runEnded,
+    runRejected,
+    rejectedWithoutFindings,
+    canManage,
+    modalsOnly,
+    stage,
+    verdict,
+    automatedResults.length,
+    cause,
+    collection.id,
+    open
+  ])
 
   // Once a curator's feedback was read, its notice goes away: the feedback stays in the activity and the editor.
   const noticeKey =
@@ -249,11 +291,18 @@ export function ReviewFlow({
   // Only a rejection can be sent to a curator; the limit modal on submitted changes just says to wait.
   const canAppeal = canManage && isRejectedStage(stage)
 
+  function countRunsToday(): number | null {
+    if (startedRuns !== null) return Math.max(attemptsUsed, startedRuns)
+    if (events) return attemptsUsed
+    return reviewsBeforePublish !== null ? reviewsBeforePublish + 1 : null
+  }
+
   const modals = (
     <>
       {modal === 'reviewing' && (
         <ReviewingModal
-          attemptsUsed={startedRuns !== null ? Math.max(attemptsUsed, startedRuns) : events ? attemptsUsed : null}
+          attemptsUsed={countRunsToday()}
+          passed={runEnded && stage === ReviewStage.AWAITING_CURATOR}
           onDone={close}
         />
       )}

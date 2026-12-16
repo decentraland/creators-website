@@ -2100,6 +2100,10 @@
       "title": "Reviewing collection",
       "description": "An automated review is checking your collection. In about 5 minutes you'll know whether it's ready for a curator or needs fixes."
     },
+    "passed": {
+      "title": "Automated review passed",
+      "description": "Your collection is now waiting for a Decentraland curator's review, which may take up to 48 hours. We'll notify you once it's complete."
+    },
     "attempts": "Automated reviews: {used} of {max} used today",
     "attempts_tooltip": "You can run up to {max} automated reviews per day. Once you reach the limit, you can request a curator review or wait until the next day (00:00 UTC) to try again.",
     "attempts_info": "How the daily limit works",
