@@ -17,6 +17,8 @@ export type RuleBookOutput = {
   checks: RuleBookCheck[]
   /** Every check's title, keyed by check name. */
   titles: Record<string, string>
+  /** Every check's creator-docs page, keyed by check name. */
+  docs: Record<string, string>
 }
 
 const MODEL_GROUPS: Group[] = ['model', 'emote']
@@ -39,8 +41,12 @@ export async function runRuleBook(job: RuleBookJob, signal?: AbortSignal): Promi
         )
       : await validate({ files: new Map([[job.path, job.bytes]]) }, { checks: ['thumbnail'], signal })
   const titles: Record<string, string> = {}
-  for (const [check, definition] of Object.entries(checks as Record<string, { title?: string } | undefined>)) {
+  const docs: Record<string, string> = {}
+  for (const [check, definition] of Object.entries(
+    checks as Record<string, { title?: string; docs?: string } | undefined>
+  )) {
     if (definition?.title) titles[check] = definition.title
+    if (definition?.docs) docs[check] = definition.docs
   }
   return {
     findings: result.findings.map(({ check, severity, message, where, measured, limit, data }) => ({
@@ -53,6 +59,7 @@ export async function runRuleBook(job: RuleBookJob, signal?: AbortSignal): Promi
       reason: typeof data?.reason === 'string' ? data.reason : undefined
     })),
     checks: result.checks.map(({ check, status, skipReason }) => ({ check, status, skipReason })),
-    titles
+    titles,
+    docs
   }
 }

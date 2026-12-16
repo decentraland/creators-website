@@ -151,6 +151,33 @@ describe('automated review', () => {
     expect(await attempts.evaluate(el => el.textContent)).toContain('4 of 5 used today')
   })
 
+  it('tells the outcome in the running modal when the run ends while it is open', async () => {
+    const builder = {
+      collections: [collection],
+      items: [{ ...hat, local_content_hash: 'bafyhat-edited' }],
+      curations: [rejectedByValidator],
+      events: [start, rejection]
+    }
+    app = await launchApp({ path: `/collections/${collection.id}`, builder, flags: FLAGS })
+    const { page } = app
+
+    await waitForTestId(page, 'validate-again', 30_000)
+    await clickTestId(page, 'validate-again')
+    await clickTestId(page, 'validate-again-confirm')
+    await waitForTestId(page, 'reviewing-attempts')
+    app.builder.events.push(
+      event('review.automated_passed', new Date().toISOString(), {
+        verdict: 'passed',
+        rulesVersion: '0.7.0',
+        items: []
+      })
+    )
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="reviewing-modal-title"]')?.textContent === 'Automated review passed',
+      { timeout: 30_000 }
+    )
+  })
+
   it("sends changes straight to a curator once the day's automated reviews are used", async () => {
     const approved = publishedCollection({ name: 'Approved Gear', is_approved: true })
     const scarf = publishedItem(approved, 0, { is_approved: true })

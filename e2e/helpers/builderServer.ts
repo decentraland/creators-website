@@ -418,6 +418,7 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
         item.blockchain_item_id ??= String(index)
         item.urn = `${row.urn}:${item.blockchain_item_id}`
       })
+      if (seed.events) recordEvent(id, 'review.automated_started', 'validator', { trigger: 'publish' })
       return ok({ collection: withCount(row), items: itemsOf(id) })
     }
     if (method === 'POST' && sub === 'post') {
@@ -433,6 +434,10 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
       return ok(recordEvent(id, 'review.comment', actor, { message: message.trim(), ...(itemId ? { itemId } : {}) }))
     }
     if (method === 'POST' && sub === 'validations') {
+      const current = curations.get(id)
+      if (current?.status === 'rejected') {
+        setCuration(id, { ...current, status: 'pending', reviewed_by: null, updated_at: now() })
+      }
       return ok(
         recordEvent(id, 'review.automated_started', 'validator', { validationId: `validation-${events.length + 1}` })
       )

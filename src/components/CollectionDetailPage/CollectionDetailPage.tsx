@@ -74,7 +74,7 @@ import {
 import { ReviewStage, canPushChanges, getReviewStage, hasReviewConversation, isRejectedStage } from '~/lib/curation'
 import { useCommittee } from '~/hooks/useCommittee'
 import { useCollectionCuration, usePushCuration } from '~/hooks/useCuration'
-import { useCollectionEvents } from '~/hooks/useCollectionEvents'
+import { useCollectionEvents, useReviewsBeforePublish } from '~/hooks/useCollectionEvents'
 import {
   NOTE_MAX_LENGTH,
   VALIDATION_ATTEMPTS_PER_DAY,
@@ -227,9 +227,9 @@ const CollectionDetailPage = () => {
   const curationAddress = canManage || (committee.isCurator && hasRole) ? address : undefined
   useSyncPublishedItems(canManage ? address : undefined, standardCollection, allItems ?? [])
   useForumPostRecovery(address, standardCollection, allItems ?? [])
-  // Price, Sales and Sale Status exist once the collection is published; the owner can put items on sale
-  // once it has been approved at least once, even if it is under review again.
-  const withMarket = !!standardCollection?.isPublished && hasRole
+  // Nothing can be sold before the first approval; a collection approved once keeps its Price, Sales and Sale
+  // Status even if it is under review again.
+  const withMarket = !!standardCollection && hasBeenApproved(standardCollection) && hasRole
   const status = useCollectionStatus(curationAddress, standardCollection)
   const showForumPost = !!standardCollection && isForumPostRelevant(standardCollection, status)
   // Sales here are off-chain public orders only: with the flag off there is no other way to list an item.
@@ -319,6 +319,11 @@ const CollectionDetailPage = () => {
   const curation = curationQuery.data ?? null
   const eventsQuery = useCollectionEvents(curationAddress, standardCollection)
   const { events, reviewsUsedToday: reviewsUsed } = eventsQuery
+  const reviewsBeforePublish = useReviewsBeforePublish(
+    curationAddress,
+    standardCollection?.id,
+    publishView === 'wizard'
+  )
   const pushCuration = usePushCuration(address)
   // Sending changes for review runs the same item checks as publishing before its confirm modal.
   const [pushView, setPushView] = useState<'closed' | 'gate' | 'limit' | 'confirm'>('closed')
@@ -850,6 +855,7 @@ const CollectionDetailPage = () => {
               curation={curation}
               events={events}
               reviewsUsedToday={reviewsUsed}
+              reviewsBeforePublish={reviewsBeforePublish}
               items={allItems ?? []}
               canManage={canManage}
               request={reviewRequest}

@@ -29,7 +29,8 @@ const state = vi.hoisted(() => ({
   selectItem: vi.fn(),
   track: vi.fn()
 }))
-vi.mock('~/lib/navigation', () => ({
+vi.mock('~/lib/navigation', async importOriginal => ({
+  ...(await importOriginal<typeof import('~/lib/navigation')>()),
   openExternal: vi.fn()
 }))
 vi.mock('~/lib/analytics', () => ({ track: state.track }))
