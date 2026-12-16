@@ -203,8 +203,20 @@ export function ReviewFlow({
   // While the creator watches the running modal, the outcome takes its place.
   const runEnded = modal === 'reviewing' && !running && !!cause && cause.id !== outcomeBefore
   const runRejected = runEnded && cause.id === verdict?.id && verdictFindings.length > 0
+  // A rejection can leave nothing to list (its items were deleted); until the items load, it only looks that way.
+  const rejectedWithoutFindings =
+    runEnded &&
+    cause.id === verdict?.id &&
+    verdict.payload.verdict === 'rejected' &&
+    stage === ReviewStage.REJECTED_BY_VALIDATOR &&
+    items.length > 0 &&
+    verdictFindings.length === 0
   useEffect(() => {
     if (!canManage) return
+    if (rejectedWithoutFindings) {
+      setModal(null)
+      return
+    }
     if (modal === 'reviewing') {
       if (!runRejected && !(runEnded && stage === ReviewStage.NEEDS_CURATOR)) return
     } else if (modal || modalsOnly) return
@@ -225,6 +237,7 @@ export function ReviewFlow({
     modal,
     runEnded,
     runRejected,
+    rejectedWithoutFindings,
     canManage,
     modalsOnly,
     stage,

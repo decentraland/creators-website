@@ -418,6 +418,46 @@ describe('ReviewFlow', () => {
     expect(screen.getByTestId('reviewing-modal-title')).toHaveTextContent('Automated review passed')
   })
 
+  it('closes the running modal when the run rejects the collection without findings to list', () => {
+    const started = event('review.automated_started', { trigger: 'publish' })
+    const rejection = event('review.automated_rejected', {
+      verdict: 'rejected',
+      items: [
+        { itemId: 'i1', contentHash: 'h', passed: false, findings: [] },
+        { itemId: 'i2', contentHash: 'h', passed: true, findings: [] }
+      ]
+    })
+    const { rerender } = render(flow(pending, [started], { request: 'reviewing' }))
+    expect(screen.getByTestId('reviewing-modal-title')).toBeInTheDocument()
+
+    rerender(flow(rejectedByValidator, [rejection, started]))
+    expect(screen.queryByTestId('reviewing-modal-title')).toBeNull()
+    expect(screen.queryByTestId('automated-issues-modal')).toBeNull()
+    expect(screen.getByTestId('review-notice')).toHaveAttribute('data-stage', 'rejected_by_validator')
+  })
+
+  it('keeps the running modal until the items load, then shows the findings', () => {
+    const started = event('review.automated_started', { trigger: 'publish' })
+    const rejection = verdict()
+    const { rerender } = render(flow(pending, [started], { request: 'reviewing', items: [] }))
+    rerender(flow(rejectedByValidator, [rejection, started], { items: [] }))
+    expect(screen.getByTestId('reviewing-modal-title')).toBeInTheDocument()
+
+    rerender(flow(rejectedByValidator, [rejection, started]))
+    expect(screen.getByTestId('automated-issues-modal')).toBeInTheDocument()
+  })
+
+  it.each(['sweep_exhausted', 'too_large'])(
+    'replaces the running modal with the hand-off when the run ends in a final error (%s)',
+    reason => {
+      const started = event('review.automated_started', { trigger: 'publish' })
+      const { rerender } = render(flow(pending, [started], { request: 'reviewing' }))
+      rerender(flow(pending, [event('review.automated_error', { reason }), started]))
+      expect(screen.getByTestId('additional-review-modal-title')).toBeInTheDocument()
+      expect(screen.queryByTestId('reviewing-modal-title')).toBeNull()
+    }
+  )
+
   it('replaces the running modal with the hand-off when the run cannot decide', () => {
     const started = event('review.automated_started', { trigger: 'publish' })
     const { rerender } = render(flow(pending, [started], { request: 'reviewing' }))
