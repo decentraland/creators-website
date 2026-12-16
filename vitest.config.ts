@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
+import { checks } from '@dcl-regenesislabs/wearable-validator'
 
 const validatorVersion = (
   JSON.parse(
@@ -11,6 +12,7 @@ const validatorVersion = (
     )
   ) as { version: string }
 ).version
+const checkTitles = Object.fromEntries(Object.entries(checks).map(([check, { title }]) => [check, title]))
 
 // Separate from vite.config.ts: vitest bundles its own vite, so keeping plugin/type graphs apart
 // avoids dual-vite type conflicts. The react plugin is cast to bypass that nested-vite typing.
@@ -19,7 +21,8 @@ export default defineConfig({
   plugins: [react() as any],
   define: {
     __SENTRY_RELEASE__: JSON.stringify('creators-website@test'),
-    __VALIDATOR_VERSION__: JSON.stringify(validatorVersion)
+    __VALIDATOR_VERSION__: JSON.stringify(validatorVersion),
+    __CHECK_TITLES__: JSON.stringify(checkTitles)
   },
   resolve: {
     alias: {

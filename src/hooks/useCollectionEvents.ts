@@ -106,6 +106,30 @@ export function useCollectionEvents(address: string | undefined, collection: Col
   }
 }
 
+/**
+ * The day's automated reviews before a publication: the collection's own timeline is only read once it is
+ * published. Keyed apart from the timeline, so the publication's refresh can't count the new run into it.
+ */
+export function useReviewsBeforePublish(
+  address: string | undefined,
+  collectionId: string | undefined,
+  enabled: boolean
+): number | null {
+  const flag = useFeatureFlag(FeatureFlag.AUTO_CURATION_REVIEW_FLOW)
+  const query = useQuery({
+    queryKey: ['reviews-before-publish', address, collectionId],
+    queryFn: async () => {
+      const page = await fetchPage(address!, collectionId!, 1, 1)
+      return page.available ? page.reviewsUsedToday : null
+    },
+    enabled: !!address && !!collectionId && enabled && flag.enabled,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false
+  })
+  return query.data ?? null
+}
+
 /** Enough of the newest events to tell the stage: assignments and submitted changes sit between the telling ones. */
 const RECENT_EVENTS_LIMIT = 10
 

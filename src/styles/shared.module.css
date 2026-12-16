@@ -1,4 +1,13 @@
 @layer foundations {
+  .srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
   .searchBox {
     display: flex;
     align-items: center;

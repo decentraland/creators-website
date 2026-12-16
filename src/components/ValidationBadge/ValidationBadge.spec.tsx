@@ -48,6 +48,25 @@ describe('ValidationBadge', () => {
     expect(screen.getByTestId('validation-badge-issues')).toHaveTextContent('Skeleton')
   })
 
+  it('links a finding to the docs of its check, and only to a web address', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const docs = 'https://docs.example.com/wearables#skeleton'
+    render(
+      <ValidationBadge
+        status="errors"
+        issues={[{ ...error, title: 'Skeleton', docs }, warning, { ...warning, docs: 'javascript:alert(1)' }]}
+      />,
+      { wrapper: TranslationProvider }
+    )
+    await userEvent.click(screen.getByTestId('validation-badge'))
+    const link = screen.getByRole('link', { name: 'Learn more about Skeleton' })
+    expect(link).toHaveAttribute('href', docs)
+    expect(screen.getAllByRole('link')).toHaveLength(1)
+    await userEvent.click(link)
+    expect(open).toHaveBeenCalledWith(docs, '_blank', expect.anything())
+    open.mockRestore()
+  })
+
   it('tints the item thumbnail with its rarity', async () => {
     render(
       <ValidationBadge

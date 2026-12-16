@@ -12,3 +12,6 @@ interface ImportMetaEnv {
 
 /** Baked in by vite.config (and vitest.config): the installed wearable-validator version, part of every cached result's key. */
 declare const __VALIDATOR_VERSION__: string
+
+/** Baked in by vite.config (and vitest.config): the installed wearable-validator's title for each check id ("qr-code" → "QR codes"). */
+declare const __CHECK_TITLES__: Record<string, string>

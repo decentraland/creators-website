@@ -13,7 +13,7 @@ type Props = {
   sales: ItemSales | undefined
   /** The item's primary listing: `null` when it has none, `undefined` while listings are still loading. */
   listing: ItemListing | null | undefined
-  /** Whether the collection has been approved at least once; until then the "Put on sale" CTA is disabled. */
+  /** Whether the item is published; until then the "Put on sale" CTA is disabled. */
   canSell?: boolean
   /** Absent for viewers who may not sell (only the owner can), who get a dash instead of the CTA. */
   onPutOnSale?: () => void
@@ -78,7 +78,7 @@ export function ItemSaleStatus({ sales, listing, canSell = false, onPutOnSale, s
       data-status="not_on_sale"
       type="button"
       disabled={!canSell}
-      title={canSell ? undefined : t('collection_detail_page.sale_status.awaiting_approval')}
+      title={canSell ? undefined : t('collection_detail_page.sale_status.awaiting_publication')}
       onClick={onPutOnSale}
     >
       <PriceTagIcon />

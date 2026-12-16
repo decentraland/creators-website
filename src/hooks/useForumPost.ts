@@ -29,7 +29,8 @@ export function postToForum(
     },
     onPosted: forumLink => {
       if (forumLink) queryClient.setQueryData<Collection>(key, current => current && { ...current, forumLink })
-      else void queryClient.invalidateQueries({ queryKey: key })
+      // Also drops a read that started before the topic existed: its answer would erase the link.
+      void queryClient.invalidateQueries({ queryKey: key })
       // Lists show the link too (curation's Discussion column).
       void queryClient.invalidateQueries({ queryKey: ['curation-collections'] })
       void queryClient.invalidateQueries({ queryKey: ['collections'] })
