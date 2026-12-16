@@ -16,7 +16,8 @@ import {
   collectionCurationKey,
   collectionEventsKey,
   refreshAutomaticApproval,
-  refreshReview
+  refreshReview,
+  useCollectionCuration
 } from '~/hooks/useCuration'
 import { useFeatureFlag } from '~/hooks/useFeatureFlag'
 import {
@@ -97,17 +98,31 @@ export function useCollectionEvents(address: string | undefined, collection: Col
 
   // An outcome that lands while polling also changed the request: refresh it so the stage and the pill agree.
   const latestId = events?.[0]?.id
-  const approvedAutomatically = useMemo(() => isAutomaticApproval(latestStageEvent(events ?? [])), [events])
+  // The request is only read next to a timeline, so a surface without one asks for nothing more.
+  const request = useCollectionCuration(events ? address : undefined, collection).data
+  const approvalUnread = useMemo(() => {
+    const latest = latestStageEvent(events ?? [])
+    return (
+      !!latest && isAutomaticApproval(latest) && request?.status === 'pending' && latest.createdAt >= request.createdAt
+    )
+  }, [events, request])
   const seenLatest = useRef(latestId)
   useEffect(() => {
     if (seenLatest.current === latestId) return
     const wasLoaded = seenLatest.current !== undefined
     seenLatest.current = latestId
-    if (!wasLoaded) return
-    if (approvedAutomatically && address && collectionId)
-      void refreshAutomaticApproval(queryClient, address, collectionId)
-    else void queryClient.invalidateQueries({ queryKey: collectionCurationKey(address, collectionId) })
-  }, [latestId, approvedAutomatically, address, collectionId, queryClient])
+    // An automatic approval rereads the request itself, once the collection shows it.
+    if (!wasLoaded || approvalUnread) return
+    void queryClient.invalidateQueries({ queryKey: collectionCurationKey(address, collectionId) })
+  }, [latestId, approvalUnread, address, collectionId, queryClient])
+  // A query, so the surfaces on the same timeline share one wait and a request still pending is retried.
+  useQuery({
+    queryKey: ['automatic-approval', address, collectionId],
+    queryFn: () => refreshAutomaticApproval(queryClient, address!, collectionId!),
+    enabled: approvalUnread,
+    staleTime: 0,
+    refetchInterval: RUNNING_POLL_MS
+  })
 
   return {
     ...query,
@@ -141,8 +156,11 @@ export function useReviewsBeforePublish(
   return query.data ?? null
 }
 
-/** Enough of the newest events to tell the stage: assignments and submitted changes sit between the telling ones. */
-const RECENT_EVENTS_LIMIT = 10
+/**
+ * Enough of the newest events to tell the stage: a day's informational runs (five, a start and an outcome each) and
+ * the assignments, changes and comments around them sit on top of the telling one.
+ */
+const RECENT_EVENTS_LIMIT = 30
 
 /** The newest few events, for list rows that need the stage and nothing else; `null` without a timeline. */
 export function useRecentCollectionEvents(

@@ -242,12 +242,11 @@ export const NOTE_MAX_LENGTH = 2000
 const STAGE_NEUTRAL_EVENT_TYPES = new Set(['review.assigned', 'changes.submitted', COMMENT_EVENT_TYPE])
 
 /**
- * An event of a run that only informs the curators. Errors and hand-offs don't carry the mark themselves, so they
- * take it from the start of their run.
+ * An event of a run that only informs the curators. Hand-offs, and the errors written when the server gives up, lack
+ * the mark: they take it from the start of their run.
  */
 function isInformationalRunEvent(event: CollectionEvent, events: CollectionEvent[]): boolean {
-  if (event.type === 'review.automated_started' || VERDICT_TYPES.has(event.type))
-    return event.payload.informational === true
+  if (event.payload.informational === true) return true
   const endsRun =
     event.type === 'review.automated_error' || isUnsupportedItemsReview(event) || isFinalValidationError(event)
   if (!endsRun) return false

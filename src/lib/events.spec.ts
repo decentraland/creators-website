@@ -20,6 +20,7 @@ import {
   isInformationalRunInProgress,
   isServerWorking,
   isValidationInProgress,
+  latestStageEvent,
   mergeBodyShapeFindings,
   toCuratorIssues,
   type CollectionEvent,
@@ -489,6 +490,16 @@ describe('informational runs', () => {
     expect(isInformationalRunInProgress([rejection(2), start(1)])).toBe(false)
     expect(isInformationalRunInProgress([event('review.rejected', 2), start(1)])).toBe(false)
     expect(isInformationalRunInProgress([event('review.automated_started', 1)])).toBe(false)
+  })
+
+  it('are told by the mark on any of their events, even when a curator rejected the collection mid-run', () => {
+    const appeal = event('review.appeal_requested', 3)
+    const midRun = [appeal, event('review.rejected', 2), event('review.automated_started', 1)]
+    const error = event('review.automated_error', 4, { informational: true, retryable: true })
+    expect(latestStageEvent([error, ...midRun])).toBe(appeal)
+    expect(isInformationalRunInProgress([error, ...midRun])).toBe(true)
+    const handoff = event('review.human_required', 2, { reason: 'validator_error' })
+    expect(latestStageEvent([handoff, start(1)])).toBeUndefined()
   })
 
   it("are the curators' to read, never the verdict a creator has to fix", () => {

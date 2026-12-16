@@ -70,7 +70,9 @@ vi.mock('~/components/CollectionActivityModal', () => ({
   CollectionActivityModal: () => <div data-testid="activity-modal-stub" />
 }))
 vi.mock('./ApprovalFlowModal', () => ({
-  ApprovalFlowModal: ({ mode }: { mode: string }) => <div data-testid="approval-flow" data-mode={mode} />
+  ApprovalFlowModal: ({ mode, autoApproving }: { mode: string; autoApproving?: boolean }) => (
+    <div data-testid="approval-flow" data-mode={mode} data-auto-approving={autoApproving} />
+  )
 }))
 vi.mock('~/components/AssignCuratorModal', () => ({
   AssignCuratorModal: ({ mode, onAssigned }: { mode: string; onAssigned?: () => void }) => (
@@ -450,6 +452,18 @@ describe('ReviewBar', () => {
       expect(screen.queryByTestId('approval-flow')).toBeNull()
       fireEvent.click(screen.getByTestId('review-action-reject'))
       expect(screen.getByTestId('reject-curation-modal')).toBeInTheDocument()
+    })
+
+    it('holds an approval already open when the automatic one starts', () => {
+      state.curation = request
+      state.events = [event('review.automated_passed', 2, { items: [] })]
+      renderBar()
+      fireEvent.click(screen.getByTestId('review-action-approve'))
+      expect(screen.getByTestId('approval-flow')).toHaveAttribute('data-auto-approving', 'false')
+      state.events = [event('review.approval_requested', 3), ...state.events]
+      // Any state change rereads the mocked timeline.
+      fireEvent.click(screen.getByTestId('review-activity'))
+      expect(screen.getByTestId('approval-flow')).toHaveAttribute('data-auto-approving', 'true')
     })
 
     it('says the automatic approval failed, with the detail, and lets the curator approve', async () => {

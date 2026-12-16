@@ -49,7 +49,7 @@ import {
   type Collection
 } from '~/lib/collections'
 import { parseUuidParam } from '~/lib/ids'
-import { ReviewStage, getCurationState, getReviewStage, isReviewLocked, curationListUrl } from '~/lib/curation'
+import { ReviewStage, getCuratorState, getReviewStage, isReviewLocked, curationListUrl } from '~/lib/curation'
 import { useCollectionEvents } from '~/hooks/useCollectionEvents'
 import { getAutomatedIssuesByItem } from '~/lib/events'
 import { toFileChangeSaveable, toPreviewItem, toSaveableItem, type ItemFileChange } from '~/lib/itemDraft'
@@ -844,7 +844,7 @@ const ItemEditorPage = () => {
       {mode === 'review'
         ? !reviewCuration.isLoading &&
           !reviewCuration.isError && (
-            <CurationStatePill state={getCurationState(collection, reviewCuration.data ?? null)} />
+            <CurationStatePill state={getCuratorState(collection, reviewCuration.data ?? null, reviewStage)} />
           )
         : collectionStatus && <CollectionStatusPill collection={collection} status={collectionStatus} />}
     </div>

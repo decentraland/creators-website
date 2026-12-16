@@ -23,6 +23,7 @@ import { isSocialLogin, type Session } from '~/lib/auth'
 import { copyToClipboard } from '~/lib/clipboard'
 import { getContentsStorageUrl } from '~/lib/builder'
 import { type Collection } from '~/lib/collections'
+import { useNotifications } from '~/lib/notifications'
 import { type CollectionCuration } from '~/lib/curation'
 import { getItemBodyShapeType, type Item } from '~/lib/items'
 import { formatItemBytes } from './formatSize'
@@ -39,6 +40,8 @@ type Props = {
   mode: ApprovalMode
   /** The items as the curator reviewed them: approving stops if the creator saved changes since. */
   items: Item[]
+  /** The server started approving the collection by itself: no further step may start here. */
+  autoApproving?: boolean
   onClose: () => void
 }
 
@@ -47,8 +50,9 @@ const COPIED_FEEDBACK_MS = 1500
 const shortHash = (hash: string) => `${hash.slice(0, 6)}...${hash.slice(-6)}`
 
 /** The committee's approval: one stepper screen per transaction or upload. */
-export function ApprovalFlowModal({ session, collection, curation, mode, items, onClose }: Props) {
+export function ApprovalFlowModal({ session, collection, curation, mode, items, autoApproving, onClose }: Props) {
   const { t } = useTranslation()
+  const showToast = useNotifications(state => state.showToast)
   const flow = useApprovalFlow(session, collection, curation, mode, items)
   const { view, plan, start, stop } = flow
   const errorText = useMemo(
@@ -70,6 +74,15 @@ export function ApprovalFlowModal({ session, collection, curation, mode, items, 
     return stop
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const startStep = (begin: () => Promise<void>) => {
+    // A step in flight may finish: its button only shows the request already open in the wallet.
+    if (autoApproving && !flow.running) {
+      showToast(t('item_editor.review.auto_approving'), { type: 'warn' })
+      return
+    }
+    void begin()
+  }
 
   switch (view.kind) {
     case 'loading':
@@ -114,7 +127,7 @@ export function ApprovalFlowModal({ session, collection, curation, mode, items, 
           art={{ src: errorArt }}
           onClose={onClose}
           cancel={{ label: t('approval_flow.cancel'), onClick: onClose, testId: 'approval-error-cancel' }}
-          confirm={{ label: t('approval_flow.error.retry'), onClick: () => void start(), testId: 'approval-retry' }}
+          confirm={{ label: t('approval_flow.error.retry'), onClick: () => startStep(start), testId: 'approval-retry' }}
           testId="approval-error"
         >
           <ErrorDetail collectionId={collection.id} text={errorText} />
@@ -192,7 +205,7 @@ export function ApprovalFlowModal({ session, collection, curation, mode, items, 
               type="button"
               loading={phase.kind !== 'idle'}
               data-testid={`approval-${step}`}
-              onClick={() => void run()}
+              onClick={() => startStep(run)}
             >
               {t(`approval_flow.${step}.action`)}
               {!isLast && <ChevronRightIcon fontSize="small" />}

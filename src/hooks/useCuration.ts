@@ -112,27 +112,23 @@ export async function refreshAutomaticApproval(
   queryClient: QueryClient,
   address: string,
   collectionId: string
-): Promise<void> {
-  // Through a query, so the surfaces that watch the same timeline share one wait.
-  const approved = await queryClient.fetchQuery({
-    queryKey: ['automatic-approval', address, collectionId],
-    queryFn: () =>
-      waitForIndexer(
-        () => fetchCollection(address, collectionId),
-        fetched => fetched.isApproved,
-        APPROVAL_INDEX_TIMEOUT_MS
-      ).catch(() => null)
-  })
+): Promise<true> {
+  const approved = await waitForIndexer(
+    () => fetchCollection(address, collectionId),
+    fetched => fetched.isApproved,
+    APPROVAL_INDEX_TIMEOUT_MS
+  ).catch(() => null)
   queryClient.setQueryData<Collection>(
     ['collection', address, collectionId],
     current => approved ?? (current && { ...current, isApproved: true })
   )
-  void queryClient.invalidateQueries({ queryKey: collectionCurationKey(address, collectionId) })
   void queryClient.invalidateQueries({ queryKey: ['collection-items-all', address, collectionId] })
   void queryClient.invalidateQueries({ queryKey: ['item-entities', collectionId] })
   void queryClient.invalidateQueries({ queryKey: ['curations', address] })
   void queryClient.invalidateQueries({ queryKey: ['curation-collections'] })
   void queryClient.invalidateQueries({ queryKey: ['collections'] })
+  await queryClient.invalidateQueries({ queryKey: collectionCurationKey(address, collectionId) })
+  return true
 }
 
 /** Shows a collection's new latest curation everywhere it is read, without refetching. */
