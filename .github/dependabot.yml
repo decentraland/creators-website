@@ -15,6 +15,9 @@ updates:
     groups:
       dcl:
         patterns: ['@dcl/*', 'decentraland-*']
+      # Peer-pinned to each other: a major of one alone fails to install.
+      vitest:
+        patterns: ['vitest', '@vitest/*', '@testing-library/jest-dom']
       dev-tooling:
         dependency-type: 'development'
         update-types: ['minor', 'patch']
