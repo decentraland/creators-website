@@ -12,7 +12,7 @@ Consistency rule: this app deliberately shares its tech stack and visual identit
 
 Ported from shop's config:
 
-- **Core:** Vite + React 18 + TypeScript strict, React Router v6, `~` → `src/` path alias.
+- **Core:** Vite + React 18 + TypeScript strict, React Router v7 (declarative mode), `~` → `src/` path alias.
 - **State:** `@tanstack/react-query` for server state (builder-server data), `zustand` for client/session state. No redux.
 - **Styling:** CSS Modules over design tokens as custom properties (`src/styles/tokens.css`: shop's palette). Emotion `styled` is left only in the Tooltip and TopNav styles, which wrap `decentraland-ui2` (MUI-based) components until the monorepo move. The item editor's resizable columns use `react-resizable-panels` (creator-hub inspector's choice).
 - **i18n:** `react-intl` with `en.json` / `es.json` / `zh.json`.

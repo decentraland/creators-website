@@ -17,7 +17,8 @@ const queryClient = createQueryClient()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter basename={basePath}>
+      {/* As a transition, a URL update renders late and the next one, built on the old params, reverts it. */}
+      <BrowserRouter basename={basePath} useTransitions={false}>
         <App />
       </BrowserRouter>
     </QueryClientProvider>
