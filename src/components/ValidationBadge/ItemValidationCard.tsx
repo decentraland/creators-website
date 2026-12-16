@@ -107,31 +107,33 @@ export function ItemValidationCard({ subject, issues, onRerun, onSelect, testId 
               >
                 {issue.severity === ValidationSeverity.ERROR ? <ErrorIcon /> : <WarningIcon />}
                 <span className={styles.issueText}>
-                  {(issue.title || shape) && (
-                    <span className={styles.issueTitle}>
-                      {issue.title && <strong>{issue.title}</strong>}
-                      {shape && (
-                        <span className={styles.shapeLabel} data-testid={`${testId}-shape`}>
-                          {t(`item_validation.body_shape.${shape}`)}
-                        </span>
+                  {(issue.title || shape || docs) && (
+                    <span className={styles.issueHeader}>
+                      <span className={styles.issueTitle}>
+                        {issue.title && <strong>{issue.title}</strong>}
+                        {shape && (
+                          <span className={styles.shapeLabel} data-testid={`${testId}-shape`}>
+                            {t(`item_validation.body_shape.${shape}`)}
+                          </span>
+                        )}
+                      </span>
+                      {docs && (
+                        <a
+                          className={styles.learnMore}
+                          href={docs}
+                          aria-label={t('item_validation.learn_more_label', { check: issue.title ?? issue.code })}
+                          data-testid={`${testId}-learn-more`}
+                          onClick={event => {
+                            event.preventDefault()
+                            openExternal(docs)
+                          }}
+                        >
+                          {t('item_validation.learn_more')}
+                        </a>
                       )}
                     </span>
                   )}
                   {issue.message}
-                  {docs && (
-                    <a
-                      className={styles.learnMore}
-                      href={docs}
-                      aria-label={t('item_validation.learn_more_label', { check: issue.title ?? issue.code })}
-                      data-testid={`${testId}-learn-more`}
-                      onClick={event => {
-                        event.preventDefault()
-                        openExternal(docs)
-                      }}
-                    >
-                      {t('item_validation.learn_more')}
-                    </a>
-                  )}
                 </span>
               </li>
             )
