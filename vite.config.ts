@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 import { defineConfig, loadEnv, type Plugin, type PluginOption } from 'vite'
+import { checks } from '@dcl-regenesislabs/wearable-validator'
 
 const readJson = (path: string): unknown =>
   JSON.parse(readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8'))
@@ -10,6 +11,8 @@ const pkg = readJson('./package.json') as { version: string }
 const validatorVersion = (
   readJson('./node_modules/@dcl-regenesislabs/wearable-validator/package.json') as { version: string }
 ).version
+// The rule book's title for each check id, read here so no page loads the validator just to name a check.
+const checkTitles = Object.fromEntries(Object.entries(checks).map(([check, { title }]) => [check, title]))
 
 // Source maps are emitted and uploaded only when the deploy workflow passes a token. Local builds and
 // the CI build check keep producing no maps at all, so nothing extra can ever reach the CDN.
@@ -62,7 +65,8 @@ export default defineConfig(({ command, mode }) => {
   return {
     define: {
       __SENTRY_RELEASE__: JSON.stringify(sentryRelease),
-      __VALIDATOR_VERSION__: JSON.stringify(validatorVersion)
+      __VALIDATOR_VERSION__: JSON.stringify(validatorVersion),
+      __CHECK_TITLES__: JSON.stringify(checkTitles)
     },
     // ES workers can code-split, so the validation worker loads the rule book as its own chunk.
     worker: { format: 'es' },
