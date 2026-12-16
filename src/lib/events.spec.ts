@@ -39,7 +39,6 @@ describe('toCuratorIssues', () => {
       check: 'Triangles',
       severity: 'error' as const,
       message: 'Too many',
-      fix: 'Decimate',
       docs: 'https://docs.example.com/wearables#triangles'
     }
     const issues = toCuratorIssues([
@@ -293,10 +292,9 @@ describe('getCurrentVerdict', () => {
 describe('getAutomatedIssuesByItem', () => {
   const finding: ValidationFinding = {
     rule: 'M-01',
-    check: 'Triangle count',
+    check: 'triangle-count',
     severity: 'error',
     message: 'Too many triangles.',
-    fix: 'Decimate the mesh.',
     bodyShape: 'male',
     where: 'male/hat.glb',
     docs: 'https://docs.example.com/wearables#triangles'

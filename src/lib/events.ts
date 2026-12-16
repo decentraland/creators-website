@@ -55,7 +55,6 @@ export type ValidationFinding = {
   bodyShape?: BodyShape
   measured?: number
   limit?: number
-  fix?: string
   docs?: string
 }
 
