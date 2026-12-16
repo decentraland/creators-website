@@ -39,7 +39,8 @@ describe('toCuratorIssues', () => {
       check: 'Triangles',
       severity: 'error' as const,
       message: 'Too many',
-      fix: 'Decimate'
+      fix: 'Decimate',
+      docs: 'https://docs.example.com/wearables#triangles'
     }
     const issues = toCuratorIssues([
       { ...finding, bodyShape: 'male' },
@@ -51,6 +52,7 @@ describe('toCuratorIssues', () => {
         severity: ValidationSeverity.ERROR,
         title: 'Triangles',
         message: 'Too many',
+        docs: 'https://docs.example.com/wearables#triangles',
         bodyShapes: [BodyShape.MALE, BodyShape.FEMALE]
       }),
       expect.objectContaining({ severity: ValidationSeverity.WARNING, bodyShapes: [BodyShape.FEMALE] })
@@ -290,7 +292,8 @@ describe('getAutomatedIssuesByItem', () => {
     message: 'Too many triangles.',
     fix: 'Decimate the mesh.',
     bodyShape: 'male',
-    where: 'male/hat.glb'
+    where: 'male/hat.glb',
+    docs: 'https://docs.example.com/wearables#triangles'
   }
 
   it("dresses the newest rejection's findings per failed item like the browser's checks", () => {
@@ -313,6 +316,7 @@ describe('getAutomatedIssuesByItem', () => {
         message: 'Too many triangles. Decimate the mesh.',
         title: 'Triangle count',
         where: 'male/hat.glb',
+        docs: 'https://docs.example.com/wearables#triangles',
         bodyShapes: [BodyShape.MALE]
       }
     ])

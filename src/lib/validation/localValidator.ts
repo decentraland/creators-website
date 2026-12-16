@@ -80,7 +80,7 @@ function toMetadata(ctx: ValidationContext, { mainFile, bodyShapes, files, lists
   }
 }
 
-function toIssues({ findings, checks, titles }: RuleBookOutput): ValidationIssue[] {
+function toIssues({ findings, checks, titles, docs }: RuleBookOutput): ValidationIssue[] {
   // Without a category its limits are unknown, which is not a problem with the model.
   const issues: ValidationIssue[] = findings
     .filter(finding => finding.reason !== 'category-unknown')
@@ -89,7 +89,8 @@ function toIssues({ findings, checks, titles }: RuleBookOutput): ValidationIssue
       severity: finding.severity === 'error' ? ValidationSeverity.ERROR : ValidationSeverity.WARNING,
       message: finding.message,
       title: titles[finding.check],
-      where: finding.where
+      where: finding.where,
+      docs: docs[finding.check]
     }))
   // A crashed check asserts nothing, so it always shows. An unparseable model (a damaged GLB, a .gltf)
   // skips every check: shown only when nothing else was found, so the run never reads as a pass.
@@ -101,12 +102,14 @@ function toIssues({ findings, checks, titles }: RuleBookOutput): ValidationIssue
     if (check.status === 'errored')
       captureError(new Error(check.skipReason), { flow: 'validation', check: check.check })
     // A crash says nothing about the model, so it never blocks publishing; an unparseable model does.
+    const named = check.status === 'errored' ? check.check : 'file-format'
     issues.push({
       code: 'file-format',
       severity: check.status === 'errored' ? ValidationSeverity.WARNING : ValidationSeverity.ERROR,
       message:
         check.status === 'errored' ? englishMessage('item_editor.validation.check_crashed') : (check.skipReason ?? ''),
-      title: titles[check.status === 'errored' ? check.check : 'file-format']
+      title: titles[named],
+      docs: docs[named]
     })
   }
   return issues
