@@ -19,6 +19,7 @@ import {
   getReviewActions,
   getReviewType,
   getReviewStage,
+  isApprovalIndexLagging,
   isApprovedAutomatically,
   isReviewLocked,
   hasReviewConversation,
@@ -305,6 +306,24 @@ describe('curationListUrl', () => {
     expect(curationListUrl()).toBe('/curation')
     rememberCurationSearch('?status=approved&page=2')
     expect(curationListUrl()).toBe('/curation?status=approved&page=2')
+  })
+})
+
+describe('isApprovalIndexLagging', () => {
+  const approvedAt = 1_000_000
+  const approved = curation({ status: 'approved', reviewedBy: 'validator' })
+  const lagging = (subject: Parameters<typeof collection>[0], request = approved, now = approvedAt + 1_000) =>
+    isApprovalIndexLagging(collection(subject), request, { createdAt: approvedAt }, now)
+
+  it('covers a recent automatic approval the collection does not show yet', () => {
+    expect(lagging({ reviewedAt: approvedAt - 5_000 })).toBe(true)
+    expect(lagging({ isApproved: true })).toBe(false)
+    expect(lagging({}, approved, approvedAt + 3_600_000)).toBe(false)
+    expect(lagging({}, curation({ status: 'approved', reviewedBy: '0xcurator' }))).toBe(false)
+  })
+
+  it('takes a collection reviewed on chain after the approval as disabled', () => {
+    expect(lagging({ reviewedAt: approvedAt + 500 })).toBe(false)
   })
 })
 

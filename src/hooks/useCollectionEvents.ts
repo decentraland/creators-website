@@ -12,6 +12,7 @@ import {
   requestCollectionValidation
 } from '~/lib/builder'
 import { type Collection } from '~/lib/collections'
+import { isApprovalIndexLagging } from '~/lib/curation'
 import {
   collectionCurationKey,
   collectionEventsKey,
@@ -19,9 +20,11 @@ import {
   refreshReview,
   useCollectionCuration
 } from '~/hooks/useCuration'
+import { allCollectionItemsKey } from '~/hooks/useCollection'
 import { useFeatureFlag } from '~/hooks/useFeatureFlag'
 import {
   VALIDATION_ATTEMPTS_PER_DAY,
+  isApprovalFailedHandoff,
   isAutomaticApproval,
   isServerWorking,
   latestStageEvent,
@@ -39,6 +42,9 @@ const EVENTS_PAGE_SIZE = 50
 
 /** While the server reviews or approves by itself, the page polls so the outcome shows without a reload. */
 const RUNNING_POLL_MS = 10_000
+
+/** How many times an automatic approval is reread while its request keeps coming back pending. */
+const APPROVAL_READ_ATTEMPTS = 6
 
 type EventsPage = Awaited<ReturnType<typeof fetchCollectionEvents>> & { available: boolean }
 
@@ -100,12 +106,19 @@ export function useCollectionEvents(address: string | undefined, collection: Col
   const latestId = events?.[0]?.id
   // The request is only read next to a timeline, so a surface without one asks for nothing more.
   const request = useCollectionCuration(events ? address : undefined, collection).data
-  const approvalUnread = useMemo(() => {
-    const latest = latestStageEvent(events ?? [])
-    return (
-      !!latest && isAutomaticApproval(latest) && request?.status === 'pending' && latest.createdAt >= request.createdAt
+  const latestStage = useMemo(() => latestStageEvent(events ?? []), [events])
+  const approval = isAutomaticApproval(latestStage) ? latestStage : undefined
+  const approvalUnread = !!approval && request?.status === 'pending' && approval.createdAt >= request.createdAt
+  const indexLagging = !!approval && !!collection && isApprovalIndexLagging(collection, request ?? null, approval)
+  // The server records the approval once the chain has it, so the page doesn't wait for the index to say so.
+  useEffect(() => {
+    if (!indexLagging) return
+    queryClient.setQueryData<Collection>(
+      ['collection', address, collectionId],
+      current => current && { ...current, isApproved: true }
     )
-  }, [events, request])
+  }, [indexLagging, address, collectionId, queryClient])
+  const approvalFailed = isApprovalFailedHandoff(latestStage)
   const seenLatest = useRef(latestId)
   useEffect(() => {
     if (seenLatest.current === latestId) return
@@ -114,14 +127,18 @@ export function useCollectionEvents(address: string | undefined, collection: Col
     // An automatic approval rereads the request itself, once the collection shows it.
     if (!wasLoaded || approvalUnread) return
     void queryClient.invalidateQueries({ queryKey: collectionCurationKey(address, collectionId) })
-  }, [latestId, approvalUnread, address, collectionId, queryClient])
+    if (!approvalFailed) return
+    // The steps it did finish changed the items on chain, and the curator's approval is planned from these.
+    void queryClient.invalidateQueries({ queryKey: allCollectionItemsKey(address, collectionId) })
+    void queryClient.invalidateQueries({ queryKey: ['item-entities', collectionId] })
+  }, [latestId, approvalUnread, approvalFailed, address, collectionId, queryClient])
   // A query, so the surfaces on the same timeline share one wait and a request still pending is retried.
   useQuery({
-    queryKey: ['automatic-approval', address, collectionId],
-    queryFn: () => refreshAutomaticApproval(queryClient, address!, collectionId!),
-    enabled: approvalUnread,
+    queryKey: ['automatic-approval', address, collectionId, approval?.id],
+    queryFn: () => refreshAutomaticApproval(queryClient, address!, collectionId!, approval!.createdAt),
+    enabled: approvalUnread || indexLagging,
     staleTime: 0,
-    refetchInterval: RUNNING_POLL_MS
+    refetchInterval: current => current.state.dataUpdateCount < APPROVAL_READ_ATTEMPTS && RUNNING_POLL_MS
   })
 
   return {

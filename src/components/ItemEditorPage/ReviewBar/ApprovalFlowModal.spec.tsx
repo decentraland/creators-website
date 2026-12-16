@@ -69,8 +69,9 @@ function renderModal(
   onClose = vi.fn(),
   autoApproving = false
 ) {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+  const client = new QueryClient()
+  const modal = (approving: boolean, failed = false) => (
+    <QueryClientProvider client={client}>
       <TranslationProvider>
         <ApprovalFlowModal
           session={session}
@@ -78,12 +79,15 @@ function renderModal(
           curation={curation}
           mode="approve"
           items={[]}
-          autoApproving={autoApproving}
+          autoApproving={approving}
+          autoApprovalFailed={failed}
           onClose={onClose}
         />
       </TranslationProvider>
     </QueryClientProvider>
   )
+  const { rerender } = render(modal(autoApproving))
+  return { setAutoApproval: (approving: boolean, failed?: boolean) => rerender(modal(approving, failed)) }
 }
 
 beforeEach(() => {
@@ -190,6 +194,25 @@ describe('ApprovalFlowModal', () => {
     state.start.mockClear()
     fireEvent.click(screen.getByTestId('approval-retry'))
     expect(state.start).not.toHaveBeenCalled()
+  })
+
+  it('never runs a plan made before an automatic approval, and plans again once that failed', () => {
+    view = { kind: 'step', step: 'rescue', phase: { kind: 'idle' } }
+    plan = { steps: ['rescue', 'approve'], rescue: [{ item, contentHash: 'h' }], deploy: [] }
+    const { setAutoApproval } = renderModal()
+    setAutoApproval(true)
+    setAutoApproval(false)
+    state.start.mockClear()
+    fireEvent.click(screen.getByTestId('approval-rescue'))
+    expect(state.runRescue).not.toHaveBeenCalled()
+    expect(state.start).not.toHaveBeenCalled()
+
+    setAutoApproval(false, true)
+    fireEvent.click(screen.getByTestId('approval-rescue'))
+    expect(state.start).toHaveBeenCalledTimes(1)
+    expect(state.runRescue).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('approval-rescue'))
+    expect(state.runRescue).toHaveBeenCalledTimes(1)
   })
 
   it('still shows the step already open in the wallet when the automatic approval starts', () => {

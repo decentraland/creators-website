@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CheckIcon, ChevronRightIcon, ContentCopyIcon } from '~/components/Icons'
 import approvedArt from '~/assets/send-success.png'
 import errorArt from '~/assets/modal-error.png'
@@ -42,6 +42,8 @@ type Props = {
   items: Item[]
   /** The server started approving the collection by itself: no further step may start here. */
   autoApproving?: boolean
+  /** It could not finish: the curator goes on from where it stopped. */
+  autoApprovalFailed?: boolean
   onClose: () => void
 }
 
@@ -50,7 +52,16 @@ const COPIED_FEEDBACK_MS = 1500
 const shortHash = (hash: string) => `${hash.slice(0, 6)}...${hash.slice(-6)}`
 
 /** The committee's approval: one stepper screen per transaction or upload. */
-export function ApprovalFlowModal({ session, collection, curation, mode, items, autoApproving, onClose }: Props) {
+export function ApprovalFlowModal({
+  session,
+  collection,
+  curation,
+  mode,
+  items,
+  autoApproving,
+  autoApprovalFailed,
+  onClose
+}: Props) {
   const { t } = useTranslation()
   const showToast = useNotifications(state => state.showToast)
   const flow = useApprovalFlow(session, collection, curation, mode, items)
@@ -75,13 +86,22 @@ export function ApprovalFlowModal({ session, collection, curation, mode, items, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Outlives the automatic approval: the plan was made before it, so its steps may be done already.
+  const planOutdated = useRef(false)
+  useEffect(() => {
+    if (autoApproving) planOutdated.current = true
+  }, [autoApproving])
+
   const startStep = (begin: () => Promise<void>) => {
     // A step in flight may finish: its button only shows the request already open in the wallet.
-    if (autoApproving && !flow.running) {
+    if (flow.running || !planOutdated.current) {
+      void begin()
+    } else if (autoApprovalFailed) {
+      planOutdated.current = false
+      void start()
+    } else {
       showToast(t('item_editor.review.auto_approving'), { type: 'warn' })
-      return
     }
-    void begin()
   }
 
   switch (view.kind) {

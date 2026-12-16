@@ -89,6 +89,29 @@ export function isApprovedAutomatically(curation: CollectionCuration | null): bo
   return curation?.status === 'approved' && curation.reviewedBy === VALIDATOR_REVIEWER
 }
 
+/** The chain stamps `reviewedAt` on every approval and disable: past `time`, the index already tells a later one. */
+export function wasReviewedAfter(collection: Collection, time: number): boolean {
+  return (collection.reviewedAt ?? 0) > time
+}
+
+/** How long a collection approved automatically may read as not approved before it is taken as disabled. */
+const APPROVAL_INDEX_LAG_MS = 2 * 60_000
+
+/** The request shows its automatic approval and the collection doesn't yet. */
+export function isApprovalIndexLagging(
+  collection: Collection,
+  curation: CollectionCuration | null,
+  approval: { createdAt: number },
+  now = Date.now()
+): boolean {
+  return (
+    !collection.isApproved &&
+    isApprovedAutomatically(curation) &&
+    now - approval.createdAt < APPROVAL_INDEX_LAG_MS &&
+    !wasReviewedAfter(collection, approval.createdAt)
+  )
+}
+
 /** A review is open or was sent back, so the creator has a curator to write to; an approved one is closed. */
 export function hasReviewConversation(curation: CollectionCuration | null): boolean {
   return curation?.status === 'pending' || curation?.status === 'rejected'

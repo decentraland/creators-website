@@ -493,6 +493,7 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
           mode={approval}
           items={items}
           autoApproving={autoApproving && approval !== 'deploy_missing'}
+          autoApprovalFailed={!!failedApproval}
           onClose={() => setApproval(null)}
         />
       )}
