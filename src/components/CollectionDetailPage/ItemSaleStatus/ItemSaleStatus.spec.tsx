@@ -28,11 +28,11 @@ describe('ItemSaleStatus', () => {
     expect(screen.getByTestId('item-sale-status')).toHaveTextContent('—')
   })
 
-  it('disables putting an item on sale until the collection is approved for the first time', () => {
+  it('disables putting an item on sale until the item is published', () => {
     renderStatus({ sales: { minted: 0, maxSupply: 100 }, listing: null, canSell: false, onPutOnSale: vi.fn() })
     const button = screen.getByRole('button', { name: /put on sale/i })
     expect(button).toBeDisabled()
-    expect(button).toHaveAccessibleDescription(/approved/i)
+    expect(button).toHaveAccessibleDescription(/published/i)
   })
 
   it('shows the item is on sale when it has a listing', () => {
