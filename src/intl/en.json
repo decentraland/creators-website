@@ -816,7 +816,11 @@
         "errors": "Some items have errors. Click to see them."
       },
       "activity": "Activity",
-      "creator_replied": "Creator replied"
+      "creator_replied": "Creator replied",
+      "approved_automatically": "Approved automatically {time}",
+      "auto_approving": "The collection is being approved automatically. You'll be able to approve it here if that fails.",
+      "approval_failed": "Automatic approval failed",
+      "approval_failed_hint": "Some on-chain steps may already be done. Approve picks up where it stopped."
     },
     "discard": {
       "title": "Discard your changes?",
@@ -1012,7 +1016,8 @@
         "pending": "Enabling third party…"
       }
     },
-    "read_only_reviewing": "This item is read-only while the collection's automated review runs."
+    "read_only_reviewing": "This item is read-only while the collection's automated review runs.",
+    "read_only_approving": "This item is read-only while the collection is being approved."
   },
   "zoom_controls": {
     "in": "Zoom in",
@@ -1065,7 +1070,8 @@
       "forum_post": "Forum post",
       "not_posted": "Not posted",
       "third_party": "Third party",
-      "creator_replied": "Creator replied"
+      "creator_replied": "Creator replied",
+      "approved_automatically": "Approved automatically"
     },
     "error": {
       "title": "We couldn't load the collections",
@@ -1503,7 +1509,8 @@
     "auto_reviewing": "Auto-reviewing",
     "approved": "Approved",
     "rejected": "Needs fixes",
-    "disabled": "Disabled"
+    "disabled": "Disabled",
+    "auto_approving": "Auto-approving"
   },
   "review_type": {
     "new": "New",
@@ -2094,7 +2101,8 @@
       "needs_curator": "The automated review couldn't run on your collection. It's now waiting for a curator's review.",
       "rejected_by_validator": "The automated review found issues in your items. Fix them and review again, or ask a curator to review your collection.",
       "rejected_by_curator": "A curator requested fixes on your collection. Update your items, then request review again.",
-      "curator_comments": "{count, plural, one {A curator left you a comment} other {A curator left you # comments}}"
+      "curator_comments": "{count, plural, one {A curator left you a comment} other {A curator left you # comments}}",
+      "auto_approving": "Automated review passed. Your collection is being approved, which usually takes a few minutes."
     },
     "reviewing": {
       "title": "Reviewing collection",
@@ -2138,7 +2146,8 @@
     },
     "additional": {
       "title": "Your collection needs an additional review",
-      "description": "Some content in your collection requires a closer look. We've sent it to a Decentraland curator for review, which may take up to 48 hours. We'll notify you once it's approved or if any changes are needed."
+      "description": "Some content in your collection requires a closer look. We've sent it to a Decentraland curator for review, which may take up to 48 hours. We'll notify you once it's approved or if any changes are needed.",
+      "description_approval": "We've sent your collection to a Decentraland curator for review, which may take up to 48 hours. We'll notify you once it's approved or if any changes are needed."
     },
     "request_review": "Request curator review",
     "running": "A review is already running. Try again when it finishes.",
@@ -2148,7 +2157,15 @@
     "appeal_error": "We couldn't send your request. Please try again.",
     "validation_error": "We couldn't start the automated review. Please try again.",
     "view_comments": "{count, plural, one {View comment} other {View comments}}",
-    "curator_replied": "A curator is waiting for your reply"
+    "curator_replied": "A curator is waiting for your reply",
+    "approving": {
+      "title": "Automated review passed",
+      "description": "Your collection is being approved, which usually takes a few minutes. You can close this window, the approval continues without it."
+    },
+    "approved": {
+      "title": "Collection approved!",
+      "description": "Your collection passed the automated review and is now approved."
+    }
   },
   "review_stage_hint": {
     "rejected_by_validator": "Fixes requested by the automated review.",
@@ -2213,7 +2230,11 @@
     "reason_requested": "The creator requested a curator review",
     "button_unsupported": "Some items can't be reviewed automatically. Click to see the details.",
     "button_running": "Automated review running…",
-    "button_rejected": "Automated review found issues. Click to see the details."
+    "button_rejected": "Automated review found issues. Click to see the details.",
+    "status_running": "Automated review running…",
+    "status_approved": "Approved by the automated review",
+    "reason_approval_failed": "The automatic approval failed",
+    "button_running_again": "Automated review running, a curator can decide without waiting for it. Click to see the last result."
   },
   "activity_modal": {
     "title": "Activity",
@@ -2223,7 +2244,8 @@
     "retry": "Try again",
     "load_more": "Load more",
     "actor": {
-      "system": "System"
+      "system": "System",
+      "validator": "Automated review"
     },
     "trigger": {
       "publish": "on publish",
@@ -2251,7 +2273,13 @@
       "collection.disabled": "disabled the collection",
       "unknown": "{type}",
       "review": {
-        "automated_error_final": "The automated review couldn't run on this collection, a curator will review it"
+        "automated_error_final": "The automated review couldn't run on this collection, a curator will review it",
+        "approval_requested": "Automatic approval started",
+        "human_required_approval_failed": "A curator will review the collection",
+        "human_required_approval_failed_curator": "The automatic approval failed, a curator has to finish it",
+        "automated_started_informational": "Automated review started ({trigger}), a curator decides",
+        "automated_passed_informational": "Automated review passed, a curator decides",
+        "automated_rejected_informational": "Automated review found issues in {count, plural, one {# item} other {# items}}, a curator decides"
       },
       "review.comment": "commented"
     },

@@ -12,11 +12,18 @@ import {
   requestCollectionValidation
 } from '~/lib/builder'
 import { type Collection } from '~/lib/collections'
-import { collectionCurationKey, collectionEventsKey, refreshReview } from '~/hooks/useCuration'
+import {
+  collectionCurationKey,
+  collectionEventsKey,
+  refreshAutomaticApproval,
+  refreshReview
+} from '~/hooks/useCuration'
 import { useFeatureFlag } from '~/hooks/useFeatureFlag'
 import {
   VALIDATION_ATTEMPTS_PER_DAY,
-  isValidationInProgress,
+  isAutomaticApproval,
+  isServerWorking,
+  latestStageEvent,
   type CollectionEvent,
   type ReviewParty
 } from '~/lib/events'
@@ -29,7 +36,7 @@ import { captureError } from '~/lib/monitoring'
  */
 const EVENTS_PAGE_SIZE = 50
 
-/** While a verdict is pending (running, or errored and about to be resent), the page polls so it shows without a reload. */
+/** While the server reviews or approves by itself, the page polls so the outcome shows without a reload. */
 const RUNNING_POLL_MS = 10_000
 
 type EventsPage = Awaited<ReturnType<typeof fetchCollectionEvents>> & { available: boolean }
@@ -74,7 +81,7 @@ export function useCollectionEvents(address: string | undefined, collection: Col
     staleTime: 30_000,
     refetchInterval: current => {
       const first = current.state.data?.pages[0]?.results
-      return first && isValidationInProgress(first) ? RUNNING_POLL_MS : false
+      return first && isServerWorking(first) ? RUNNING_POLL_MS : false
     }
   })
   // Every surface falls back to the legacy state on a failure, so this is the one place that reports it.
@@ -88,15 +95,19 @@ export function useCollectionEvents(address: string | undefined, collection: Col
     return dedupe(pages.flatMap(page => page.results))
   }, [query.data])
 
-  // A verdict that lands while polling also changed the request: refresh it so the stage and the pill agree.
+  // An outcome that lands while polling also changed the request: refresh it so the stage and the pill agree.
   const latestId = events?.[0]?.id
+  const approvedAutomatically = useMemo(() => isAutomaticApproval(latestStageEvent(events ?? [])), [events])
   const seenLatest = useRef(latestId)
   useEffect(() => {
     if (seenLatest.current === latestId) return
     const wasLoaded = seenLatest.current !== undefined
     seenLatest.current = latestId
-    if (wasLoaded) void queryClient.invalidateQueries({ queryKey: collectionCurationKey(address, collectionId) })
-  }, [latestId, address, collectionId, queryClient])
+    if (!wasLoaded) return
+    if (approvedAutomatically && address && collectionId)
+      void refreshAutomaticApproval(queryClient, address, collectionId)
+    else void queryClient.invalidateQueries({ queryKey: collectionCurationKey(address, collectionId) })
+  }, [latestId, approvedAutomatically, address, collectionId, queryClient])
 
   return {
     ...query,

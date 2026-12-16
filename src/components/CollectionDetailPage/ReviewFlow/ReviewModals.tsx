@@ -33,20 +33,23 @@ function Attempts({ used, testId }: AttemptsProps) {
   )
 }
 
+/** A pass waits for a curator (`passed`), or is approved automatically (`approving`, then `approved`). */
+export type ReviewingOutcome = 'passed' | 'approving' | 'approved'
+
 type ReviewingProps = {
   attemptsUsed: number | null
-  /** The run ended well while the modal was open. */
-  passed: boolean
+  /** How far the review got while the modal was open; `null` while it runs. */
+  outcome: ReviewingOutcome | null
   onDone: () => void
 }
 
 /** The automated review is running, the creator can close and wait, or stay and see it pass. */
-export function ReviewingModal({ attemptsUsed, passed, onDone }: ReviewingProps) {
+export function ReviewingModal({ attemptsUsed, outcome, onDone }: ReviewingProps) {
   const { t } = useTranslation()
   return (
     <SuccessModal
-      title={t(passed ? 'review_flow.passed.title' : 'review_flow.reviewing.title')}
-      description={t(passed ? 'review_flow.passed.description' : 'review_flow.reviewing.description')}
+      title={t(`review_flow.${outcome ?? 'reviewing'}.title`)}
+      description={t(`review_flow.${outcome ?? 'reviewing'}.description`)}
       note={attemptsUsed !== null && <Attempts used={attemptsUsed} testId="reviewing-attempts" />}
       art={reviewArt}
       onDone={onDone}
@@ -55,13 +58,13 @@ export function ReviewingModal({ attemptsUsed, passed, onDone }: ReviewingProps)
   )
 }
 
-/** The validator could not decide: a curator takes over, no action needed. */
-export function AdditionalReviewModal({ onDone }: { onDone: () => void }) {
+/** The server could not finish the review by itself: a curator takes over, no action needed. */
+export function AdditionalReviewModal({ approvalFailed, onDone }: { approvalFailed: boolean; onDone: () => void }) {
   const { t } = useTranslation()
   return (
     <SuccessModal
       title={t('review_flow.additional.title')}
-      description={t('review_flow.additional.description')}
+      description={t(`review_flow.additional.${approvalFailed ? 'description_approval' : 'description'}`)}
       art={reviewArt}
       onDone={onDone}
       testId="additional-review-modal"

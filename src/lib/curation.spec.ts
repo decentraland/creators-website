@@ -19,6 +19,8 @@ import {
   getReviewActions,
   getReviewType,
   getReviewStage,
+  isApprovedAutomatically,
+  isReviewLocked,
   hasReviewConversation,
   isCommitteeMember,
   orderCurators,
@@ -78,6 +80,7 @@ describe('getCuratorState', () => {
     expect(getCuratorState(collection(), curation(), ReviewStage.AUTOMATED_REVIEWING)).toBe(
       CurationState.AUTO_REVIEWING
     )
+    expect(getCuratorState(collection(), curation(), ReviewStage.AUTO_APPROVING)).toBe(CurationState.AUTO_APPROVING)
     expect(getCuratorState(collection(), curation(), ReviewStage.AWAITING_CURATOR)).toBe(CurationState.TO_REVIEW)
     expect(getCuratorState(collection(), curation({ status: 'rejected' }), ReviewStage.REJECTED_BY_VALIDATOR)).toBe(
       CurationState.REJECTED
@@ -302,6 +305,101 @@ describe('curationListUrl', () => {
     expect(curationListUrl()).toBe('/curation')
     rememberCurationSearch('?status=approved&page=2')
     expect(curationListUrl()).toBe('/curation?status=approved&page=2')
+  })
+})
+
+describe('isApprovedAutomatically', () => {
+  it('tells an approval by the validator from a curator approval or a validator rejection', () => {
+    expect(isApprovedAutomatically(curation({ status: 'approved', reviewedBy: 'validator' }))).toBe(true)
+    expect(isApprovedAutomatically(curation({ status: 'approved', reviewedBy: '0xcurator' }))).toBe(false)
+    expect(isApprovedAutomatically(curation({ status: 'rejected', reviewedBy: 'validator' }))).toBe(false)
+    expect(isApprovedAutomatically(null)).toBe(false)
+  })
+})
+
+describe('isReviewLocked', () => {
+  it('locks the items only while the server reviews or approves them', () => {
+    const locked = Object.values(ReviewStage).filter(isReviewLocked)
+    expect(locked).toEqual([ReviewStage.AUTOMATED_REVIEWING, ReviewStage.AUTO_APPROVING])
+    expect(isReviewLocked(null)).toBe(false)
+  })
+})
+
+describe('getReviewStage with an automatic approval', () => {
+  const event = (type: string, createdAt: number, overrides: Partial<CollectionEvent> = {}): CollectionEvent => ({
+    id: `${type}-${createdAt}`,
+    collectionId: 'c1',
+    type,
+    actor: 'validator',
+    actorAddress: null,
+    payload: {},
+    createdAt,
+    ...overrides
+  })
+  const requested = event('review.approval_requested', 20, { actor: 'system', payload: { approvalId: 'a1' } })
+  const request = curation({ createdAt: 10 })
+
+  it('is being approved from the request until the approval shows, whatever is written meanwhile', () => {
+    expect(getReviewStage(collection(), request, [requested])).toBe(ReviewStage.AUTO_APPROVING)
+    const comment = event('review.comment', 21, { actor: 'creator' })
+    expect(getReviewStage(collection(), request, [comment, requested])).toBe(ReviewStage.AUTO_APPROVING)
+    // The timeline already tells the approval while the request is still cached as pending.
+    expect(getReviewStage(collection(), request, [event('review.approved', 22), requested])).toBe(
+      ReviewStage.AUTO_APPROVING
+    )
+  })
+
+  it('never reads an approval of an earlier request, or a curator one, as still approving', () => {
+    const next = curation({ createdAt: 30 })
+    expect(getReviewStage(collection(), next, [event('review.approved', 22), requested])).toBeNull()
+    const byCurator = event('review.approved', 22, { actor: 'curator', actorAddress: '0xcurator' })
+    expect(getReviewStage(collection(), request, [byCurator, requested])).toBeNull()
+  })
+
+  it('goes to a curator when the approval fails, and to the one who rejects it meanwhile', () => {
+    const failed = event('review.human_required', 22, { actor: 'system', payload: { reason: 'approval_failed' } })
+    expect(getReviewStage(collection(), request, [failed, requested])).toBe(ReviewStage.NEEDS_CURATOR)
+    const rejected = curation({ status: 'rejected', reviewedBy: '0xcurator' })
+    expect(getReviewStage(collection(), rejected, [event('review.rejected', 22), requested])).toBe(
+      ReviewStage.REJECTED_BY_CURATOR
+    )
+  })
+})
+
+describe('getReviewStage with an informational run', () => {
+  const event = (type: string, payload: CollectionEvent['payload'] = {}): CollectionEvent => ({
+    id: `${type}-${JSON.stringify(payload)}`,
+    collectionId: 'c1',
+    type,
+    actor: 'validator',
+    actorAddress: null,
+    payload,
+    createdAt: 5
+  })
+  const start = event('review.automated_started', { informational: true, trigger: 'edit' })
+  const rejectedBefore = event('review.rejected')
+
+  it.each([
+    ['while it runs', [start]],
+    ['after it passes', [event('review.automated_passed', { informational: true }), start]],
+    ['after it finds issues', [event('review.automated_rejected', { informational: true }), start]],
+    ['after an error the server resends', [event('review.automated_error', { retryable: true }), start]],
+    ['after the server gives up resending', [event('review.automated_error', { reason: 'sweep_exhausted' }), start]],
+    ['after the validator could not check it', [event('review.human_required', { reason: 'validator_error' }), start]]
+  ])('keeps waiting for a curator %s', (_, run) => {
+    expect(getReviewStage(collection(), curation(), [...run, event('review.appeal_requested'), rejectedBefore])).toBe(
+      ReviewStage.APPEALED
+    )
+    // Changes sent with no appeal have no waiting stage before the run.
+    expect(getReviewStage(collection(), curation(), [...run, event('changes.submitted'), rejectedBefore])).toBe(
+      ReviewStage.AWAITING_CURATOR
+    )
+  })
+
+  it("still follows a later run that decides, and leaves a deciding run's rejection as it was", () => {
+    const deciding = event('review.automated_started', { trigger: 'changes' })
+    expect(getReviewStage(collection(), curation(), [deciding, start])).toBe(ReviewStage.AUTOMATED_REVIEWING)
+    expect(getReviewStage(collection(), curation(), [event('review.automated_rejected'), deciding])).toBeNull()
   })
 })
 

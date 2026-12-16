@@ -83,8 +83,8 @@ type Props = {
   editable: boolean
   /** Review mode hides the read-only note: curators know the editor is locked. */
   showReadOnlyNote?: boolean
-  /** Why the viewer cannot edit: no manage role, or the collection's publish lock. */
-  readOnlyReason?: 'role' | 'linked' | 'lock' | 'reviewing'
+  /** Why the viewer cannot edit: no manage role, the collection's publish lock, or the server reviewing or approving it. */
+  readOnlyReason?: 'role' | 'linked' | 'lock' | 'reviewing' | 'approving'
   /** Owner of a draft collection: the only one who may delete items here. */
   canDelete: boolean
   /** Only the people behind the collection and curators get the source files; anyone else could re-upload them as their own. */
@@ -268,9 +268,11 @@ export function PropertiesPanel({
               ? 'item_editor.read_only_locked'
               : readOnlyReason === 'reviewing'
                 ? 'item_editor.read_only_reviewing'
-                : readOnlyReason === 'linked'
-                  ? 'item_editor.read_only_linked'
-                  : 'item_editor.read_only'
+                : readOnlyReason === 'approving'
+                  ? 'item_editor.read_only_approving'
+                  : readOnlyReason === 'linked'
+                    ? 'item_editor.read_only_linked'
+                    : 'item_editor.read_only'
           )}
         </p>
       )}

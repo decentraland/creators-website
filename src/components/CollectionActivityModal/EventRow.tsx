@@ -6,6 +6,7 @@ import { ProfileBadge } from '~/components/ProfileBadge'
 import {
   COLLECTION_EVENT_TYPES,
   countFailedItems,
+  isApprovalFailedHandoff,
   isRejectReasonCode,
   isLimitReachedHandoff,
   isUnsupportedItemsReview,
@@ -57,16 +58,20 @@ export function EventRow({ event, items, isCurator, onShowFindings }: Props) {
   const intl = useIntl()
   const { payload } = event
   const reasons = useMemo(() => (payload.rejectionReasons ?? []).filter(isRejectReasonCode), [payload.rejectionReasons])
+  // The system's reason, for the curator who takes over; the server sends it to the committee only.
+  const failureDetail = isCurator && isApprovalFailedHandoff(event) ? payload.detail : undefined
   const known = (COLLECTION_EVENT_TYPES as readonly string[]).includes(event.type)
 
   function line() {
     switch (event.type) {
       case 'review.automated_started':
-        return t('activity_modal.event.review.automated_started', {
+        return t(`activity_modal.event.review.automated_started${payload.informational ? '_informational' : ''}`, {
           trigger: t(`activity_modal.trigger.${isValidationTrigger(payload.trigger) ? payload.trigger : 'publish'}`)
         })
+      case 'review.automated_passed':
+        return t(`activity_modal.event.review.automated_passed${payload.informational ? '_informational' : ''}`)
       case 'review.automated_rejected':
-        return t('activity_modal.event.review.automated_rejected', {
+        return t(`activity_modal.event.review.automated_rejected${payload.informational ? '_informational' : ''}`, {
           count: countFailedItems(Array.isArray(payload.items) ? payload.items : [])
         })
       case 'review.automated_error':
@@ -78,6 +83,12 @@ export function EventRow({ event, items, isCurator, onShowFindings }: Props) {
         )
       case 'review.human_required':
         if (isUnsupportedItemsReview(event)) return t('activity_modal.event.review.human_required_unsupported')
+        if (isApprovalFailedHandoff(event))
+          return t(
+            isCurator
+              ? 'activity_modal.event.review.human_required_approval_failed_curator'
+              : 'activity_modal.event.review.human_required_approval_failed'
+          )
         if (isLimitReachedHandoff(event)) return t('activity_modal.event.review.human_required_limit')
         if (isFinalValidationError(event)) return t('activity_modal.event.review.automated_error_final')
         return t('activity_modal.event.review.human_required')
@@ -102,7 +113,7 @@ export function EventRow({ event, items, isCurator, onShowFindings }: Props) {
       <ProfileBadge address={event.actorAddress} testId="activity-actor" />
     ) : (
       <span className={styles.actor} data-testid="activity-actor">
-        {t('activity_modal.actor.system')}
+        {t(event.actor === 'validator' ? 'activity_modal.actor.validator' : 'activity_modal.actor.system')}
       </span>
     )
   const quote = payload.rejectionMessage ?? payload.message ?? payload.note
@@ -125,7 +136,7 @@ export function EventRow({ event, items, isCurator, onShowFindings }: Props) {
       >
         {formatTimeAgo(event.createdAt, intl.locale)}
       </time>
-      {(reasons.length > 0 || quote || onShowFindings) && (
+      {(reasons.length > 0 || quote || failureDetail || onShowFindings) && (
         <div className={styles.details}>
           {aboutItem && (
             <span className={styles.itemTag} data-testid="activity-item">
@@ -145,6 +156,11 @@ export function EventRow({ event, items, isCurator, onShowFindings }: Props) {
             <blockquote className={styles.quote} data-testid="activity-quote">
               {quote}
             </blockquote>
+          )}
+          {failureDetail && (
+            <p className={styles.quote} data-testid="activity-failure-detail">
+              {failureDetail}
+            </p>
           )}
           {onShowFindings && (
             <button

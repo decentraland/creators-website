@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { TranslationProvider } from '~/intl'
 import { type Session } from '~/lib/auth'
@@ -411,6 +411,81 @@ describe('ReviewBar', () => {
     expect(chip).toHaveAttribute('data-status', 'running')
     fireEvent.click(chip)
     expect(screen.queryByTestId('automated-verdict-modal')).toBeNull()
+  })
+
+  describe('with the server working on the request', () => {
+    const request = {
+      id: 'r1',
+      collectionId: 'c1',
+      status: 'pending',
+      assignee: '0xme',
+      reviewedBy: null,
+      rejectionReasons: null,
+      rejectionMessage: null,
+      createdAt: 1,
+      updatedAt: 1
+    } as CollectionCuration
+    const event = (type: string, createdAt: number, payload: CollectionEvent['payload'] = {}): CollectionEvent => ({
+      id: `${type}-${createdAt}`,
+      collectionId: 'c1',
+      type,
+      actor: 'validator',
+      actorAddress: null,
+      payload,
+      createdAt
+    })
+
+    it('blocks the approval with its reason while the collection is approved automatically, not the rejection', async () => {
+      state.curation = request
+      state.events = [event('review.approval_requested', 3), event('review.automated_passed', 2, { items: [] })]
+      renderBar()
+      expect(screen.getByTestId('curation-state')).toHaveAttribute('data-state', 'auto_approving')
+      const approve = screen.getByTestId('review-action-approve')
+      expect(approve).toHaveAttribute('aria-disabled', 'true')
+      fireEvent.mouseOver(approve)
+      expect(await screen.findByTestId('review-action-approve-blocker')).toHaveTextContent(
+        'being approved automatically'
+      )
+      fireEvent.click(approve)
+      expect(screen.queryByTestId('approval-flow')).toBeNull()
+      fireEvent.click(screen.getByTestId('review-action-reject'))
+      expect(screen.getByTestId('reject-curation-modal')).toBeInTheDocument()
+    })
+
+    it('says the automatic approval failed, with the detail, and lets the curator approve', async () => {
+      state.curation = request
+      state.events = [event('review.human_required', 3, { reason: 'approval_failed', detail: 'Rescue 0xabc reverted' })]
+      renderBar()
+      fireEvent.mouseOver(screen.getByTestId('review-approval-failed'))
+      expect(await screen.findByTestId('review-approval-failed-tooltip')).toHaveTextContent('Rescue 0xabc reverted')
+      fireEvent.click(screen.getByTestId('review-action-approve'))
+      expect(screen.getByTestId('approval-flow')).toHaveAttribute('data-mode', 'approve')
+    })
+
+    it('keeps the last report readable while an informational run is in progress', () => {
+      state.curation = request
+      const start = event('review.automated_started', 5, { informational: true, trigger: 'edit' })
+      state.events = [start]
+      renderBar()
+      expect(screen.getByTestId('curation-state')).toHaveAttribute('data-state', 'to_review')
+      expect(screen.getByTestId('review-automated-verdict')).toHaveAttribute('aria-disabled', 'true')
+      cleanup()
+
+      const items = [{ itemId: 'i1', contentHash: 'h1', passed: false, findings: [] }]
+      state.events = [start, event('review.automated_rejected', 4, { informational: true, items })]
+      renderBar()
+      const chip = screen.getByTestId('review-automated-verdict')
+      expect(chip).toHaveAttribute('data-status', 'running')
+      fireEvent.click(chip)
+      expect(screen.getByTestId('automated-verdict-headline')).toHaveAttribute('data-outcome', 'rejected')
+      expect(screen.getByTestId('review-action-approve')).not.toHaveAttribute('aria-disabled')
+    })
+
+    it('dates an approval no curator made as automatic', () => {
+      state.curation = { ...request, assignee: null, status: 'approved', reviewedBy: 'validator' }
+      renderBar({ ...base, isApproved: true })
+      expect(screen.getByTestId('review-requested')).toHaveTextContent(/^Approved automatically/)
+    })
   })
 
   it('tells the curator when the creator asked for them after the automated review', () => {

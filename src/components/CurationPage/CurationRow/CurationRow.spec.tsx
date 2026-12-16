@@ -11,14 +11,17 @@ vi.mock('~/lib/navigation', () => ({ openExternal: vi.fn() }))
 vi.mock('~/components/CollectionMosaic', () => ({ CollectionMosaic: () => null }))
 vi.mock('~/hooks/useProfile', () => ({ useProfile: () => ({ data: undefined }) }))
 const latest = vi.hoisted(() => ({
-  event: null as { type: string; actor?: string } | null,
+  event: null as { type: string; actor?: string; payload?: object } | null,
   timeline: true,
   fetched: [] as boolean[]
 }))
 vi.mock('~/hooks/useCollectionEvents', () => ({
   useRecentCollectionEvents: (_address: string, _id: string, enabled: boolean) => {
     latest.fetched.push(enabled)
-    return { data: latest.timeline ? (latest.event ? [latest.event] : []) : null, flagEnabled: latest.timeline }
+    return {
+      data: latest.timeline ? (latest.event ? [{ payload: {}, ...latest.event }] : []) : null,
+      flagEnabled: latest.timeline
+    }
   }
 }))
 
@@ -108,6 +111,38 @@ describe('CurationRow', () => {
     renderRow(pending)
     expect(screen.getByTestId('curation-state')).toHaveAttribute('data-state', 'auto_reviewing')
     latest.event = null
+  })
+
+  it('says a request is being approved automatically, and why a curator has it when that fails', () => {
+    latest.event = { type: 'review.approval_requested', actor: 'system' }
+    renderRow(pending)
+    expect(screen.getByTestId('curation-state')).toHaveAttribute('data-state', 'auto_approving')
+    cleanup()
+    latest.event = { type: 'review.human_required', actor: 'system', payload: { reason: 'approval_failed' } }
+    renderRow(pending)
+    expect(screen.getByTestId('curation-state')).toHaveAttribute('data-state', 'to_review')
+    latest.event = null
+  })
+
+  it('keeps a request to review while an informational run works on it, marked as running', () => {
+    latest.event = { type: 'review.automated_started', payload: { informational: true } }
+    renderRow(pending)
+    expect(screen.getByTestId('curation-state')).toHaveAttribute('data-state', 'to_review')
+    expect(screen.getByTestId('curation-row-automated-trigger').querySelector('[data-status]')).toHaveAttribute(
+      'data-status',
+      'running'
+    )
+    latest.event = null
+  })
+
+  it('names the automated review as the approver of a collection no curator approved', () => {
+    renderRow({ ...pending, status: 'approved', reviewedBy: 'validator' }, { ...collection, isApproved: true })
+    expect(screen.getByTestId('curation-state')).toHaveAttribute('data-state', 'approved')
+    expect(screen.getByTestId('curation-row-assignee')).toHaveTextContent('Approved automatically')
+    expect(screen.getByTestId('curation-row-automated-trigger').querySelector('[data-status]')).toHaveAttribute(
+      'data-status',
+      'passed'
+    )
   })
 
   it('marks a request the validator rejected, without asking the server for its timeline', () => {

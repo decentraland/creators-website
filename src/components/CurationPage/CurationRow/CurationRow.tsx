@@ -10,7 +10,14 @@ import { ProfileBadge } from '~/components/ProfileBadge'
 import { AutomatedReviewIcon } from '~/components/AutomatedReviewIcon'
 import { Tooltip } from '~/components/Tooltip'
 import { useRecentCollectionEvents } from '~/hooks/useCollectionEvents'
-import { getAwaitedReply, getCurrentVerdict, type CollectionEvent } from '~/lib/events'
+import {
+  getAwaitedReply,
+  getCurrentVerdict,
+  isApprovalFailedHandoff,
+  isInformationalRunInProgress,
+  latestStageEvent,
+  type CollectionEvent
+} from '~/lib/events'
 import { isLinkedCollection, type Collection } from '~/lib/collections'
 import { openForumPost } from '~/lib/forumPost'
 import {
@@ -19,6 +26,7 @@ import {
   getReviewType,
   type CollectionCuration,
   getCuratorState,
+  isApprovedAutomatically,
   ReviewStage,
   VALIDATOR_REVIEWER
 } from '~/lib/curation'
@@ -54,8 +62,21 @@ export function CurationRow({ collection, curation, address, onAssign }: Props) 
   const curatorState = getCuratorState(collection, curation, stage)
   // Only the current request's result says why it is in the queue; an older run belongs to another request.
   const verdict = useMemo(() => (events ? getCurrentVerdict(events, curation) : null), [events, curation])
-  const automatedStatus =
-    stage === ReviewStage.REJECTED_BY_VALIDATOR ? 'rejected' : pending && verdict ? verdict.outcome : null
+  const approvedAutomatically = stage === ReviewStage.APPROVED && isApprovedAutomatically(curation)
+  const informing = useMemo(() => pending && !!events && isInformationalRunInProgress(events), [pending, events])
+  const approvalFailed = useMemo(
+    () => stage === ReviewStage.NEEDS_CURATOR && !!events && isApprovalFailedHandoff(latestStageEvent(events)),
+    [stage, events]
+  )
+  const automatedStatus = informing
+    ? 'running'
+    : stage === ReviewStage.REJECTED_BY_VALIDATOR
+      ? 'rejected'
+      : approvedAutomatically
+        ? 'passed'
+        : pending && verdict
+          ? verdict.outcome
+          : null
   const creatorReplied = useMemo(() => !!recent.data && getAwaitedReply(recent.data) === 'curator', [recent.data])
   const assignee = curation?.assignee ?? null
   const canAssign = canEditAssignee(collection, curation)
@@ -107,8 +128,9 @@ export function CurationRow({ collection, curation, address, onAssign }: Props) 
             {automatedStatus && (
               <Tooltip
                 content={[
-                  t(`automated_verdict.status_${automatedStatus}`),
-                  stage === ReviewStage.APPEALED && t('automated_verdict.reason_requested')
+                  t(`automated_verdict.status_${approvedAutomatically ? 'approved' : automatedStatus}`),
+                  stage === ReviewStage.APPEALED && t('automated_verdict.reason_requested'),
+                  approvalFailed && t('automated_verdict.reason_approval_failed')
                 ]
                   .filter(Boolean)
                   .join('\n')}
@@ -172,7 +194,9 @@ export function CurationRow({ collection, curation, address, onAssign }: Props) 
           </>
         ) : (
           <>
-            <span className={styles.unassigned}>{t('curation_page.list.unassigned')}</span>
+            <span className={styles.unassigned}>
+              {t(approvedAutomatically ? 'curation_page.list.approved_automatically' : 'curation_page.list.unassigned')}
+            </span>
             {canAssign && (
               <button
                 className={styles.textAction}

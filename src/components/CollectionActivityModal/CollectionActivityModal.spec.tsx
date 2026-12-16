@@ -250,6 +250,43 @@ describe('CollectionActivityModal', () => {
     expect(onRequestReview).toHaveBeenCalled()
   })
 
+  it('tells the automatic approval and who approved', () => {
+    state.events = [
+      event('review.approved', 'validator', { approvalId: 'a1' }),
+      event('review.approval_requested', 'system', { approvalId: 'a1', itemIds: ['i1'] })
+    ]
+    renderModal('creator')
+    const [approved, requested] = screen.getAllByTestId('activity-event')
+    expect(approved).toHaveTextContent('Automated reviewapproved the collection')
+    expect(requested).toHaveTextContent('Automatic approval started')
+  })
+
+  it('tells why the automatic approval failed to curators only', () => {
+    state.events = [
+      event('review.human_required', 'system', { reason: 'approval_failed', detail: 'Rescue 0xabc reverted' })
+    ]
+    renderModal('creator')
+    expect(screen.getByTestId('activity-line')).toHaveTextContent(/^A curator will review the collection$/)
+    expect(screen.queryByTestId('activity-failure-detail')).toBeNull()
+    cleanup()
+    state.isCurator = true
+    renderModal('curator')
+    expect(screen.getByTestId('activity-line')).toHaveTextContent('The automatic approval failed')
+    expect(screen.getByTestId('activity-failure-detail')).toHaveTextContent('Rescue 0xabc reverted')
+  })
+
+  it('says a curator decides after an informational run', () => {
+    state.events = [
+      event('review.automated_passed', 'validator', { informational: true, verdict: 'passed', items: [] }),
+      event('review.automated_started', 'validator', { informational: true, trigger: 'edit' })
+    ]
+    renderModal('creator')
+    expect(screen.getAllByTestId('activity-line').map(line => line.textContent)).toEqual([
+      'Automated review passed, a curator decides',
+      'Automated review started (after an item was edited), a curator decides'
+    ])
+  })
+
   it('names an event type it does not know instead of an i18n key', () => {
     state.events = [event('review.something_new', 'system')]
     renderModal()

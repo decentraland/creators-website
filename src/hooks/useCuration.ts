@@ -103,6 +103,38 @@ export function refreshReview(queryClient: QueryClient, address: string | undefi
   void queryClient.invalidateQueries({ queryKey: ['curations', address] })
 }
 
+/**
+ * Shows a collection the server approved by itself. builder-server's lagging subgraph reads the approval later than the
+ * timeline does, and an approved request on a collection not approved on chain reads as disabled: the collection goes
+ * first, the request after it.
+ */
+export async function refreshAutomaticApproval(
+  queryClient: QueryClient,
+  address: string,
+  collectionId: string
+): Promise<void> {
+  // Through a query, so the surfaces that watch the same timeline share one wait.
+  const approved = await queryClient.fetchQuery({
+    queryKey: ['automatic-approval', address, collectionId],
+    queryFn: () =>
+      waitForIndexer(
+        () => fetchCollection(address, collectionId),
+        fetched => fetched.isApproved,
+        APPROVAL_INDEX_TIMEOUT_MS
+      ).catch(() => null)
+  })
+  queryClient.setQueryData<Collection>(
+    ['collection', address, collectionId],
+    current => approved ?? (current && { ...current, isApproved: true })
+  )
+  void queryClient.invalidateQueries({ queryKey: collectionCurationKey(address, collectionId) })
+  void queryClient.invalidateQueries({ queryKey: ['collection-items-all', address, collectionId] })
+  void queryClient.invalidateQueries({ queryKey: ['item-entities', collectionId] })
+  void queryClient.invalidateQueries({ queryKey: ['curations', address] })
+  void queryClient.invalidateQueries({ queryKey: ['curation-collections'] })
+  void queryClient.invalidateQueries({ queryKey: ['collections'] })
+}
+
 /** Shows a collection's new latest curation everywhere it is read, without refetching. */
 export function storeCuration(queryClient: QueryClient, address: string | undefined, curation: CollectionCuration) {
   queryClient.setQueryData(collectionCurationKey(address, curation.collectionId), curation)

@@ -1,7 +1,14 @@
 // Curation domain: the committee's review requests on standard collections, ported from the legacy
 // builder (modules/curations, modules/committee, CurationPage) against the same builder-server API.
 import { CollectionSort, hasBeenApproved, type Collection } from '~/lib/collections'
-import { isFinalValidationError, latestStageEvent, type CollectionEvent, type RejectReasonCode } from '~/lib/events'
+import {
+  hasInformationalRun,
+  isAutomaticApproval,
+  isFinalValidationError,
+  latestStageEvent,
+  type CollectionEvent,
+  type RejectReasonCode
+} from '~/lib/events'
 
 export type CurationRequestStatus = 'pending' | 'approved' | 'rejected'
 
@@ -23,6 +30,8 @@ export type CollectionCuration = {
 
 export enum ReviewStage {
   AUTOMATED_REVIEWING = 'automated_reviewing',
+  /** The validator passed it and the server is approving it on chain, with no curator. */
+  AUTO_APPROVING = 'auto_approving',
   AWAITING_CURATOR = 'awaiting_curator',
   /** The validator did not pass it (skipped, could not check, or gave up): a curator decides. */
   NEEDS_CURATOR = 'needs_curator',
@@ -61,9 +70,23 @@ export function getReviewStage(
       return ReviewStage.NEEDS_CURATOR
     case 'review.appeal_requested':
       return ReviewStage.APPEALED
-    default:
-      return null
+    case 'review.approval_requested':
+      return ReviewStage.AUTO_APPROVING
+    case 'review.approved':
+      // The timeline tells the approval before the request is reread; an older approval belongs to another request.
+      if (isAutomaticApproval(latest) && latest.createdAt >= curation.createdAt) return ReviewStage.AUTO_APPROVING
   }
+  return hasInformationalRun(events) ? ReviewStage.AWAITING_CURATOR : null
+}
+
+/** Stages in which the server works on a snapshot of the items: nobody edits or sends changes under it. */
+export function isReviewLocked(stage: ReviewStage | null): boolean {
+  return stage === ReviewStage.AUTOMATED_REVIEWING || stage === ReviewStage.AUTO_APPROVING
+}
+
+/** The latest request was approved by the automated review, with no curator. */
+export function isApprovedAutomatically(curation: CollectionCuration | null): boolean {
+  return curation?.status === 'approved' && curation.reviewedBy === VALIDATOR_REVIEWER
 }
 
 /** A review is open or was sent back, so the creator has a curator to write to; an approved one is closed. */
@@ -87,6 +110,8 @@ export enum CurationState {
   TO_REVIEW = 'to_review',
   /** Pending, but the automated review is still running: not a curator's turn yet. */
   AUTO_REVIEWING = 'auto_reviewing',
+  /** Pending, but being approved on chain without a curator. */
+  AUTO_APPROVING = 'auto_approving',
   APPROVED = 'approved',
   REJECTED = 'rejected',
   DISABLED = 'disabled'
@@ -114,15 +139,15 @@ export function getCurationState(collection: Collection, curation: CollectionCur
   return CurationState.TO_REVIEW
 }
 
-/** The curator-facing state: the curation state, except a pending request still in its automated review. */
+/** The curator-facing state: the curation state, except a pending request the server is still reviewing or approving. */
 export function getCuratorState(
   collection: Collection,
   curation: CollectionCuration | null,
   stage: ReviewStage | null
 ): CurationState {
-  return stage === ReviewStage.AUTOMATED_REVIEWING
-    ? CurationState.AUTO_REVIEWING
-    : getCurationState(collection, curation)
+  if (stage === ReviewStage.AUTOMATED_REVIEWING) return CurationState.AUTO_REVIEWING
+  if (stage === ReviewStage.AUTO_APPROVING) return CurationState.AUTO_APPROVING
+  return getCurationState(collection, curation)
 }
 
 export enum ReviewAction {

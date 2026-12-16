@@ -24,6 +24,7 @@ import {
   getReviewStage,
   hasReviewConversation,
   isRejectedStage,
+  isReviewLocked,
   ReviewStage,
   type CollectionCuration
 } from '~/lib/curation'
@@ -36,6 +37,7 @@ import {
   getVerdictChecks,
   hasChangesSinceVerdict,
   hasOpenAppeal,
+  isApprovalFailedHandoff,
   isFinalValidationError,
   isLimitReachedHandoff,
   isUnsupportedItemsReview,
@@ -51,6 +53,7 @@ import {
   DailyLimitModal,
   RequestCuratorReviewModal,
   ReviewingModal,
+  type ReviewingOutcome,
   SentForReviewModal
 } from './ReviewModals'
 import { AutomatedIssuesModal } from '~/components/AutomatedIssuesModal'
@@ -63,6 +66,13 @@ import {
 } from '~/lib/reviewModalMemory'
 import { type ItemCheck } from '~/lib/validation'
 import styles from './ReviewFlow.module.css'
+
+/** What the running modal turns into once the review got past the validator. */
+const REVIEWING_OUTCOMES: Partial<Record<ReviewStage, ReviewingOutcome>> = {
+  [ReviewStage.AWAITING_CURATOR]: 'passed',
+  [ReviewStage.AUTO_APPROVING]: 'approving',
+  [ReviewStage.APPROVED]: 'approved'
+}
 
 /** What the page asks for: a modal (right after publishing, or at the daily limit), another automated review, or a curator's. */
 export type ReviewFlowRequest = 'reviewing' | 'limit' | 'validate' | 'appeal' | 'issues' | 'activity'
@@ -302,7 +312,7 @@ export function ReviewFlow({
       {modal === 'reviewing' && (
         <ReviewingModal
           attemptsUsed={countRunsToday()}
-          passed={runEnded && stage === ReviewStage.AWAITING_CURATOR}
+          outcome={(runEnded && stage && REVIEWING_OUTCOMES[stage]) || null}
           onDone={close}
         />
       )}
@@ -353,7 +363,9 @@ export function ReviewFlow({
           onClose={close}
         />
       )}
-      {modal === 'additional' && <AdditionalReviewModal onDone={close} />}
+      {modal === 'additional' && (
+        <AdditionalReviewModal approvalFailed={isApprovalFailedHandoff(cause)} onDone={close} />
+      )}
       {modal === 'activity' && (
         <CollectionActivityModal
           collection={collection}
@@ -376,10 +388,17 @@ export function ReviewFlow({
       text = t('review_flow.notice.automated_reviewing')
       tone = 'info'
       break
-    case ReviewStage.AWAITING_CURATOR:
-      text = t('review_flow.notice.awaiting_curator')
-      tone = 'success'
+    case ReviewStage.AUTO_APPROVING:
+      text = t('review_flow.notice.auto_approving')
+      tone = 'info'
       break
+    case ReviewStage.AWAITING_CURATOR: {
+      // After a curator's rejection the validator only informs, so whatever it says is not the creator's outcome.
+      const passed = cause?.type === 'review.automated_passed'
+      text = t(passed ? 'review_flow.notice.awaiting_curator' : 'review_flow.notice.human_review')
+      tone = passed ? 'success' : 'info'
+      break
+    }
     case ReviewStage.NEEDS_CURATOR:
       // The creator chose the curator at the daily limit: the Under review pill says it, as after an appeal.
       if (isLimitReachedHandoff(cause)) break
@@ -439,7 +458,7 @@ export function ReviewFlow({
           )}
           <span>{text ?? commentsHint}</span>
         </p>
-        {stage === ReviewStage.AUTOMATED_REVIEWING && (
+        {isReviewLocked(stage) && (
           <span className={styles.noticeSpinner} data-testid="review-notice-spinner" aria-hidden />
         )}
         {(hasIssues || curatorFixes || canReply) && (

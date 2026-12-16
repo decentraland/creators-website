@@ -49,7 +49,7 @@ import {
   type Collection
 } from '~/lib/collections'
 import { parseUuidParam } from '~/lib/ids'
-import { ReviewStage, getCurationState, getReviewStage, curationListUrl } from '~/lib/curation'
+import { ReviewStage, getCurationState, getReviewStage, isReviewLocked, curationListUrl } from '~/lib/curation'
 import { useCollectionEvents } from '~/hooks/useCollectionEvents'
 import { getAutomatedIssuesByItem } from '~/lib/events'
 import { toFileChangeSaveable, toPreviewItem, toSaveableItem, type ItemFileChange } from '~/lib/itemDraft'
@@ -161,7 +161,7 @@ const ItemEditorPage = () => {
   const hasRole = !!collection && (isLinked ? isManager : hasCollectionRole(collection, address))
   // Review feedback and the creator's side of the conversation are for who manages the items, as on the detail page.
   const canManage = !!collection && !isLinked && canManageCollectionItems(collection, address)
-  // The automated review locks the items it judges and dresses them with its findings.
+  // The automated review, and the approval that may follow it, lock the items; its findings dress them.
   const autoCuration = useFeatureFlag(FeatureFlag.AUTO_CURATION_REVIEW_FLOW).enabled
   const reviewCuration = useCollectionCuration(
     mode === 'review' || (canReadCuration && autoCuration) ? address : undefined,
@@ -175,7 +175,7 @@ const ItemEditorPage = () => {
     () => (collection ? getReviewStage(collection, reviewCuration.data ?? null, reviewEvents) : null),
     [collection, reviewCuration.data, reviewEvents]
   )
-  const reviewLocked = reviewStage === ReviewStage.AUTOMATED_REVIEWING
+  const reviewLocked = isReviewLocked(reviewStage)
   const automatedIssues = useMemo(
     () => getAutomatedIssuesByItem(reviewEvents ?? [], itemsQuery.data ?? EMPTY_ITEMS),
     [reviewEvents, itemsQuery.data]
@@ -779,7 +779,15 @@ const ItemEditorPage = () => {
         editable={editable}
         showReadOnlyNote={mode !== 'review'}
         readOnlyReason={
-          isCollectionLocked(collection) ? 'lock' : reviewLocked ? 'reviewing' : isLinked ? 'linked' : 'role'
+          isCollectionLocked(collection)
+            ? 'lock'
+            : reviewStage === ReviewStage.AUTO_APPROVING
+              ? 'approving'
+              : reviewLocked
+                ? 'reviewing'
+                : isLinked
+                  ? 'linked'
+                  : 'role'
         }
         canDelete={canDelete}
         canDownload={canManageCollectionItems(collection, address) || isManager || isCurator}

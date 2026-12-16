@@ -13,6 +13,7 @@ export const COLLECTION_EVENT_TYPES = [
   'review.automated_passed',
   'review.automated_rejected',
   'review.automated_error',
+  'review.approval_requested',
   'review.appeal_requested',
   'review.assigned',
   'review.approved',
@@ -98,8 +99,14 @@ type CurationDecisionPayload = {
 export type FinalAutomatedErrorReason = 'sweep_exhausted' | 'too_large'
 export type CollectionEventPayload = Omit<Partial<ValidationVerdictPayload>, 'reason'> &
   CurationDecisionPayload & {
-    /** `third_party` / `unsupported_items` / `validator_error` on `review.human_required`, `FinalAutomatedErrorReason` on `review.automated_error`; open for newer ones. */
+    /** `third_party` / `unsupported_items` / `validator_error` / `approval_failed` on `review.human_required`, `FinalAutomatedErrorReason` on `review.automated_error`; open for newer ones. */
     reason?: string
+    /** Why the automatic approval failed; only reaches the committee. */
+    detail?: string
+    /** `review.approval_requested` and the approval it ends in. */
+    approvalId?: string
+    /** A curator rejected the collection before: the run tells them what it found and decides nothing. */
+    informational?: boolean
     trigger?: string
     itemIds?: string[]
     /** `review.automated_started`: the content hash of every item sent, so a later run can tell what changed. */
@@ -136,11 +143,11 @@ const HUMAN_DECISION_TYPES = new Set(['review.approved', 'review.rejected'])
 
 export const VALIDATION_ATTEMPTS_PER_DAY = 5
 
-/** The newest verdict the validator produced, if any. `events` newest first, as the server lists them. */
+/** The newest verdict the validator decided with, if any: an informational run's is the curators' to read. `events` newest first. */
 export function getLatestVerdict(
   events: CollectionEvent[]
 ): (CollectionEvent & { payload: ValidationVerdictPayload }) | null {
-  const event = events.find(candidate => VERDICT_TYPES.has(candidate.type))
+  const event = events.find(candidate => VERDICT_TYPES.has(candidate.type) && !candidate.payload.informational)
   if (!event || !Array.isArray(event.payload.items)) return null
   return {
     ...event,
@@ -234,8 +241,37 @@ export const NOTE_MAX_LENGTH = 2000
 /** Events that say nothing about the review stage: an assignment, a submitted change or a comment leaves it where it was. */
 const STAGE_NEUTRAL_EVENT_TYPES = new Set(['review.assigned', 'changes.submitted', COMMENT_EVENT_TYPE])
 
+/**
+ * An event of a run that only informs the curators. Errors and hand-offs don't carry the mark themselves, so they
+ * take it from the start of their run.
+ */
+function isInformationalRunEvent(event: CollectionEvent, events: CollectionEvent[]): boolean {
+  if (event.type === 'review.automated_started' || VERDICT_TYPES.has(event.type))
+    return event.payload.informational === true
+  const endsRun =
+    event.type === 'review.automated_error' || isUnsupportedItemsReview(event) || isFinalValidationError(event)
+  if (!endsRun) return false
+  const start = events.slice(events.indexOf(event) + 1).find(older => older.type === 'review.automated_started')
+  return start?.payload.informational === true
+}
+
+/** The event that says where the review stands; an informational run leaves it where it was. `events` newest first. */
 export function latestStageEvent(events: CollectionEvent[]): CollectionEvent | undefined {
-  return events.find(event => !STAGE_NEUTRAL_EVENT_TYPES.has(event.type))
+  return events.find(event => !STAGE_NEUTRAL_EVENT_TYPES.has(event.type) && !isInformationalRunEvent(event, events))
+}
+
+/** The newest thing that happened to the review is an informational run, running or done. */
+function latestInformationalEvent(events: CollectionEvent[]): CollectionEvent | undefined {
+  const latest = events.find(event => !STAGE_NEUTRAL_EVENT_TYPES.has(event.type))
+  return latest && isInformationalRunEvent(latest, events) ? latest : undefined
+}
+
+export function hasInformationalRun(events: CollectionEvent[]): boolean {
+  return latestInformationalEvent(events) !== undefined
+}
+
+export function isInformationalRunInProgress(events: CollectionEvent[]): boolean {
+  return isRunPending(latestInformationalEvent(events))
 }
 
 /** `review.human_required` written because the validator cannot check some items (e.g. facial-feature PNGs). */
@@ -248,6 +284,16 @@ export function isUnsupportedItemsReview(event: CollectionEvent | undefined): bo
 /** `review.human_required` written because the creator sent changes past the day's automated reviews. */
 export function isLimitReachedHandoff(event: CollectionEvent | undefined): boolean {
   return event?.type === 'review.human_required' && event.payload.reason === 'limit_reached'
+}
+
+/** `review.human_required` written because the automatic approval could not finish; its on-chain steps may be partly done. */
+export function isApprovalFailedHandoff(event: CollectionEvent | undefined): boolean {
+  return event?.type === 'review.human_required' && event.payload.reason === 'approval_failed'
+}
+
+/** The approval of a collection the validator passed, with no curator. */
+export function isAutomaticApproval(event: CollectionEvent | undefined): boolean {
+  return event?.type === 'review.approved' && event.actor === 'validator'
 }
 
 export const VALIDATOR_ERROR_REASON = 'validator_error'
@@ -270,12 +316,30 @@ export function isFinalValidationError(event: CollectionEvent | undefined): bool
   return event?.type === 'review.human_required' && event.payload.reason === VALIDATOR_ERROR_REASON
 }
 
-/** A verdict is still to come: the validator is working, or failed and the server's sweep will resend. */
+/** The run this event belongs to has no verdict yet: the validator is working, or failed and the server's sweep will resend. */
+function isRunPending(event: CollectionEvent | undefined): boolean {
+  return (
+    event?.type === 'review.automated_started' ||
+    (event?.type === 'review.automated_error' && !isFinalValidationError(event))
+  )
+}
+
+/** A verdict that decides the review is still to come. */
 export function isValidationInProgress(events: CollectionEvent[]): boolean {
+  return isRunPending(latestStageEvent(events))
+}
+
+/** How long after a pass the server may still follow it with an automatic approval. */
+const APPROVAL_START_WINDOW_MS = 5 * MINUTE_MS
+
+/** The server is about to write the next event by itself: a run's verdict, or an automatic approval's start or end. */
+export function isServerWorking(events: CollectionEvent[], now = Date.now()): boolean {
   const latest = latestStageEvent(events)
   return (
-    latest?.type === 'review.automated_started' ||
-    (latest?.type === 'review.automated_error' && !isFinalValidationError(latest))
+    isValidationInProgress(events) ||
+    isInformationalRunInProgress(events) ||
+    latest?.type === 'review.approval_requested' ||
+    (latest?.type === 'review.automated_passed' && now - latest.createdAt < APPROVAL_START_WINDOW_MS)
   )
 }
 

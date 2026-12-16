@@ -816,7 +816,11 @@
         "errors": "Algunos ítems tienen errores. Haz clic para verlos."
       },
       "activity": "Actividad",
-      "creator_replied": "El creador respondió"
+      "creator_replied": "El creador respondió",
+      "approved_automatically": "Aprobada automáticamente {time}",
+      "auto_approving": "La colección se está aprobando automáticamente. Si falla, podrás aprobarla aquí.",
+      "approval_failed": "La aprobación automática falló",
+      "approval_failed_hint": "Puede que algunos pasos en la blockchain ya estén hechos. Aprobar continúa desde donde se detuvo."
     },
     "discard": {
       "title": "¿Descartar tus cambios?",
@@ -1012,7 +1016,8 @@
         "pending": "Habilitando tercero…"
       }
     },
-    "read_only_reviewing": "Este ítem es de solo lectura mientras se ejecuta la revisión automática de la colección."
+    "read_only_reviewing": "Este ítem es de solo lectura mientras se ejecuta la revisión automática de la colección.",
+    "read_only_approving": "Este ítem es de solo lectura mientras se aprueba la colección."
   },
   "zoom_controls": {
     "in": "Acercar",
@@ -1065,7 +1070,8 @@
       "forum_post": "Foro",
       "not_posted": "Sin publicar",
       "third_party": "Tercero",
-      "creator_replied": "El creador respondió"
+      "creator_replied": "El creador respondió",
+      "approved_automatically": "Aprobada automáticamente"
     },
     "error": {
       "title": "No pudimos cargar las colecciones",
@@ -1503,7 +1509,8 @@
     "auto_reviewing": "Revisión automática",
     "approved": "Aprobada",
     "rejected": "Requiere cambios",
-    "disabled": "Deshabilitada"
+    "disabled": "Deshabilitada",
+    "auto_approving": "Aprobación automática"
   },
   "review_type": {
     "new": "Nueva",
@@ -2094,7 +2101,8 @@
       "needs_curator": "No se pudo hacer la revisión automática de tu colección. Ahora espera la revisión de un curador.",
       "rejected_by_validator": "La revisión automática encontró problemas en tus ítems. Corrígelos y revisa de nuevo, o pide que un curador revise tu colección.",
       "rejected_by_curator": "Un curador pidió cambios en tu colección. Actualiza tus ítems y luego pide la revisión de nuevo.",
-      "curator_comments": "{count, plural, one {Un curador te dejó un comentario} other {Un curador te dejó # comentarios}}"
+      "curator_comments": "{count, plural, one {Un curador te dejó un comentario} other {Un curador te dejó # comentarios}}",
+      "auto_approving": "La revisión automática pasó. Tu colección se está aprobando, suele tardar unos minutos."
     },
     "reviewing": {
       "title": "Revisando la colección",
@@ -2138,7 +2146,8 @@
     },
     "additional": {
       "title": "Tu colección necesita una revisión adicional",
-      "description": "Parte del contenido de tu colección requiere una mirada más detallada. La enviamos a un curador de Decentraland para su revisión, que puede tardar hasta 48 horas. Te avisaremos cuando se apruebe o si hace falta algún cambio."
+      "description": "Parte del contenido de tu colección requiere una mirada más detallada. La enviamos a un curador de Decentraland para su revisión, que puede tardar hasta 48 horas. Te avisaremos cuando se apruebe o si hace falta algún cambio.",
+      "description_approval": "Enviamos tu colección a un curador de Decentraland para su revisión, que puede tardar hasta 48 horas. Te avisaremos cuando se apruebe o si hace falta algún cambio."
     },
     "request_review": "Pedir revisión de un curador",
     "running": "Ya hay una revisión en curso. Inténtalo cuando termine.",
@@ -2148,7 +2157,15 @@
     "appeal_error": "No pudimos enviar tu solicitud. Inténtalo de nuevo.",
     "validation_error": "No pudimos iniciar la revisión automática. Inténtalo de nuevo.",
     "view_comments": "{count, plural, one {Ver comentario} other {Ver comentarios}}",
-    "curator_replied": "Un curador espera tu respuesta"
+    "curator_replied": "Un curador espera tu respuesta",
+    "approving": {
+      "title": "La revisión automática pasó",
+      "description": "Tu colección se está aprobando, suele tardar unos minutos. Puedes cerrar esta ventana, la aprobación continúa sin ella."
+    },
+    "approved": {
+      "title": "¡Colección aprobada!",
+      "description": "Tu colección pasó la revisión automática y ya está aprobada."
+    }
   },
   "review_stage_hint": {
     "rejected_by_validator": "Cambios pedidos por la revisión automática.",
@@ -2213,7 +2230,11 @@
     "reason_requested": "El creador pidió la revisión de un curador",
     "button_unsupported": "Algunos ítems no se pueden revisar automáticamente. Haz clic para ver los detalles.",
     "button_running": "Revisión automática en curso…",
-    "button_rejected": "La revisión automática encontró problemas. Haz clic para ver los detalles."
+    "button_rejected": "La revisión automática encontró problemas. Haz clic para ver los detalles.",
+    "status_running": "Revisión automática en curso…",
+    "status_approved": "Aprobada por la revisión automática",
+    "reason_approval_failed": "La aprobación automática falló",
+    "button_running_again": "Revisión automática en curso, un curador puede decidir sin esperarla. Haz clic para ver el último resultado."
   },
   "activity_modal": {
     "title": "Actividad",
@@ -2223,7 +2244,8 @@
     "retry": "Intentar de nuevo",
     "load_more": "Cargar más",
     "actor": {
-      "system": "Sistema"
+      "system": "Sistema",
+      "validator": "La revisión automática"
     },
     "trigger": {
       "publish": "al publicar",
@@ -2251,7 +2273,13 @@
       "collection.disabled": "deshabilitó la colección",
       "unknown": "{type}",
       "review": {
-        "automated_error_final": "No se pudo hacer la revisión automática de esta colección, la revisará un curador"
+        "automated_error_final": "No se pudo hacer la revisión automática de esta colección, la revisará un curador",
+        "approval_requested": "Aprobación automática iniciada",
+        "human_required_approval_failed": "Un curador revisará la colección",
+        "human_required_approval_failed_curator": "La aprobación automática falló, un curador tiene que completarla",
+        "automated_started_informational": "Revisión automática iniciada ({trigger}), decide un curador",
+        "automated_passed_informational": "La revisión automática pasó, decide un curador",
+        "automated_rejected_informational": "La revisión automática encontró problemas en {count, plural, one {# ítem} other {# ítems}}, decide un curador"
       },
       "review.comment": "comentó"
     },

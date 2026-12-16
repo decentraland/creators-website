@@ -71,7 +71,14 @@ import {
   hasUpdatesSinceRejection,
   showsItemStatusColumn
 } from '~/lib/itemSync'
-import { ReviewStage, canPushChanges, getReviewStage, hasReviewConversation, isRejectedStage } from '~/lib/curation'
+import {
+  ReviewStage,
+  canPushChanges,
+  getReviewStage,
+  hasReviewConversation,
+  isRejectedStage,
+  isReviewLocked
+} from '~/lib/curation'
 import { useCommittee } from '~/hooks/useCommittee'
 import { useCollectionCuration, usePushCuration } from '~/hooks/useCuration'
 import { useCollectionEvents, useReviewsBeforePublish } from '~/hooks/useCollectionEvents'
@@ -351,8 +358,8 @@ const CollectionDetailPage = () => {
         : status === CollectionDisplayStatus.DISABLED
           ? t('collection_status.disabled_hint')
           : null
-  // The validator judges a snapshot: nothing changes under it (Figma: "block edit settings during these 5 mins").
-  const reviewLocked = stage === ReviewStage.AUTOMATED_REVIEWING
+  // The validator judges a snapshot, and an automatic approval ships it: nothing changes under them (Figma: "block edit settings during these 5 mins").
+  const reviewLocked = isReviewLocked(stage)
   const autoCuration = useFeatureFlag(FeatureFlag.AUTO_CURATION_REVIEW_FLOW).enabled
   const [reviewRequest, setReviewRequest] = useState<ReviewFlowRequest | null>(null)
   // Only a server with the review timeline keeps the note.

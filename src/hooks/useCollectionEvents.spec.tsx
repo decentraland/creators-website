@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { type ReactNode } from 'react'
@@ -8,7 +8,9 @@ const api = vi.hoisted(() => ({
   fetchCollectionEvents: vi.fn(),
   requestCollectionValidation: vi.fn(),
   appealCollectionCuration: vi.fn(),
-  postCollectionComment: vi.fn()
+  postCollectionComment: vi.fn(),
+  fetchCollection: vi.fn(),
+  fetchCollectionCuration: vi.fn()
 }))
 vi.mock('~/lib/builder', async importOriginal => ({ ...(await importOriginal<object>()), ...api }))
 vi.mock('~/lib/analytics', () => ({ track: vi.fn(), errorCode: () => 'unknown' }))
@@ -20,6 +22,8 @@ const { BuilderServerError } = await import('~/lib/builder')
 const { captureError } = await import('~/lib/monitoring')
 const { useAppealCuration, useCollectionEvents, usePostComment, useRequestValidation, useReviewsBeforePublish } =
   await import('./useCollectionEvents')
+const { useCollection } = await import('./useCollection')
+const { useCollectionCuration } = await import('./useCuration')
 
 const collection = { id: 'c1', name: 'Hats', isPublished: true } as Collection
 const remote = (id: string) => ({
@@ -107,6 +111,51 @@ describe('useCollectionEvents', () => {
       await result.current.fetchNextPage()
     })
     await waitFor(() => expect(result.current.events?.map(event => event.id)).toEqual(['e1', 'e2', 'e3']))
+  })
+})
+
+describe('useCollectionEvents during an automatic approval', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('shows the approval without a reload, and never the request ahead of the collection', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const row = (id: string, type: string, actor: 'system' | 'validator') => ({
+      ...remote(id),
+      type,
+      actor,
+      createdAt: Date.now()
+    })
+    const requested = row('e1', 'review.approval_requested', 'system')
+    const page = (results: object[]) => ({ results, total: results.length, page: 1, limit: 50, reviewsUsedToday: 1 })
+    const request = { id: 'r1', collectionId: 'c1', status: 'pending', reviewedBy: null, createdAt: 1, updatedAt: 1 }
+    api.fetchCollectionEvents.mockResolvedValue(page([requested]))
+    api.fetchCollectionCuration.mockResolvedValue(request)
+    api.fetchCollection.mockResolvedValue({ ...collection, isApproved: false })
+
+    const { result } = renderHook(
+      () => ({
+        timeline: useCollectionEvents('0xme', collection),
+        collection: useCollection('0xme', 'c1').data,
+        curation: useCollectionCuration('0xme', collection).data
+      }),
+      { wrapper }
+    )
+    await waitFor(() => expect(result.current.timeline.events).toHaveLength(1))
+    await waitFor(() => expect(result.current.curation?.status).toBe('pending'))
+
+    api.fetchCollectionEvents.mockResolvedValue(page([row('e2', 'review.approved', 'validator'), requested]))
+    api.fetchCollectionCuration.mockResolvedValue({ ...request, status: 'approved', reviewedBy: 'validator' })
+    await act(() => vi.advanceTimersByTimeAsync(11_000))
+    await waitFor(() => expect(result.current.timeline.events).toHaveLength(2))
+    // The server's index lags behind its timeline.
+    expect(result.current.curation?.status).toBe('pending')
+
+    api.fetchCollection.mockResolvedValue({ ...collection, isApproved: true })
+    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    await waitFor(() => expect(result.current.curation?.status).toBe('approved'))
+    expect(result.current.collection?.isApproved).toBe(true)
   })
 })
 

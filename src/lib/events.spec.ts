@@ -17,6 +17,8 @@ import {
   groupVerdictItems,
   hasOpenAppeal,
   isFinalValidationError,
+  isInformationalRunInProgress,
+  isServerWorking,
   isValidationInProgress,
   mergeBodyShapeFindings,
   toCuratorIssues,
@@ -461,6 +463,55 @@ describe('latest-event flags', () => {
     expect(isFinalValidationError(event('review.automated_error', NOW, { verdict: 'error', retryable: true }))).toBe(
       false
     )
+  })
+})
+
+describe('informational runs', () => {
+  const start = (createdAt: number) => event('review.automated_started', createdAt, { informational: true })
+  const rejection = (createdAt: number) =>
+    event('review.automated_rejected', createdAt, {
+      informational: true,
+      verdict: 'rejected',
+      items: [
+        {
+          itemId: 'i1',
+          contentHash: 'h1',
+          passed: false,
+          findings: [{ rule: 'M-01', severity: 'error', message: 'Too many' }]
+        }
+      ]
+    })
+
+  it('are in progress until their own outcome, without holding the review', () => {
+    expect(isInformationalRunInProgress([start(1)])).toBe(true)
+    expect(isValidationInProgress([start(1)])).toBe(false)
+    expect(isInformationalRunInProgress([event('review.automated_error', 2, { retryable: true }), start(1)])).toBe(true)
+    expect(isInformationalRunInProgress([rejection(2), start(1)])).toBe(false)
+    expect(isInformationalRunInProgress([event('review.rejected', 2), start(1)])).toBe(false)
+    expect(isInformationalRunInProgress([event('review.automated_started', 1)])).toBe(false)
+  })
+
+  it("are the curators' to read, never the verdict a creator has to fix", () => {
+    const timeline = [rejection(3), start(2), event('review.appeal_requested', 1)]
+    expect(getCurrentVerdict(timeline, { createdAt: 1 })?.outcome).toBe('rejected')
+    expect(getLatestVerdict(timeline)).toBeNull()
+    expect(getAutomatedIssuesByItem(timeline, [{ id: 'i1', currentContentHash: 'h1' }]).size).toBe(0)
+  })
+})
+
+describe('isServerWorking', () => {
+  it('waits for every outcome the server writes by itself', () => {
+    expect(isServerWorking([event('review.automated_started', NOW)], NOW)).toBe(true)
+    expect(isServerWorking([event('review.automated_started', NOW, { informational: true })], NOW)).toBe(true)
+    expect(isServerWorking([event('review.approval_requested', NOW - 3_600_000)], NOW)).toBe(true)
+    expect(isServerWorking([event('review.approved', NOW)], NOW)).toBe(false)
+    expect(isServerWorking([event('review.human_required', NOW, { reason: 'approval_failed' })], NOW)).toBe(false)
+  })
+
+  it('gives a pass a moment to turn into an automatic approval, then leaves it with the curators', () => {
+    const passed = event('review.automated_passed', NOW)
+    expect(isServerWorking([passed], NOW + 60_000)).toBe(true)
+    expect(isServerWorking([passed], NOW + 3_600_000)).toBe(false)
   })
 })
 
