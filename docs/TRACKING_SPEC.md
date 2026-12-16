@@ -201,7 +201,7 @@ Committee actions keep the legacy names (the on-chain disable was "Reject collec
 | `Request validation error` | the request failed, 429 and 409 included (they are answers, not Sentry errors) | `collectionId`, `error` |
 | `Appeal curation` | the creator asked for a curator review of a rejected collection and builder-server accepted it | `collectionId`, `has_note` |
 | `Appeal curation error` |  | `collectionId`, `error` |
-| `Review Modal Opened` | one of the review flow's modals opened, by the review itself or by the creator | `collectionId`, `stage` (the review stage, `null` without a timeline), `modal` (`reviewing` \| `validate` (the confirmation before another automated review) \| `issues` \| `request` \| `sent` \| `limit` (also from Publish changes at the limit) \| `additional` \| `activity`) |
+| `Review Modal Opened` | one of the review flow's modals opened, by the review itself or by the creator; a running review that passes changes its modal's text, which is not another opening | `collectionId`, `stage` (the review stage, `null` without a timeline), `modal` (`reviewing` \| `validate` (the confirmation before another automated review) \| `issues` \| `request` \| `sent` \| `limit` (also from Publish changes at the limit) \| `additional` \| `activity`) |
 | `Post review comment` | a creator or a curator wrote on the collection's review timeline and builder-server stored it | `collectionId`, `role` (`creator` \| `curator`), `has_item`, `length` |
 | `Post review comment error` |  | `collectionId`, `role`, `error` |
 | `Open activity` | the collection's Activity timeline modal opened | `collectionId` |
@@ -365,4 +365,5 @@ react-query swallows query and mutation failures (they become `error` state, nev
 ## 6. Not tracked (deliberately)
 
 - Scenes, LAND, ENS — they live in the legacy builder.
+- Learn more links to the docs, including those on validation findings.
 - Per-item events during a bulk upload (see `Add items`) and per-keystroke editor activity: noise.

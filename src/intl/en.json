@@ -176,7 +176,7 @@
       "put_on_sale": "Put on sale",
       "on_sale": "On sale",
       "sold_out": "Sold out",
-      "awaiting_approval": "Available once the collection is approved"
+      "awaiting_publication": "Available once the item is published"
     },
     "play_mode": {
       "loop": "Loop",
@@ -230,7 +230,7 @@
       "title_mobile": "Add items from desktop",
       "description": "Drag and drop your files here, or <browse>browse your device</browse> to get started.",
       "description_mobile": "To add items to your collection, open the Builder on a desktop device.",
-      "formats": "(Supported formats: GLB, GLTF, PNG, ZIP · Max 3MB per item, 8MB for skins)"
+      "formats": "(Supported formats: GLB, GLTF, PNG, ZIP · Max 3MB per item, 9MB for skins)"
     },
     "not_found": {
       "title": "Collection not found",
@@ -970,6 +970,7 @@
     },
     "change_file": {
       "heading": "New model",
+      "processing": "Processing your file…",
       "drop_description": "Drag and drop your file here, or <browse>browse your device</browse>.",
       "effect": {
         "replace_all": "Replaces the model for both body shapes.",
@@ -1606,6 +1607,8 @@
     "unknown_warning": "We couldn't check this item's size. If it's over the limit, it can't be approved."
   },
   "item_validation": {
+    "learn_more": "Learn more",
+    "learn_more_label": "Learn more about {check}",
     "checking": "Checking your items…",
     "rerun": "Check again",
     "rerun_label": "Check this item again",
@@ -2096,6 +2099,10 @@
     "reviewing": {
       "title": "Reviewing collection",
       "description": "An automated review is checking your collection. In about 5 minutes you'll know whether it's ready for a curator or needs fixes."
+    },
+    "passed": {
+      "title": "Automated review passed",
+      "description": "Your collection is now waiting for a Decentraland curator's review, which may take up to 48 hours. We'll notify you once it's complete."
     },
     "attempts": "Automated reviews: {used} of {max} used today",
     "attempts_tooltip": "You can run up to {max} automated reviews per day. Once you reach the limit, you can request a curator review or wait until the next day (00:00 UTC) to try again.",

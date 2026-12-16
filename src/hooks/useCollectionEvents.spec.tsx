@@ -18,7 +18,7 @@ vi.mock('~/hooks/useFeatureFlag', () => ({ useFeatureFlag: () => ({ enabled: fla
 
 const { BuilderServerError } = await import('~/lib/builder')
 const { captureError } = await import('~/lib/monitoring')
-const { useAppealCuration, useCollectionEvents, usePostComment, useRequestValidation } =
+const { useAppealCuration, useCollectionEvents, usePostComment, useRequestValidation, useReviewsBeforePublish } =
   await import('./useCollectionEvents')
 
 const collection = { id: 'c1', name: 'Hats', isPublished: true } as Collection
@@ -107,6 +107,21 @@ describe('useCollectionEvents', () => {
       await result.current.fetchNextPage()
     })
     await waitFor(() => expect(result.current.events?.map(event => event.id)).toEqual(['e1', 'e2', 'e3']))
+  })
+})
+
+describe('useReviewsBeforePublish', () => {
+  it("reads the creator's count for a collection that isn't published yet, and only when asked", async () => {
+    api.fetchCollectionEvents.mockResolvedValue({ results: [], total: 0, page: 1, limit: 1, reviewsUsedToday: 2 })
+    const { result, rerender } = renderHook(({ enabled }) => useReviewsBeforePublish('0xme', 'c1', enabled), {
+      wrapper,
+      initialProps: { enabled: false }
+    })
+    expect(api.fetchCollectionEvents).not.toHaveBeenCalled()
+    rerender({ enabled: true })
+    await waitFor(() => expect(result.current).toBe(2))
+    rerender({ enabled: false })
+    expect(result.current).toBe(2)
   })
 })
 

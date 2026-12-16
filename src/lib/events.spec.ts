@@ -39,7 +39,7 @@ describe('toCuratorIssues', () => {
       check: 'Triangles',
       severity: 'error' as const,
       message: 'Too many',
-      fix: 'Decimate'
+      docs: 'https://docs.example.com/wearables#triangles'
     }
     const issues = toCuratorIssues([
       { ...finding, bodyShape: 'male' },
@@ -51,10 +51,17 @@ describe('toCuratorIssues', () => {
         severity: ValidationSeverity.ERROR,
         title: 'Triangles',
         message: 'Too many',
+        docs: 'https://docs.example.com/wearables#triangles',
         bodyShapes: [BodyShape.MALE, BodyShape.FEMALE]
       }),
       expect.objectContaining({ severity: ValidationSeverity.WARNING, bodyShapes: [BodyShape.FEMALE] })
     ])
+  })
+
+  it("names a finding by its check's rule book title, and keeps a check the rule book lacks as it came", () => {
+    const finding = { rule: 'C-01', severity: 'error' as const, message: 'The texture contains a QR code.' }
+    const issues = toCuratorIssues([{ ...finding, check: 'qr-code' }, { ...finding, check: 'not-a-check' }, finding])
+    expect(issues.map(issue => issue.title)).toEqual(['QR codes', 'not-a-check', undefined])
   })
 })
 
@@ -285,12 +292,12 @@ describe('getCurrentVerdict', () => {
 describe('getAutomatedIssuesByItem', () => {
   const finding: ValidationFinding = {
     rule: 'M-01',
-    check: 'Triangle count',
+    check: 'triangle-count',
     severity: 'error',
     message: 'Too many triangles.',
-    fix: 'Decimate the mesh.',
     bodyShape: 'male',
-    where: 'male/hat.glb'
+    where: 'male/hat.glb',
+    docs: 'https://docs.example.com/wearables#triangles'
   }
 
   it("dresses the newest rejection's findings per failed item like the browser's checks", () => {
@@ -310,12 +317,32 @@ describe('getAutomatedIssuesByItem', () => {
       {
         code: 'M-01',
         severity: ValidationSeverity.ERROR,
-        message: 'Too many triangles. Decimate the mesh.',
+        message: 'Too many triangles.',
         title: 'Triangle count',
         where: 'male/hat.glb',
+        docs: 'https://docs.example.com/wearables#triangles',
         bodyShapes: [BodyShape.MALE]
       }
     ])
+  })
+
+  it("names a finding by its check's rule book title, and keeps a check the rule book lacks as it came", () => {
+    const findings = [
+      { ...finding, check: 'qr-code' },
+      { ...finding, check: 'not-a-check' },
+      { ...finding, check: undefined }
+    ]
+    const events = [
+      event('review.automated_rejected', NOW, {
+        verdict: 'rejected',
+        items: [{ itemId: 'i1', contentHash: 'h', passed: false, findings }]
+      })
+    ]
+    expect(
+      getAutomatedIssuesByItem(events, [])
+        .get('i1')
+        ?.map(issue => issue.title)
+    ).toEqual(['QR codes', 'not-a-check', undefined])
   })
 
   it('shows nothing after a pass, without a verdict, or for items edited while the validator ran', () => {

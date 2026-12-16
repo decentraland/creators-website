@@ -8,7 +8,10 @@ const validate = vi.fn()
 vi.mock('../monitoring', () => ({ captureError: vi.fn() }))
 vi.mock('@dcl-regenesislabs/wearable-validator', () => ({
   validate: (...args: unknown[]) => validate(...args),
-  checks: {}
+  checks: {
+    'triangle-count': { docs: 'https://docs.example.com/wearables#triangles' },
+    'file-format': { docs: 'https://docs.example.com/wearables#formats' }
+  }
 }))
 
 const { getValidator, setValidator } = await import('./index')
@@ -83,6 +86,7 @@ describe('local validator', () => {
         severity: 'error',
         message: 'Too many triangles',
         where: 'female/hat.glb',
+        docs: 'https://docs.example.com/wearables#triangles',
         bodyShapes: [BodyShape.FEMALE]
       }
     ])
@@ -237,6 +241,20 @@ describe('local validator', () => {
     expect([...validate.mock.calls[0][0].files.keys()]).toEqual(['male/dance.glb', 'male/sound.mp3'])
   })
 
+  it("links each issue to its check's docs", async () => {
+    const result = await getValidator().validate({ kind: 'item', item: single }, { type: ItemType.WEARABLE })
+    expect(result.issues.map(issue => issue.docs)).toEqual(['https://docs.example.com/wearables#triangles'])
+  })
+
+  it("links a crashed check to that check's docs", async () => {
+    validate.mockResolvedValue({
+      findings: [],
+      checks: [{ check: 'triangle-count', status: 'errored', skipReason: 'boom' }]
+    })
+    const result = await getValidator().validate({ kind: 'item', item: single }, { type: ItemType.WEARABLE })
+    expect(result.issues.map(issue => issue.docs)).toEqual(['https://docs.example.com/wearables#triangles'])
+  })
+
   it('shows a crashed check even when other checks found something', async () => {
     validate.mockResolvedValue({
       findings: [{ ...finding, severity: 'warning' }],
@@ -274,7 +292,14 @@ describe('local validator', () => {
       checks: [{ check: 'skeleton', status: 'skipped', skipReason: '"hat.glb" failed to parse' }]
     })
     const result = await getValidator().validate({ kind: 'item', item: single }, { type: ItemType.WEARABLE })
-    expect(result.issues).toEqual([{ code: 'file-format', severity: 'error', message: '"hat.glb" failed to parse' }])
+    expect(result.issues).toEqual([
+      {
+        code: 'file-format',
+        severity: 'error',
+        message: '"hat.glb" failed to parse',
+        docs: 'https://docs.example.com/wearables#formats'
+      }
+    ])
   })
 
   it('skips texture-only wearables', async () => {

@@ -176,7 +176,7 @@
       "put_on_sale": "上架出售",
       "on_sale": "出售中",
       "sold_out": "已售罄",
-      "awaiting_approval": "系列获批后即可出售"
+      "awaiting_publication": "物品发布后即可出售"
     },
     "play_mode": {
       "loop": "循环",
@@ -230,7 +230,7 @@
       "title_mobile": "请在电脑上添加物品",
       "description": "将文件拖放到此处，或<browse>浏览您的设备</browse>开始。",
       "description_mobile": "要向您的系列添加物品，请在电脑上打开 Builder。",
-      "formats": "（支持的格式：GLB、GLTF、PNG、ZIP · 每个物品最大 3MB，皮肤最大 8MB）"
+      "formats": "（支持的格式：GLB、GLTF、PNG、ZIP · 每个物品最大 3MB，皮肤最大 9MB）"
     },
     "not_found": {
       "title": "未找到系列",
@@ -970,6 +970,7 @@
     },
     "change_file": {
       "heading": "新模型",
+      "processing": "正在处理您的文件…",
       "drop_description": "将文件拖放到此处，或 <browse>浏览您的设备</browse>。",
       "effect": {
         "replace_all": "替换两种体型的模型。",
@@ -1606,6 +1607,8 @@
     "unknown_warning": "我们无法检查此物品的大小。如果超出限制，它将无法获得批准。"
   },
   "item_validation": {
+    "learn_more": "了解更多",
+    "learn_more_label": "了解更多：{check}",
     "checking": "正在检查您的物品……",
     "rerun": "重新检查",
     "rerun_label": "重新检查此物品",
@@ -2096,6 +2099,10 @@
     "reviewing": {
       "title": "正在审核系列",
       "description": "自动审核正在检查您的系列。大约 5 分钟后，您将知道它是可以交给审核员，还是需要修改。"
+    },
+    "passed": {
+      "title": "自动审核已通过",
+      "description": "您的系列正在等待 Decentraland 审核员审核，最多可能需要 48 小时。审核完成后我们会通知您。"
     },
     "attempts": "自动审核：今日已用 {used}/{max} 次",
     "attempts_tooltip": "您每天最多可进行 {max} 次自动审核。达到上限后，您可以申请审核员审核，或等到第二天（UTC 00:00）再试。",

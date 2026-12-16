@@ -33,13 +33,20 @@ function Attempts({ used, testId }: AttemptsProps) {
   )
 }
 
-/** Right after publishing: the automated review is running, the creator can close and wait. */
-export function ReviewingModal({ attemptsUsed, onDone }: { attemptsUsed: number | null; onDone: () => void }) {
+type ReviewingProps = {
+  attemptsUsed: number | null
+  /** The run ended well while the modal was open. */
+  passed: boolean
+  onDone: () => void
+}
+
+/** The automated review is running, the creator can close and wait, or stay and see it pass. */
+export function ReviewingModal({ attemptsUsed, passed, onDone }: ReviewingProps) {
   const { t } = useTranslation()
   return (
     <SuccessModal
-      title={t('review_flow.reviewing.title')}
-      description={t('review_flow.reviewing.description')}
+      title={t(passed ? 'review_flow.passed.title' : 'review_flow.reviewing.title')}
+      description={t(passed ? 'review_flow.passed.description' : 'review_flow.reviewing.description')}
       note={attemptsUsed !== null && <Attempts used={attemptsUsed} testId="reviewing-attempts" />}
       art={reviewArt}
       onDone={onDone}
