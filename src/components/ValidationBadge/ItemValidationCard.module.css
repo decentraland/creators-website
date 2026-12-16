@@ -144,9 +144,18 @@
 
 .issueText {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.issueHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
 }
 
 .issueTitle {
@@ -154,11 +163,18 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-bottom: 4px;
+  min-width: 0;
 
   & strong {
     font-weight: 700;
   }
+}
+
+.learnMore {
+  flex: none;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
 }
 
 .shapeLabel {

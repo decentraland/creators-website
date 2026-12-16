@@ -17,6 +17,7 @@ import { useNotifications } from '~/lib/notifications'
 import { Checkbox } from '~/components/Checkbox'
 import { ItemThumbnail } from '~/components/ItemThumbnail'
 import { BeneficiaryInput } from '../SellItemFlow/BeneficiaryInput'
+import shared from '~/styles/shared.module.css'
 import styles from './SendItemsModal.module.css'
 
 type Props = {
@@ -198,7 +199,7 @@ export function TransferCard({
                 onChange={checked => setAmount(item.id, checked ? 1 : 0)}
                 testId={`${testId}-item-${item.id}-check`}
               >
-                <span className={styles.srOnly}>{t('send_items_modal.select_item', { name: item.name })}</span>
+                <span className={shared.srOnly}>{t('send_items_modal.select_item', { name: item.name })}</span>
               </Checkbox>
               <div className={styles.thumb}>
                 <ItemThumbnail

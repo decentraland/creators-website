@@ -176,7 +176,7 @@
       "put_on_sale": "Poner en venta",
       "on_sale": "En venta",
       "sold_out": "Agotado",
-      "awaiting_approval": "Disponible cuando la colección sea aprobada"
+      "awaiting_publication": "Disponible cuando el ítem esté publicado"
     },
     "play_mode": {
       "loop": "En bucle",
@@ -230,7 +230,7 @@
       "title_mobile": "Agrega ítems desde tu computadora",
       "description": "Arrastra y suelta tus archivos aquí, o <browse>explora tu dispositivo</browse> para empezar.",
       "description_mobile": "Para agregar ítems a tu colección, abre el Builder en una computadora.",
-      "formats": "(Formatos soportados: GLB, GLTF, PNG, ZIP · Máx. 3MB por ítem, 8MB para skins)"
+      "formats": "(Formatos soportados: GLB, GLTF, PNG, ZIP · Máx. 3MB por ítem, 9MB para skins)"
     },
     "not_found": {
       "title": "Colección no encontrada",
@@ -970,6 +970,7 @@
     },
     "change_file": {
       "heading": "Nuevo modelo",
+      "processing": "Procesando tu archivo…",
       "drop_description": "Arrastra y suelta tu archivo aquí, o <browse>explora tu dispositivo</browse>.",
       "effect": {
         "replace_all": "Reemplaza el modelo para ambos tipos de cuerpo.",
@@ -1606,6 +1607,8 @@
     "unknown_warning": "No pudimos comprobar el tamaño de este ítem. Si supera el límite, no podrá aprobarse."
   },
   "item_validation": {
+    "learn_more": "Más información",
+    "learn_more_label": "Más información sobre {check}",
     "checking": "Revisando tus ítems…",
     "rerun": "Revisar de nuevo",
     "rerun_label": "Revisar este ítem de nuevo",
