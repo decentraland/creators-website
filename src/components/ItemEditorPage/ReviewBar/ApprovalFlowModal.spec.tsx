@@ -134,6 +134,8 @@ describe('ApprovalFlowModal', () => {
     expect(screen.getByTestId('approval-uploading-bar')).toHaveAttribute('value', '1')
     expect(screen.getByTestId('approval-uploading-count')).toHaveTextContent('1/3')
     expect(screen.queryByTestId('approval-uploading-close')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Approve Collection' })).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Approve Collection')
 
     const leaving = new Event('beforeunload', { cancelable: true })
     window.dispatchEvent(leaving)
@@ -177,6 +179,18 @@ describe('ApprovalFlowModal', () => {
     expect(screen.queryByTestId('approval-error-detail')).not.toBeInTheDocument()
     fireEvent.click(screen.getByTestId('approval-retry'))
     expect(state.start).toHaveBeenCalledTimes(2)
+  })
+
+  it('tells the curator how long to wait when the Catalyst rate-limits the uploads', () => {
+    view = { kind: 'error', step: 'deploy', detail: null, failed: [], rateLimit: { retryAfterSeconds: 7500 } }
+    renderModal()
+    expect(screen.getByTestId('approval-error-description')).toHaveTextContent(/try again in about 3 hours/i)
+  })
+
+  it('asks the curator to try later when the Catalyst rate-limits the uploads without saying for how long', () => {
+    view = { kind: 'error', step: 'deploy', detail: null, failed: [], rateLimit: { retryAfterSeconds: null } }
+    renderModal()
+    expect(screen.getByTestId('approval-error-description')).toHaveTextContent(/limiting uploads.*try again later/i)
   })
 
   it('sends the curator back to the latest items when the creator changed them mid-review', () => {

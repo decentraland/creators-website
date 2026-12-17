@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { type ReactNode } from 'react'
 import { type Collection } from '~/lib/collections'
 import { type Item } from '~/lib/items'
@@ -51,6 +51,30 @@ describe('postToForum', () => {
     expect(api.createCollectionForumPost).toHaveBeenCalledWith(OWNER, 'h1')
     expect(client.getQueryData<Collection>(['collection', OWNER, 'h1'])?.forumLink).toBe(LINK)
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['curation-collections'] })
+  })
+
+  it('keeps the new link when the page was already reading the collection again', async () => {
+    const key = ['collection', OWNER, 'h3']
+    const answers: ((value: Collection) => void)[] = []
+    const { result } = renderHook(
+      () =>
+        useQuery({
+          queryKey: key,
+          queryFn: () => new Promise<Collection>(resolve => answers.push(resolve)),
+          initialData: collection('h3'),
+          staleTime: Infinity
+        }),
+      { wrapper }
+    )
+    void client.invalidateQueries({ queryKey: key })
+    await waitFor(() => expect(answers).toHaveLength(1))
+
+    await postToForum(client, OWNER, collection('h3'), 'resume')
+    answers[0](collection('h3'))
+    answers[1]?.({ ...collection('h3'), forumLink: LINK })
+
+    await waitFor(() => expect(result.current.isFetching).toBe(false))
+    expect(result.current.data.forumLink).toBe(LINK)
   })
 })
 

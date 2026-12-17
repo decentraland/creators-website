@@ -176,7 +176,7 @@
       "put_on_sale": "Put on sale",
       "on_sale": "On sale",
       "sold_out": "Sold out",
-      "awaiting_approval": "Available once the collection is approved"
+      "awaiting_publication": "Available once the item is published"
     },
     "play_mode": {
       "loop": "Loop",
@@ -230,7 +230,7 @@
       "title_mobile": "Add items from desktop",
       "description": "Drag and drop your files here, or <browse>browse your device</browse> to get started.",
       "description_mobile": "To add items to your collection, open the Builder on a desktop device.",
-      "formats": "(Supported formats: GLB, GLTF, PNG, ZIP · Max 3MB per item, 8MB for skins)"
+      "formats": "(Supported formats: GLB, GLTF, PNG, ZIP · Max 3MB per item, 9MB for skins)"
     },
     "not_found": {
       "title": "Collection not found",
@@ -970,6 +970,7 @@
     },
     "change_file": {
       "heading": "New model",
+      "processing": "Processing your file…",
       "drop_description": "Drag and drop your file here, or <browse>browse your device</browse>.",
       "effect": {
         "replace_all": "Replaces the model for both body shapes.",
@@ -1529,6 +1530,7 @@
   "approval_flow": {
     "title": "Approve Collection",
     "cancel": "Cancel",
+    "got_it": "Got it",
     "loading": "Checking the collection's items…",
     "signature_title": "Signature required",
     "columns": {
@@ -1583,6 +1585,8 @@
       "rescue": "Something went wrong while approving the items on the collection contract. Please try again later.",
       "deploy": "Something went wrong while uploading the items. Please try again later.",
       "approve": "Something went wrong while enabling the collection. Please try again later.",
+      "rate_limited": "The content server is limiting uploads from your network, so the remaining items were not sent. The ones already uploaded are kept. Please try again later.",
+      "rate_limited_wait": "The content server is limiting uploads from your network, so the remaining items were not sent. The ones already uploaded are kept. Try again in about {time}.",
       "details": "Error details",
       "copy": "Copy",
       "copied": "Copied",
@@ -1603,6 +1607,8 @@
     "unknown_warning": "We couldn't check this item's size. If it's over the limit, it can't be approved."
   },
   "item_validation": {
+    "learn_more": "Learn more",
+    "learn_more_label": "Learn more about {check}",
     "checking": "Checking your items…",
     "rerun": "Check again",
     "rerun_label": "Check this item again",
@@ -1660,13 +1666,15 @@
     },
     "item_status": {
       "ready_to_publish": "Ready to publish",
-      "under_review": "Under review",
-      "rejected": "Rejected",
-      "published": "Published",
-      "ready_to_push": "Ready to push changes",
       "pending_mapping": "Pending mapping",
       "pending_migration": "Pending migration",
-      "retry": "Couldn't load · Retry"
+      "retry": "Couldn't load · Retry",
+      "ready_to_publish_hint": "Not sent for review yet. Select it and publish it to send it to the curation committee.",
+      "under_review_hint": "Sent to the curation committee. Until it's approved, the last approved version, if any, stays live.",
+      "rejected_hint": "The curation committee requested fixes. Fix the item, then select it and push it to send it for review again.",
+      "ready_to_push_hint": "Changes saved but not sent to the curation committee yet. Select the item and push its changes to get them approved.",
+      "pending_mapping_hint": "This item has no token mapping yet. Add one to publish it.",
+      "pending_migration_hint": "Published before token mappings existed. Add a mapping and publish the changes to get it reviewed."
     },
     "mapping": {
       "none": "No mapping",
@@ -1683,7 +1691,7 @@
     "filter": {
       "all": "All items",
       "published": "Published",
-      "ready_to_push": "Ready to push changes",
+      "ready_to_push": "Modified",
       "pending_mapping": "Pending mapping",
       "pending_migration": "Pending migration",
       "draft": "Draft",
@@ -2016,11 +2024,10 @@
   },
   "push_linked_modal": {
     "title": "Push changes",
-    "description": "{count, plural, one {# item has} other {# items have}} changed since curation last approved them. To show the changes in world, they must be reviewed and approved again. Push them for review?",
+    "description": "{count, plural, one {# item goes} other {# items go}} back to the curation committee for review. Once approved, the changes show in world.",
     "terms": {
       "title": "Confirm your details",
-      "description": "We'll email you about the review of your changes.",
-      "checkbox": "I warrant that the changed items fully comply with the <terms>Terms of Use</terms> and <policy>Content Policy</policy>, that I hold the IP rights to create wearables based on this NFT collection, and I acknowledge that the DAO may refuse to approve the changes."
+      "checkbox": "I warrant that these items fully comply with the <terms>Terms of Use</terms> and <policy>Content Policy</policy>, that I hold the IP rights to create wearables based on this NFT collection, and I acknowledge that the DAO may refuse to approve them."
     },
     "submit": "Push for review",
     "running": {
@@ -2030,7 +2037,9 @@
     },
     "success": "{count, plural, one {# item sent} other {# items sent}} for review",
     "partial": "{count, plural, one {# item couldn't be sent} other {# items couldn't be sent}} for review. Try again for those.",
-    "error": "We couldn't send your changes. Please try again."
+    "error": "We couldn't send your changes. Please try again.",
+    "continue": "Continue",
+    "terms_notice": "By sending them you accept the <terms>Terms of Use</terms> and <policy>Content Policy</policy> and confirm you hold the IP rights for this NFT collection."
   },
   "linked_approval_flow": {
     "root": {
@@ -2071,6 +2080,10 @@
     "has_video": {
       "title": "These items can't be approved yet",
       "description": "{items} include a preview video, which the content servers don't accept for linked items. Nothing was put on chain. The creator needs to upload them again without the video."
+    },
+    "stale_hash": {
+      "title": "These items need to be saved again",
+      "description": "The content submitted for {items} no longer matches the item, so approving would fail. Nothing was put on chain. The creator needs to open each item and save it; it stays in review and can be approved afterwards."
     }
   },
   "review_flow": {
@@ -2086,6 +2099,10 @@
     "reviewing": {
       "title": "Reviewing collection",
       "description": "An automated review is checking your collection. In about 5 minutes you'll know whether it's ready for a curator or needs fixes."
+    },
+    "passed": {
+      "title": "Automated review passed",
+      "description": "Your collection is now waiting for a Decentraland curator's review, which may take up to 48 hours. We'll notify you once it's complete."
     },
     "attempts": "Automated reviews: {used} of {max} used today",
     "attempts_tooltip": "You can run up to {max} automated reviews per day. Once you reach the limit, you can request a curator review or wait until the next day (00:00 UTC) to try again.",

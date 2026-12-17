@@ -8,7 +8,7 @@ import { decodeLinkedUrn, type LinkedContract } from '~/lib/thirdParty'
 import { CategoryIcon } from '~/components/ItemIcons'
 import { ItemThumbnail } from '~/components/ItemThumbnail'
 import { MappingEditor } from '~/components/MappingEditor'
-import pill from '~/components/CollectionStatusPill/CollectionStatusPill.module.css'
+import { ItemSyncPill } from '../ItemSyncPill'
 import linked from './LinkedCollectionView.module.css'
 import row from '../ItemListRow/ItemListRow.module.css'
 import shared from '~/styles/shared.module.css'
@@ -170,7 +170,12 @@ export function LinkedItemRow({
   }
 
   return (
-    <article className={linked.row} data-testid="linked-item-row" data-selected={selected || undefined}>
+    <article
+      className={linked.row}
+      data-testid="linked-item-row"
+      data-item-id={item.id}
+      data-selected={selected || undefined}
+    >
       <div className={linked.selectCell}>
         <input
           type="checkbox"
@@ -198,13 +203,7 @@ export function LinkedItemRow({
         {category ? <CategoryIcon category={category} withLabel /> : EMPTY}
       </div>
       <div className={row.cell} data-testid="linked-item-status-cell">
-        {status ? (
-          <span className={pill.pill} data-testid="linked-item-status" data-status={status}>
-            {t(`linked_collection.item_status.${status}`)}
-          </span>
-        ) : (
-          EMPTY
-        )}
+        {status ? <ItemSyncPill linkedStatus={status} /> : EMPTY}
       </div>
       <div className={linked.mappingCell} data-testid="linked-item-mapping" data-saving={isSaving || undefined}>
         {contract ? (

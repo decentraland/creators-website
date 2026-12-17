@@ -1,6 +1,6 @@
 import { keccak256, parseEther, toHex } from 'viem'
 import { afterEach, describe, expect, it } from 'vitest'
-import { collection, upperBody, wearable } from './fixtures'
+import { collection, publishedCollection, upperBody, wearable } from './fixtures'
 import { launchApp, type App } from './helpers/app'
 import { byTestId, check, clickTestId, waitForEnabled, waitForTestId } from './helpers/dom'
 import { decodeTransaction } from './helpers/rpc'
@@ -25,7 +25,11 @@ const items = [
 const statusOf = (a: App) => a.page.$eval(byTestId('collection-status'), el => el.getAttribute('data-status'))
 
 /** Walks the wizard from the detail page's publish button to the success modal, paying with `method`. */
-async function publishThroughWizard({ page }: App, method: 'mana' | 'credits' = 'mana') {
+async function publishThroughWizard(
+  { page }: App,
+  method: 'mana' | 'credits' = 'mana',
+  confirmation = 'publish-success-modal'
+) {
   await clickTestId(page, 'publish-collection')
 
   await waitForTestId(page, 'publish-name-step', 30_000)
@@ -44,7 +48,7 @@ async function publishThroughWizard({ page }: App, method: 'mana' | 'credits' = 
   await waitForEnabled(page, 'publish-submit')
   await clickTestId(page, 'publish-submit')
 
-  await waitForTestId(page, 'publish-success-modal', 30_000)
+  await waitForTestId(page, confirmation, 30_000)
 }
 
 /** CreditsManager on Amoy: what a credits payment calls, with the publish as its external call. */
@@ -53,6 +57,28 @@ const COLLECTION_MANAGER = '0x5309ae874fc4eb21adcd63f8b6c3f766cc3b1849'
 const CREATE_COLLECTION_SELECTOR = '0x35a629c2'
 
 describe('publish a collection', () => {
+  it("counts the new automated review in the day's as soon as the collection is published", async () => {
+    const other = publishedCollection({ name: 'Desert Gear' })
+    const run = {
+      id: 'run-1',
+      collection_id: other.id,
+      type: 'review.automated_started',
+      actor: 'validator' as const,
+      actor_address: null,
+      payload: { trigger: 'retry' },
+      created_at: new Date().toISOString()
+    }
+    app = await launchApp({
+      path: `/collections/${draft.id}`,
+      builder: { collections: [draft, other], items, events: [run] },
+      chain: { manaBalanceWei: parseEther('100').toString() },
+      flags: { 'builder-auto-curation-review-flow': true }
+    })
+    await waitForEnabled(app.page, 'publish-collection', 30_000)
+    await publishThroughWizard(app, 'mana', 'reviewing-attempts')
+    expect(await app.page.$eval(byTestId('reviewing-attempts'), el => el.textContent)).toContain('2 of 5 used today')
+  })
+
   it('pays the fee in MANA, publishes on chain and opens the first review', async () => {
     app = await launchApp({
       path: `/collections/${draft.id}`,

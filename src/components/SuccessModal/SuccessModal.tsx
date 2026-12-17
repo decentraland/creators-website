@@ -33,11 +33,11 @@ export function SuccessModal({
     <Modal title={title} onClose={onDone} hideTitle size="medium" testId={`${testId}-modal`}>
       <div className={styles.wrap}>
         <img className={styles.art} src={art} alt="" />
-        <h3 className={styles.heading} data-testid={`${testId}-title`}>
+        <h3 className={styles.heading} aria-live="polite" data-testid={`${testId}-title`}>
           {title}
         </h3>
         <div className={styles.body}>
-          <p className={styles.text} data-testid={`${testId}-description`}>
+          <p className={styles.text} aria-live="polite" data-testid={`${testId}-description`}>
             {description}
           </p>
           {note}

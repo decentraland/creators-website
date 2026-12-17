@@ -176,7 +176,7 @@
       "put_on_sale": "Poner en venta",
       "on_sale": "En venta",
       "sold_out": "Agotado",
-      "awaiting_approval": "Disponible cuando la colección sea aprobada"
+      "awaiting_publication": "Disponible cuando el ítem esté publicado"
     },
     "play_mode": {
       "loop": "En bucle",
@@ -230,7 +230,7 @@
       "title_mobile": "Agrega ítems desde tu computadora",
       "description": "Arrastra y suelta tus archivos aquí, o <browse>explora tu dispositivo</browse> para empezar.",
       "description_mobile": "Para agregar ítems a tu colección, abre el Builder en una computadora.",
-      "formats": "(Formatos soportados: GLB, GLTF, PNG, ZIP · Máx. 3MB por ítem, 8MB para skins)"
+      "formats": "(Formatos soportados: GLB, GLTF, PNG, ZIP · Máx. 3MB por ítem, 9MB para skins)"
     },
     "not_found": {
       "title": "Colección no encontrada",
@@ -970,6 +970,7 @@
     },
     "change_file": {
       "heading": "Nuevo modelo",
+      "processing": "Procesando tu archivo…",
       "drop_description": "Arrastra y suelta tu archivo aquí, o <browse>explora tu dispositivo</browse>.",
       "effect": {
         "replace_all": "Reemplaza el modelo para ambos tipos de cuerpo.",
@@ -1529,6 +1530,7 @@
   "approval_flow": {
     "title": "Aprobar colección",
     "cancel": "Cancelar",
+    "got_it": "Entendido",
     "loading": "Revisando los ítems de la colección…",
     "signature_title": "Firma requerida",
     "columns": {
@@ -1583,6 +1585,8 @@
       "rescue": "Algo salió mal al aprobar los ítems en el contrato de la colección. Inténtalo de nuevo más tarde.",
       "deploy": "Algo salió mal al subir los ítems. Inténtalo de nuevo más tarde.",
       "approve": "Algo salió mal al habilitar la colección. Inténtalo de nuevo más tarde.",
+      "rate_limited": "El servidor de contenido está limitando las subidas desde tu red, así que los ítems restantes no se enviaron. Los que ya se subieron se conservan. Inténtalo de nuevo más tarde.",
+      "rate_limited_wait": "El servidor de contenido está limitando las subidas desde tu red, así que los ítems restantes no se enviaron. Los que ya se subieron se conservan. Inténtalo de nuevo en aproximadamente {time}.",
       "details": "Detalles del error",
       "copy": "Copiar",
       "copied": "Copiado",
@@ -1603,6 +1607,8 @@
     "unknown_warning": "No pudimos comprobar el tamaño de este ítem. Si supera el límite, no podrá aprobarse."
   },
   "item_validation": {
+    "learn_more": "Más información",
+    "learn_more_label": "Más información sobre {check}",
     "checking": "Revisando tus ítems…",
     "rerun": "Revisar de nuevo",
     "rerun_label": "Revisar este ítem de nuevo",
@@ -1660,13 +1666,15 @@
     },
     "item_status": {
       "ready_to_publish": "Listo para publicar",
-      "under_review": "En revisión",
-      "rejected": "Rechazado",
-      "published": "Publicado",
-      "ready_to_push": "Listo para enviar cambios",
       "pending_mapping": "Falta el mapeo",
       "pending_migration": "Migración pendiente",
-      "retry": "No se pudo cargar · Reintentar"
+      "retry": "No se pudo cargar · Reintentar",
+      "ready_to_publish_hint": "Aún no se envió a revisión. Selecciónalo y publícalo para enviarlo al comité de curaduría.",
+      "under_review_hint": "Enviado al comité de curaduría. Hasta que se apruebe, sigue vigente la última versión aprobada, si la hay.",
+      "rejected_hint": "El comité de curaduría pidió cambios. Corrige el ítem y luego selecciónalo y envíalo para que se revise de nuevo.",
+      "ready_to_push_hint": "Cambios guardados pero aún no enviados al comité de curaduría. Selecciona el ítem y envía sus cambios para que se aprueben.",
+      "pending_mapping_hint": "Este ítem aún no tiene un mapeo de tokens. Agrega uno para publicarlo.",
+      "pending_migration_hint": "Se publicó antes de que existiera el mapeo de tokens. Agrega un mapeo y publica los cambios para que se revise."
     },
     "mapping": {
       "none": "Sin vincular",
@@ -1683,7 +1691,7 @@
     "filter": {
       "all": "Todos los ítems",
       "published": "Publicados",
-      "ready_to_push": "Listos para enviar cambios",
+      "ready_to_push": "Modificados",
       "pending_mapping": "Falta el mapeo",
       "pending_migration": "Migración pendiente",
       "draft": "Borrador",
@@ -2016,11 +2024,10 @@
   },
   "push_linked_modal": {
     "title": "Enviar cambios",
-    "description": "{count, plural, one {# ítem cambió} other {# ítems cambiaron}} desde la última aprobación. Para verlos en el mundo, deben revisarse y aprobarse de nuevo. ¿Los envías a revisión?",
+    "description": "{count, plural, one {# ítem vuelve} other {# ítems vuelven}} al comité de curaduría para su revisión. Cuando se aprueben, los cambios se verán en el mundo.",
     "terms": {
       "title": "Confirma tus datos",
-      "description": "Te escribiremos por correo sobre la revisión de tus cambios.",
-      "checkbox": "Garantizo que los ítems modificados cumplen plenamente los <terms>Términos de uso</terms> y la <policy>Política de contenido</policy>, que tengo los derechos de propiedad intelectual para crear wearables basados en esta colección NFT, y reconozco que la DAO puede rechazar la aprobación de los cambios."
+      "checkbox": "Garantizo que estos ítems cumplen plenamente los <terms>Términos de uso</terms> y la <policy>Política de contenido</policy>, que tengo los derechos de propiedad intelectual para crear wearables basados en esta colección NFT, y reconozco que la DAO puede rechazar su aprobación."
     },
     "submit": "Enviar a revisión",
     "running": {
@@ -2030,7 +2037,9 @@
     },
     "success": "{count, plural, one {# ítem enviado} other {# ítems enviados}} a revisión",
     "partial": "{count, plural, one {No se pudo enviar # ítem} other {No se pudieron enviar # ítems}} a revisión. Vuelve a intentarlo con esos.",
-    "error": "No pudimos enviar tus cambios. Inténtalo de nuevo."
+    "error": "No pudimos enviar tus cambios. Inténtalo de nuevo.",
+    "continue": "Continuar",
+    "terms_notice": "Al enviarlos, aceptas los <terms>Términos de uso</terms> y la <policy>Política de contenido</policy>, y confirmas que tienes los derechos de propiedad intelectual de esta colección de NFT."
   },
   "linked_approval_flow": {
     "root": {
@@ -2071,6 +2080,10 @@
     "has_video": {
       "title": "Estos ítems aún no se pueden aprobar",
       "description": "{items} incluyen un video de vista previa, que los servidores de contenido no aceptan en ítems vinculados. No se registró nada en la blockchain. El creador debe volver a subirlos sin el video."
+    },
+    "stale_hash": {
+      "title": "Hay que volver a guardar estos ítems",
+      "description": "El contenido enviado de {items} ya no coincide con el ítem, así que la aprobación fallaría. No se registró nada en la cadena. El creador debe abrir cada ítem y guardarlo; sigue en revisión y podrá aprobarse después."
     }
   },
   "review_flow": {
@@ -2086,6 +2099,10 @@
     "reviewing": {
       "title": "Revisando la colección",
       "description": "Una revisión automática está comprobando tu colección. En unos 5 minutos sabrás si está lista para un curador o si necesita cambios."
+    },
+    "passed": {
+      "title": "La revisión automática pasó",
+      "description": "Tu colección ahora espera la revisión de un curador de Decentraland, que puede tardar hasta 48 horas. Te avisaremos cuando termine."
     },
     "attempts": "Revisiones automáticas: {used} de {max} usadas hoy",
     "attempts_tooltip": "Puedes hacer hasta {max} revisiones automáticas por día. Cuando llegues al límite, puedes pedir la revisión de un curador o esperar al día siguiente (00:00 UTC) para intentarlo de nuevo.",

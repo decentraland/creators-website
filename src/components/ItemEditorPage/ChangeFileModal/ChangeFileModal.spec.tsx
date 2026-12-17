@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BodyShape } from '@dcl/schemas'
 import { Providers } from '~/components/CollectionDetailPage/SellItemFlow/testUtils'
@@ -358,6 +358,19 @@ describe('ChangeFileModal', () => {
     expect(onApply.mock.calls[0][0].category).toBe('eyes')
   })
 
+  it('announces the load and hands the focus to the form that replaces the dropzone', async () => {
+    let finish: (value: unknown) => void = () => undefined
+    loadItemFile.mockReturnValueOnce(new Promise(resolve => (finish = resolve)))
+    renderModal(maleOnly)
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    await userEvent.click(screen.getByTestId('change-file-browse'))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Processing your file'))
+
+    finish({ contents: { 'new.glb': new Blob(['new']) }, model: 'new.glb', bodyShape: null })
+    const form = await screen.findByTestId('change-file-form')
+    await waitFor(() => expect(form).toContainElement(document.activeElement as HTMLElement))
+  })
+
   it('shows why a file was refused and keeps the dropzone', async () => {
     analyzeModel.mockResolvedValue({
       type: ItemType.EMOTE,
@@ -365,9 +378,15 @@ describe('ChangeFileModal', () => {
       suggestedCategory: null,
       emoteMetrics: {}
     })
+    let finish: (value: unknown) => void = () => undefined
+    loadItemFile.mockReturnValueOnce(new Promise(resolve => (finish = resolve)))
     const { onApply } = renderModal(maleOnly)
     await userEvent.click(screen.getByTestId('change-file-browse'))
-    expect(await screen.findByTestId('change-file-error')).toHaveTextContent('different item type')
+    // Browsers drop the focus from a button that gets disabled; jsdom keeps it.
+    act(() => (document.activeElement as HTMLElement).blur())
+    finish({ contents: { 'new.glb': new Blob(['new']) }, model: 'new.glb', bodyShape: null })
+    expect(await screen.findByRole('alert')).toHaveTextContent('different item type')
+    await waitFor(() => expect(screen.getByTestId('change-file-browse')).toHaveFocus())
     expect(screen.getByTestId('change-file-dropzone')).toBeInTheDocument()
     expect(onApply).not.toHaveBeenCalled()
   })

@@ -10,6 +10,7 @@ import { useMeasuredBytes } from '~/hooks/useItemSize'
 import { useThumbnailEditor } from '~/hooks/useThumbnailEditor'
 import { useTranslation } from '~/intl'
 import { errorCode, track } from '~/lib/analytics'
+import { cx } from '~/lib/cx'
 import { applyPreviewResult, imageThumbnailPatch, needsPreviewData, type PreviewDraft } from '~/lib/draftPreview'
 import { pickFile } from '~/lib/filePicker'
 import { toFileChangeSaveable, type ItemFileChange } from '~/lib/itemDraft'
@@ -39,6 +40,7 @@ import { captureError } from '~/lib/monitoring'
 import { DEFAULT_RARITY } from '~/lib/rarities'
 import { getWearableCategoryOptions } from '~/lib/wearableCategories'
 import draftModal from '~/components/ItemDraftModal/ItemDraftModal.module.css'
+import shared from '~/styles/shared.module.css'
 import styles from './ChangeFileModal.module.css'
 
 type Props = {
@@ -93,12 +95,24 @@ export function ChangeFileModal({ item, lockedBodyShape, linked = false, onSave,
   // that was changed again meanwhile must not either.
   const mountedRef = useRef(true)
   const pickRef = useRef(0)
+  const browseRef = useRef<HTMLButtonElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const hasPickedRef = useRef(false)
   useEffect(() => {
     mountedRef.current = true
     return () => {
       mountedRef.current = false
     }
   }, [])
+
+  // Loading disables the browse button and then replaces the step, so the browser drops the focus to the page.
+  const hasForm = !!draft && !!loaded
+  useEffect(() => {
+    const isFocusLost = !document.activeElement || document.activeElement === document.body
+    if (isLoading || !hasPickedRef.current || !isFocusLost) return
+    if (hasForm) headingRef.current?.focus()
+    else browseRef.current?.focus()
+  }, [isLoading, hasForm])
 
   const thumbnailEditor = useThumbnailEditor(patch => {
     setDraft(
@@ -180,6 +194,7 @@ export function ChangeFileModal({ item, lockedBodyShape, linked = false, onSave,
     setDragging(false)
     setError(null)
     setLoading(true)
+    hasPickedRef.current = true
     try {
       const next = await loadModelForItem(picked, item, { linked })
       if (!mountedRef.current) return
@@ -291,7 +306,9 @@ export function ChangeFileModal({ item, lockedBodyShape, linked = false, onSave,
                   </div>
                 </DraftPreviewPane>
                 <div className={draftModal.formPane}>
-                  <h3 className={draftModal.formHeading}>{t('item_editor.change_file.heading')}</h3>
+                  <h3 ref={headingRef} className={cx(draftModal.formHeading, styles.heading)} tabIndex={-1}>
+                    {t('item_editor.change_file.heading')}
+                  </h3>
                   <div className={draftModal.field} data-hinted>
                     <span className={draftModal.fieldLabel}>
                       {t('add_items_modal.body_shape')}
@@ -313,7 +330,7 @@ export function ChangeFileModal({ item, lockedBodyShape, linked = false, onSave,
                       onChange={pickShape}
                     />
                     {pickError && (
-                      <p className={draftModal.errorText} data-testid="change-file-pick-error">
+                      <p className={draftModal.errorText} role="alert" data-testid="change-file-pick-error">
                         {t(`add_items_modal.file_error.${pickError}`)}
                       </p>
                     )}
@@ -351,7 +368,7 @@ export function ChangeFileModal({ item, lockedBodyShape, linked = false, onSave,
                     </p>
                   )}
                   {error && (
-                    <p className={draftModal.errorText} data-testid="change-file-error">
+                    <p className={draftModal.errorText} role="alert" data-testid="change-file-error">
                       {error}
                     </p>
                   )}
@@ -406,6 +423,7 @@ export function ChangeFileModal({ item, lockedBodyShape, linked = false, onSave,
                 {rich('item_editor.change_file.drop_description', {
                   browse: chunks => (
                     <button
+                      ref={browseRef}
                       className={styles.browseLink}
                       type="button"
                       data-testid="change-file-browse"
@@ -419,8 +437,11 @@ export function ChangeFileModal({ item, lockedBodyShape, linked = false, onSave,
               </span>
               <span className={styles.dropFormats}>{t('collection_detail_page.empty.formats')}</span>
             </div>
+            <span className={shared.srOnly} role="status" data-testid="change-file-status">
+              {isLoading && t('item_editor.change_file.processing')}
+            </span>
             {error && (
-              <p className={styles.dropError} data-testid="change-file-error">
+              <p className={styles.dropError} role="alert" data-testid="change-file-error">
                 {error}
               </p>
             )}

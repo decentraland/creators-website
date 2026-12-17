@@ -43,7 +43,8 @@ describe('validation runner', () => {
     expect(validate).toHaveBeenCalled()
     expect(output).toMatchObject({
       findings: [{ check: 'thumbnail', message: 'Not transparent' }],
-      titles: { thumbnail: 'Thumbnail' }
+      titles: { thumbnail: 'Thumbnail' },
+      docs: {}
     })
   })
 

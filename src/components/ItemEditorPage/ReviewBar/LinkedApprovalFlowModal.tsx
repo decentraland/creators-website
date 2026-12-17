@@ -21,6 +21,7 @@ import { decodeLinkedUrn, type ThirdParty } from '~/lib/thirdParty'
 import { type ReviewedContent } from '~/lib/approveLinkedCollection'
 import { ProgressModal } from '~/components/ProgressModal'
 import { formatItemBytes } from './formatSize'
+import { rateLimitMessage } from './rateLimitMessage'
 import { cx } from '~/lib/cx'
 import styles from './ApprovalFlowModal.module.css'
 import publishModal from '~/components/CollectionDetailPage/PublishCollectionModal/PublishCollectionModal.module.css'
@@ -96,8 +97,21 @@ export function LinkedApprovalFlowModal({ session, collection, thirdParty, revie
               items: (view.items ?? []).map(item => item.name).join(', ')
             })}
             onClose={onClose}
-            confirm={{ label: t('approval_flow.cancel'), onClick: onClose, testId: 'approval-has-video-close' }}
+            confirm={{ label: t('approval_flow.got_it'), onClick: onClose, testId: 'approval-has-video-close' }}
             testId="approval-has-video"
+          />
+        )
+      }
+      if (view.step === 'stale_hash') {
+        return (
+          <ConfirmModal
+            title={t('linked_approval_flow.stale_hash.title')}
+            description={t('linked_approval_flow.stale_hash.description', {
+              items: (view.items ?? []).map(item => item.name).join(', ')
+            })}
+            onClose={onClose}
+            confirm={{ label: t('approval_flow.got_it'), onClick: onClose, testId: 'approval-stale-hash-close' }}
+            testId="approval-stale-hash"
           />
         )
       }
@@ -107,7 +121,7 @@ export function LinkedApprovalFlowModal({ session, collection, thirdParty, revie
             title={t('approval_flow.changed.title')}
             description={t('linked_approval_flow.unsubmitted')}
             onClose={onClose}
-            confirm={{ label: t('approval_flow.cancel'), onClick: onClose, testId: 'approval-unsubmitted-close' }}
+            confirm={{ label: t('approval_flow.got_it'), onClick: onClose, testId: 'approval-unsubmitted-close' }}
             testId="approval-unsubmitted"
           />
         )
@@ -115,7 +129,11 @@ export function LinkedApprovalFlowModal({ session, collection, thirdParty, revie
       return (
         <ConfirmModal
           title={t('approval_flow.error.title_approve')}
-          description={t(view.wallet ? 'wallet_error.wrong_account' : `linked_approval_flow.error.${view.step}`)}
+          description={
+            view.rateLimit
+              ? rateLimitMessage(t, view.rateLimit.retryAfterSeconds)
+              : t(view.wallet ? 'wallet_error.wrong_account' : `linked_approval_flow.error.${view.step}`)
+          }
           art={{ src: errorArt }}
           onClose={onClose}
           cancel={{ label: t('approval_flow.cancel'), onClick: onClose, testId: 'approval-error-cancel' }}
@@ -159,6 +177,7 @@ export function LinkedApprovalFlowModal({ session, collection, thirdParty, revie
         done={phase.done}
         total={phase.total}
         testId="approval-uploading"
+        hideTitle
       />
     )
   }
