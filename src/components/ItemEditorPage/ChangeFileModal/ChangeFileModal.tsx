@@ -63,6 +63,7 @@ function makeDraft(file: LoadedItemModel, item: Item): PreviewDraft {
     rarity: item.rarity ?? DEFAULT_RARITY,
     isSmart: file.isSmart,
     requiredPermissions: file.requiredPermissions,
+    outlineCompatible: item.data.outlineCompatible,
     metrics: isImageFile(file.model) ? IMAGE_WEARABLE_METRICS : file.metrics,
     thumbnail: null,
     isAutoThumbnail: false,
@@ -274,7 +275,13 @@ export function ChangeFileModal({ item, lockedBodyShape, linked = false, onSave,
                 <DraftPreviewPane
                   draft={draft}
                   onOpenThumbnail={() =>
-                    thumbnailEditor.edit({ kind: 'files', id: draft.id, type: draft.type, contents: draft.contents })
+                    thumbnailEditor.edit({
+                      kind: 'files',
+                      id: draft.id,
+                      type: draft.type,
+                      contents: draft.contents,
+                      outlineCompatible: draft.outlineCompatible
+                    })
                   }
                 >
                   <div className={styles.thumbnailToggle}>

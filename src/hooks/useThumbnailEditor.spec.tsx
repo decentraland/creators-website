@@ -3,7 +3,9 @@ import { type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { type WearableWithBlobs } from '@dcl/schemas'
 import { TranslationProvider } from '~/intl'
+import { fetchItemContents } from '~/lib/builder'
 import { pickFile } from '~/lib/filePicker'
 import { blobToDataURL, getImageType, resizeImage } from '~/lib/media'
 import { useNotifications } from '~/lib/notifications'
@@ -15,6 +17,13 @@ vi.mock('~/lib/filePicker', () => ({ pickFile: vi.fn() }))
 vi.mock('~/lib/builder', async importOriginal => ({
   ...(await importOriginal<typeof import('~/lib/builder')>()),
   fetchItemContents: vi.fn(() => new Promise(() => {}))
+}))
+vi.mock('~/hooks/usePreviewRenderer', () => ({ usePreviewRenderer: () => 'unity' }))
+vi.mock('~/components/WearablePreview', () => ({
+  WearablePreview: ({ blob }: { blob: WearableWithBlobs }) => (
+    <div data-testid="preview" data-outline={blob.data.outlineCompatible} />
+  ),
+  createWearablePreviewController: () => ({})
 }))
 // jsdom has no canvas: resizing hands back a fixed PNG data URL.
 vi.mock('~/lib/media', async importOriginal => ({
@@ -104,6 +113,32 @@ describe('useThumbnailEditor', () => {
     expect(screen.getByTestId('thumbnail-modal')).toBeInTheDocument()
     expect(pickFile).not.toHaveBeenCalled()
     expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { saved: false, outline: 'false' },
+    { saved: true, outline: 'true' },
+    { saved: undefined, outline: 'true' }
+  ])('poses a saved wearable with its outline setting ($saved)', async ({ saved, outline }) => {
+    vi.mocked(fetchItemContents).mockResolvedValueOnce({ 'hat.glb': new Blob(['glb']) })
+    const item = makeItem({ 'hat.glb': 'Qm1' })
+    renderEditor({ kind: 'item', item: { ...item, data: { ...item.data, outlineCompatible: saved } } })
+    await userEvent.click(screen.getByTestId('edit'))
+
+    expect(await screen.findByTestId('preview')).toHaveAttribute('data-outline', outline)
+  })
+
+  it('poses an in-memory model with the outline setting it came with', async () => {
+    renderEditor({
+      kind: 'files',
+      id: 'd1',
+      type: ItemType.WEARABLE,
+      contents: { 'hat.glb': new Blob(['glb']) },
+      outlineCompatible: false
+    })
+    await userEvent.click(screen.getByTestId('edit'))
+
+    expect(await screen.findByTestId('preview')).toHaveAttribute('data-outline', 'false')
   })
 
   it('does nothing when the file picker is dismissed', async () => {

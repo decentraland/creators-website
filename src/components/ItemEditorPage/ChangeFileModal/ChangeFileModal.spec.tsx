@@ -24,11 +24,17 @@ vi.mock('~/lib/builder', async importOriginal => ({
   fetchContentSize: async (hash: string) => stored.sizes[hash] ?? 1_000,
   fetchContent: async () => new Blob(['stored'])
 }))
+vi.mock('~/components/ThumbnailModal', async importOriginal => ({
+  ...(await importOriginal<typeof import('~/components/ThumbnailModal')>()),
+  ThumbnailModal: ({ outlineCompatible }: { outlineCompatible?: boolean }) => (
+    <div data-testid="thumbnail-modal" data-outline={outlineCompatible} />
+  )
+}))
 vi.mock('~/hooks/useThumbnailValidation', () => ({ useThumbnailValidation: () => ({ data: undefined }) }))
 // The preview iframe is what fills metrics and the auto thumbnail; here it answers at once (or when the
 // test releases it) and records which draft it was handed.
 const processed = vi.hoisted(() => ({
-  runs: [] as Array<{ id: string; model: string; files: string }>,
+  runs: [] as Array<{ id: string; model: string; files: string; outline?: boolean }>,
   defer: false,
   pending: [] as Array<() => void>
 }))
@@ -46,11 +52,16 @@ vi.mock('~/components/ItemDraftModal', async importOriginal => ({
     draft,
     onResult
   }: {
-    draft: { id: string; model: string; contents: Record<string, Blob> }
+    draft: { id: string; model: string; contents: Record<string, Blob>; outlineCompatible?: boolean }
     onResult: (id: string, patch: unknown) => void
   }) => {
     useEffect(() => {
-      processed.runs.push({ id: draft.id, model: draft.model, files: Object.keys(draft.contents).sort().join() })
+      processed.runs.push({
+        id: draft.id,
+        model: draft.model,
+        files: Object.keys(draft.contents).sort().join(),
+        outline: draft.outlineCompatible
+      })
       const deliver = () =>
         onResult(draft.id, {
           metrics: { triangles: draft.id.length },
@@ -148,6 +159,15 @@ describe('ChangeFileModal', () => {
     expect(result.thumbnail).toBeInstanceOf(Blob)
     expect(result.category).toBeNull()
     await waitFor(() => expect(onClose).toHaveBeenCalled())
+  })
+
+  it('makes the new thumbnail with the saved outline setting, rendered or posed by hand', async () => {
+    renderModal({ ...maleOnly, data: { ...maleOnly.data, outlineCompatible: false } })
+    await loadFile()
+    expect(processed.runs[0].outline).toBe(false)
+
+    await userEvent.click(await screen.findByTestId('edit-thumbnail'))
+    expect(await screen.findByTestId('thumbnail-modal')).toHaveAttribute('data-outline', 'false')
   })
 
   it('stays open for another try when the save fails, and discards cleanly after it', async () => {
@@ -297,7 +317,7 @@ describe('ChangeFileModal', () => {
     renderModal(maleOnly, BodyShapeType.FEMALE)
     await loadFile()
     expect(screen.getByTestId('change-file-pick-error')).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByTestId('draft-thumbnail')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByTestId('edit-thumbnail')).toBeInTheDocument())
     expect(screen.getByTestId('change-file-save')).toBeDisabled()
   })
 
@@ -316,7 +336,7 @@ describe('ChangeFileModal', () => {
     const { onApply } = renderModal(maleOnly)
     await loadFile()
     expect(screen.getByTestId('change-file-category')).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByTestId('draft-thumbnail')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByTestId('edit-thumbnail')).toBeInTheDocument())
     expect(screen.getByTestId('change-file-save')).toBeDisabled()
     await userEvent.click(screen.getByTestId('change-file-category'))
     await userEvent.click(screen.getByTestId('change-file-category-option-eyes'))
