@@ -307,6 +307,7 @@ export function AddItemsModal({ collection, address, files, prefill, onClose, up
       utility: utilityFlag.enabled ? draft.utility : undefined,
       tags: draft.tags,
       blockVrmExport: draft.blockVrmExport,
+      outlineCompatible: draft.outlineCompatible,
       hides: draft.type === ItemType.WEARABLE ? draft.hides : undefined,
       springBoneParams: draft.type === ItemType.WEARABLE ? prefill?.springBoneParams : undefined,
       contents: draft.contents,
@@ -502,7 +503,8 @@ export function AddItemsModal({ collection, address, files, prefill, onClose, up
                     kind: 'files',
                     id: selected.id,
                     type: selected.type,
-                    contents: selected.contents
+                    contents: selected.contents,
+                    outlineCompatible: selected.outlineCompatible
                   })
                 }
                 onOpenVideo={() => setVideoOpen(true)}

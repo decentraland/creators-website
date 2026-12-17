@@ -67,6 +67,8 @@ export type ItemDraftPayload = {
   utility?: string
   tags?: string[]
   blockVrmExport?: boolean
+  /** On when absent. */
+  outlineCompatible?: boolean
   /** Wearables only: slots and body parts the item hides (the Blender live preview hands these over). */
   hides?: string[]
   /** Wearables only: tuned spring bone params for the model, keyed by bone name. */
@@ -294,7 +296,7 @@ export async function buildItem(draft: ItemDraftPayload): Promise<BuiltItem> {
               ? representations.map(representation => ({ ...representation, overrideHides: hides }))
               : representations,
           blockVrmExport: draft.blockVrmExport ?? false,
-          outlineCompatible: true,
+          outlineCompatible: draft.outlineCompatible ?? true,
           // Legacy sends an empty list for every wearable; a smart one carries its scene.json permissions.
           requiredPermissions: draft.requiredPermissions ?? []
         }

@@ -317,7 +317,7 @@ describe('ChangeFileModal', () => {
     renderModal(maleOnly, BodyShapeType.FEMALE)
     await loadFile()
     expect(screen.getByTestId('change-file-pick-error')).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByTestId('edit-thumbnail')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByTestId('draft-thumbnail')).toBeInTheDocument())
     expect(screen.getByTestId('change-file-save')).toBeDisabled()
   })
 
@@ -336,7 +336,7 @@ describe('ChangeFileModal', () => {
     const { onApply } = renderModal(maleOnly)
     await loadFile()
     expect(screen.getByTestId('change-file-category')).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByTestId('edit-thumbnail')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByTestId('draft-thumbnail')).toBeInTheDocument())
     expect(screen.getByTestId('change-file-save')).toBeDisabled()
     await userEvent.click(screen.getByTestId('change-file-category'))
     await userEvent.click(screen.getByTestId('change-file-category-option-eyes'))
