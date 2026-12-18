@@ -35,6 +35,7 @@ vi.mock('~/hooks/useCollectionEvents', () => ({
 }))
 vi.mock('~/hooks/useCommittee', () => ({ useCommittee: () => ({ isCurator: state.isCurator }) }))
 vi.mock('~/hooks/useProfile', () => ({ useProfile: () => ({ data: { name: 'Curator Jane' } }) }))
+vi.mock('~/hooks/useFeatureFlag', () => ({ useFeatureFlag: () => ({ enabled: false, isLoading: false }) }))
 vi.mock('~/lib/analytics', () => ({ track: vi.fn() }))
 
 const collection = { id: 'c1', name: 'Hats', isPublished: true } as Collection

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { markReviewModalSeen } from '~/lib/reviewModalMemory'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { TranslationProvider } from '~/intl'
@@ -10,6 +10,7 @@ import { type Item } from '~/lib/items'
 import { ReviewFlow, type ReviewFlowRequest } from './ReviewFlow'
 
 const mocks = vi.hoisted(() => ({
+  automaticApproval: false,
   validate: vi.fn(),
   appeal: vi.fn(),
   appealReset: vi.fn(),
@@ -37,6 +38,12 @@ vi.mock('~/components/CollectionActivityModal', () => ({
 vi.mock('~/lib/notifications', () => ({
   useNotifications: (selector: (state: { showToast: typeof mocks.toast }) => unknown) =>
     selector({ showToast: mocks.toast })
+}))
+vi.mock('~/hooks/useFeatureFlag', () => ({
+  useFeatureFlag: (flag: string) => ({
+    enabled: flag === 'automatic-approval' && mocks.automaticApproval,
+    isLoading: false
+  })
 }))
 vi.mock('~/lib/analytics', () => ({ track: mocks.track, errorCode: () => 'error' }))
 
@@ -204,9 +211,34 @@ describe('ReviewFlow', () => {
       request: 'validate'
     })
     expect(screen.getByTestId('validate-again-modal')).toHaveTextContent(
-      'An automated review checks your collection again and approves it if it passes.'
+      'An automated review checks your collection again first, then the curation committee reviews it.'
     )
     expect(mocks.validate).not.toHaveBeenCalled()
+  })
+
+  describe('with automatic approvals on', () => {
+    beforeEach(() => {
+      mocks.automaticApproval = true
+    })
+
+    afterEach(() => {
+      mocks.automaticApproval = false
+    })
+
+    it('says that a passing review approves the collection, with no curator', () => {
+      renderFlow(rejectedByValidator, [verdict(), event('review.automated_started', { trigger: 'publish' }, 1000)], {
+        items: editedItems(),
+        request: 'validate'
+      })
+      expect(screen.getByTestId('validate-again-modal')).toHaveTextContent(
+        'An automated review checks your collection again and approves it if it passes.'
+      )
+    })
+
+    it('tells the issues as blocking the approval', () => {
+      renderFlow(rejectedByValidator, [verdict()], { items: editedItems(), request: 'issues' })
+      expect(screen.getByTestId('automated-issues-content')).toHaveTextContent('before your collection can be approved')
+    })
   })
 
   it('starts another automated review when the page asks for one', () => {

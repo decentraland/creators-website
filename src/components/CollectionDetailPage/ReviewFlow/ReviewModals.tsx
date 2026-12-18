@@ -7,6 +7,8 @@ import { NoteField } from '~/components/NoteField'
 import { SuccessModal } from '~/components/SuccessModal'
 import { Tooltip } from '~/components/Tooltip'
 import { useTranslation } from '~/intl'
+import { useFeatureFlag } from '~/hooks/useFeatureFlag'
+import { FeatureFlag } from '~/lib/featureFlags'
 import { NOTE_MAX_LENGTH, VALIDATION_ATTEMPTS_PER_DAY, getValidationResetIn } from '~/lib/events'
 import styles from './ReviewFlow.module.css'
 
@@ -46,10 +48,17 @@ type ReviewingProps = {
 /** The automated review is running, the creator can close and wait, or stay and see it pass. */
 export function ReviewingModal({ attemptsUsed, outcome, onDone }: ReviewingProps) {
   const { t } = useTranslation()
+  const automaticApproval = useFeatureFlag(FeatureFlag.AUTOMATIC_APPROVAL).enabled
   return (
     <SuccessModal
       title={t(`review_flow.${outcome ?? 'reviewing'}.title`)}
-      description={t(`review_flow.${outcome ?? 'reviewing'}.description`)}
+      description={t(
+        outcome
+          ? `review_flow.${outcome}.description`
+          : automaticApproval
+            ? 'review_flow.reviewing.description_approval'
+            : 'review_flow.reviewing.description'
+      )}
       note={attemptsUsed !== null && <Attempts used={attemptsUsed} testId="reviewing-attempts" />}
       art={reviewArt}
       onDone={onDone}

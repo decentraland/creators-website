@@ -4,6 +4,8 @@ import { Button } from '~/components/Button'
 import { Modal } from '~/components/Modal'
 import { ItemValidationCard, toValidationSubject } from '~/components/ValidationBadge'
 import { useTranslation } from '~/intl'
+import { useFeatureFlag } from '~/hooks/useFeatureFlag'
+import { FeatureFlag } from '~/lib/featureFlags'
 import { type VerdictCheck } from '~/lib/events'
 import { ValidationSeverity } from '~/lib/validation'
 import issues from '~/components/CollectionDetailPage/PublishCollectionModal/ValidationIssuesView.module.css'
@@ -18,6 +20,7 @@ type IssuesProps = {
 /** The validator's findings per item, in the same dress as the browser's checks before publishing. */
 export function AutomatedIssuesModal({ results, onRequestReview, onClose }: IssuesProps) {
   const { t } = useTranslation()
+  const automaticApproval = useFeatureFlag(FeatureFlag.AUTOMATIC_APPROVAL).enabled
   // Items with findings lead; one the run left without a verdict says so as one more row.
   const sorted = useMemo(
     () =>
@@ -59,7 +62,9 @@ export function AutomatedIssuesModal({ results, onRequestReview, onClose }: Issu
             {t('review_flow.issues.title')}
           </h2>
         </div>
-        <p className={issues.intro}>{t('review_flow.issues.intro')}</p>
+        <p className={issues.intro}>
+          {t(automaticApproval ? 'review_flow.issues.intro_approval' : 'review_flow.issues.intro')}
+        </p>
         <div className={issues.list}>
           {sorted.map(result => (
             <ItemValidationCard

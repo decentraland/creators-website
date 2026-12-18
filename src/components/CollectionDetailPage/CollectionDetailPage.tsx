@@ -361,6 +361,7 @@ const CollectionDetailPage = () => {
   // The validator judges a snapshot, and an automatic approval ships it: nothing changes under them (Figma: "block edit settings during these 5 mins").
   const reviewLocked = isReviewLocked(stage)
   const autoCuration = useFeatureFlag(FeatureFlag.AUTO_CURATION_REVIEW_FLOW).enabled
+  const automaticApproval = useFeatureFlag(FeatureFlag.AUTOMATIC_APPROVAL).enabled
   const [reviewRequest, setReviewRequest] = useState<ReviewFlowRequest | null>(null)
   // Only a server with the review timeline keeps the note.
   const withPushNote = autoCuration && events !== null
@@ -398,7 +399,12 @@ const CollectionDetailPage = () => {
   const pushCopy = curation?.status === 'rejected' ? 'request_review' : 'push_changes'
   // Past the day's automated reviews, changes still go: straight to a curator.
   const pushToCurator = autoCuration && reviewsUsed >= VALIDATION_ATTEMPTS_PER_DAY
-  const pushDescription = autoCuration && !pushToCurator ? 'description_automated' : 'description'
+  const pushDescription =
+    autoCuration && !pushToCurator
+      ? automaticApproval
+        ? 'description_automated_approval'
+        : 'description_automated'
+      : 'description'
   const rowStatuses = useMemo(
     () => new Map(results.map(item => [item.id, getItemRowStatus(item, syncs.get(item.id), curation)])),
     [results, syncs, curation]

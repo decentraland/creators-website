@@ -7,6 +7,8 @@ import {
   SyncIcon
 } from '~/components/Icons'
 import { useTranslation } from '~/intl'
+import { useFeatureFlag } from '~/hooks/useFeatureFlag'
+import { FeatureFlag } from '~/lib/featureFlags'
 import { Button } from '~/components/Button'
 import { CollectionActivityModal } from '~/components/CollectionActivityModal'
 import { Tooltip } from '~/components/Tooltip'
@@ -116,6 +118,7 @@ export function ReviewFlow({
   modalsOnly = false
 }: Props) {
   const { t } = useTranslation()
+  const automaticApproval = useFeatureFlag(FeatureFlag.AUTOMATIC_APPROVAL).enabled
   const showToast = useNotifications(state => state.showToast)
   const requestValidation = useRequestValidation(address)
   const appeal = useAppealCuration(address)
@@ -320,7 +323,11 @@ export function ReviewFlow({
         <ConfirmModal
           icon={<SyncIcon />}
           title={t('collection_detail_page.request_review.title')}
-          description={t('collection_detail_page.request_review.description_automated')}
+          description={t(
+            automaticApproval
+              ? 'collection_detail_page.request_review.description_automated_approval'
+              : 'collection_detail_page.request_review.description_automated'
+          )}
           busy={requestValidation.isPending}
           onClose={close}
           cancel={{

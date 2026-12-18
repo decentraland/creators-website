@@ -314,7 +314,8 @@
       "action": "Publish changes",
       "title": "Publish changes",
       "description": "Your changes will be reviewed by the curation committee. Until the changes are approved, buyers get the last approved version of your items.",
-      "description_automated": "An automated review checks your changes and approves them if they pass. Until the changes are approved, buyers get the last approved version of your items.",
+      "description_automated": "An automated review checks your changes first, then the curation committee approves them. Until the changes are approved, buyers get the last approved version of your items.",
+      "description_automated_approval": "An automated review checks your changes and approves them if they pass. Until the changes are approved, buyers get the last approved version of your items.",
       "confirm": "Send for review",
       "confirm_curator": "Send to a curator",
       "cancel": "Cancel",
@@ -325,7 +326,8 @@
       "action": "Request review again",
       "title": "Request review again",
       "description": "The curation committee will review your collection again. Make sure you've made the fixes they asked for first.",
-      "description_automated": "An automated review checks your collection again and approves it if it passes. Make sure you've fixed the issues first.",
+      "description_automated": "An automated review checks your collection again first, then the curation committee reviews it. Make sure you've fixed the issues first.",
+      "description_automated_approval": "An automated review checks your collection again and approves it if it passes. Make sure you've fixed the issues first.",
       "confirm": "Request review",
       "confirm_curator": "Send to a curator",
       "cancel": "Cancel",
@@ -2106,7 +2108,8 @@
     },
     "reviewing": {
       "title": "Reviewing collection",
-      "description": "Your collection is being reviewed for approval. This may take up to 5 minutes. We’ll notify you once the review is complete."
+      "description": "An automated review is checking your collection. In about 5 minutes you'll know whether it's ready for a curator or needs fixes.",
+      "description_approval": "Your collection is being reviewed for approval. This may take up to 5 minutes. We’ll notify you once the review is complete."
     },
     "passed": {
       "title": "Automated review passed",
@@ -2117,7 +2120,8 @@
     "attempts_info": "How the daily limit works",
     "issues": {
       "title": "Some items need your attention",
-      "intro": "We found a few issues that need to be resolved before your collection can be approved. Fix them and review again, or request a curator review if you think they were flagged by mistake.",
+      "intro": "We found a few issues that need to be resolved before your collection can move on to a curator. Fix them and review again, or request a curator review if you think they were flagged by mistake.",
+      "intro_approval": "We found a few issues that need to be resolved before your collection can be approved. Fix them and review again, or request a curator review if you think they were flagged by mistake.",
       "request": "Request curator review",
       "back": "Got it",
       "see": "View feedback",
