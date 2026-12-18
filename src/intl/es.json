@@ -166,8 +166,8 @@
       "rejected": "Requiere cambios",
       "under_review": "En revisión",
       "missing": "Incompleto",
-      "modified_hint": "Cambios guardados pero aún no enviados al comité de curaduría. Envíalos a revisión para publicarlos.",
-      "rejected_hint": "El comité de curaduría pidió cambios sobre las últimas modificaciones. Los compradores reciben la última versión aprobada hasta que se aprueben las nuevas.",
+      "modified_hint": "Cambios guardados pero aún no enviados a revisión. Envíalos a revisión para publicarlos.",
+      "rejected_hint": "Se pidieron cambios sobre las últimas modificaciones. Los compradores reciben la última versión aprobada hasta que se aprueben las nuevas.",
       "under_review_hint": "Cambios enviados a revisión. Los compradores reciben la última versión aprobada hasta que los cambios se aprueben.",
       "missing_hint": "Los archivos de este ítem no están publicados, por lo que puede no funcionar en el mundo. Envía la colección a revisión o ponte en contacto con un curador para que lo vuelvan a desplegar."
     },
@@ -550,7 +550,7 @@
       "success_title": "¡Precio actualizado!",
       "success_description": "Tu ítem ya está disponible en la Tienda con su nuevo precio."
     },
-    "pending_changes": "Este ítem tiene cambios que aún no fueron aprobados. Los compradores recibirán la última versión aprobada hasta que el comité los apruebe."
+    "pending_changes": "Este ítem tiene cambios que aún no fueron aprobados. Los compradores recibirán la última versión aprobada hasta que se aprueben."
   },
   "rarity_select": {
     "units": "{count, plural, one {# unidad} other {# unidades}}",

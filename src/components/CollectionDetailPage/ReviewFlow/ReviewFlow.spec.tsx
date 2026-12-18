@@ -409,6 +409,21 @@ describe('ReviewFlow', () => {
     expect(screen.getByTestId('reviewing-attempts')).toHaveTextContent('4 of 5 used today')
   })
 
+  it('promises an approval in the running modal only while automatic approvals are on', () => {
+    const { unmount } = render(flow(null, null, { request: 'reviewing' }))
+    expect(screen.getByTestId('reviewing-modal-description')).toHaveTextContent('ready for a curator or needs fixes')
+    unmount()
+    mocks.automaticApproval = true
+    try {
+      render(flow(null, null, { request: 'reviewing' }))
+      expect(screen.getByTestId('reviewing-modal-description')).toHaveTextContent(
+        'Your collection is being reviewed for approval.'
+      )
+    } finally {
+      mocks.automaticApproval = false
+    }
+  })
+
   it('shows no count after a publish while none is known', () => {
     render(flow(null, null, { request: 'reviewing' }))
     expect(screen.getByTestId('reviewing-modal-title')).toBeInTheDocument()
