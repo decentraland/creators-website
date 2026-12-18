@@ -14,7 +14,14 @@ import { isImageWearableContents } from '~/lib/wearableCategories'
 
 /** What gets a new thumbnail: a saved item (its files load when the modal opens) or an in-memory draft. */
 export type ThumbnailSubject =
-  { kind: 'item'; item: Item } | { kind: 'files'; id: string; type: ItemType | null; contents: Record<string, Blob> }
+  | { kind: 'item'; item: Item }
+  | {
+      kind: 'files'
+      id: string
+      type: ItemType | null
+      contents: Record<string, Blob>
+      outlineCompatible?: boolean
+    }
 
 function subjectInfo(subject: ThumbnailSubject) {
   return subject.kind === 'item'
@@ -74,6 +81,7 @@ export function useThumbnailEditor(
     <ThumbnailModal
       type={subjectInfo(open).type}
       contents={open.kind === 'files' ? open.contents : (itemContents.data ?? null)}
+      outlineCompatible={open.kind === 'item' ? open.item.data.outlineCompatible : open.outlineCompatible}
       loadError={open.kind === 'item' && itemContents.isError}
       onClose={() => setOpen(null)}
       onSave={async patch => {

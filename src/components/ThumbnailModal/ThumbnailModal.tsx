@@ -77,6 +77,8 @@ type Props = {
   type: ItemType | null
   /** The item files to render; null while they are still being fetched. */
   contents: Record<string, Blob> | null
+  /** The wearable's outline setting: off leaves the avatar outline out of the preview and the capture. */
+  outlineCompatible?: boolean
   /** Shown in place of the preview when the files could not be fetched. */
   loadError?: boolean
   /** A rejection keeps the modal open with the error. */
@@ -88,7 +90,7 @@ type Props = {
  * Interactive thumbnail editor: pose/zoom the item in a live preview and capture, or
  * (wearables only) upload a PNG instead. Image-only wearables never reach this modal.
  */
-export function ThumbnailModal({ type, contents, loadError = false, onSave, onClose }: Props) {
+export function ThumbnailModal({ type, contents, outlineCompatible, loadError = false, onSave, onClose }: Props) {
   const { t } = useTranslation()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [controller, setController] = useState<WearablePreviewController | null>(null)
@@ -103,8 +105,9 @@ export function ThumbnailModal({ type, contents, loadError = false, onSave, onCl
   const isEmote = type === ItemType.EMOTE
   // A new blob reference remounts the preview iframe, so keep it stable across local state changes.
   const blob = useMemo(
-    () => (contents ? (isEmote ? toEmoteWithBlobs(contents) : toWearableWithBlobs(contents)) : null),
-    [isEmote, contents]
+    () =>
+      contents ? (isEmote ? toEmoteWithBlobs(contents) : toWearableWithBlobs(contents, { outlineCompatible })) : null,
+    [isEmote, contents, outlineCompatible]
   )
 
   // One controller, created as soon as the iframe exists and shared with the preview controls: every

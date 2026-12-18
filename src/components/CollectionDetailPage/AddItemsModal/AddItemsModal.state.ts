@@ -44,6 +44,8 @@ export type ItemDraft = {
   utility: string
   tags: string[]
   blockVrmExport: boolean
+  /** Edit in bulk: the outline setting of the item being updated; a new item has it on. */
+  outlineCompatible?: boolean
   /** Wearables only: the live preview's hides, else the manifest's hides and replaces. Saved and used by every triangle check. */
   hides: string[]
   playMode: EmotePlayMode

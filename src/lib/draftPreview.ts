@@ -16,6 +16,8 @@ export type PreviewDraft = {
   rarity: string
   isSmart: boolean
   requiredPermissions: string[]
+  /** The saved item's outline setting; on when absent, as for a new item. */
+  outlineCompatible?: boolean
   metrics: ItemMetrics | null
   /** Data URL of the current thumbnail; also stored as contents['thumbnail.png'] once final. */
   thumbnail: string | null
