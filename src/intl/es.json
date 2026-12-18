@@ -168,7 +168,7 @@
       "missing": "Incompleto",
       "modified_hint": "Cambios guardados pero aún no enviados al comité de curaduría. Envíalos a revisión para publicarlos.",
       "rejected_hint": "El comité de curaduría pidió cambios sobre las últimas modificaciones. Los compradores reciben la última versión aprobada hasta que se aprueben las nuevas.",
-      "under_review_hint": "Cambios enviados al comité de curaduría. Los compradores reciben la última versión aprobada hasta que los cambios se aprueben.",
+      "under_review_hint": "Cambios enviados a revisión. Los compradores reciben la última versión aprobada hasta que los cambios se aprueben.",
       "missing_hint": "Los archivos de este ítem no están publicados, por lo que puede no funcionar en el mundo. Envía la colección a revisión o ponte en contacto con un curador para que lo vuelvan a desplegar."
     },
     "row_actions": "Acciones del ítem",
@@ -314,7 +314,7 @@
       "action": "Publicar cambios",
       "title": "Publicar cambios",
       "description": "El comité de curaduría revisará tus cambios. Hasta que los cambios se aprueben, los compradores reciben la última versión aprobada de tus ítems.",
-      "description_automated": "Primero una revisión automática comprueba tus cambios y luego el comité de curaduría los aprueba. Hasta que los cambios se aprueben, los compradores reciben la última versión aprobada de tus ítems.",
+      "description_automated": "Una revisión automática comprueba tus cambios y los aprueba si la pasan. Hasta que los cambios se aprueben, los compradores reciben la última versión aprobada de tus ítems.",
       "confirm": "Enviar a revisión",
       "confirm_curator": "Enviar a un curador",
       "cancel": "Cancelar",
@@ -325,7 +325,7 @@
       "action": "Solicitar revisión de nuevo",
       "title": "Solicitar revisión de nuevo",
       "description": "El comité de curaduría revisará tu colección de nuevo. Asegúrate de haber hecho antes los cambios que te pidieron.",
-      "description_automated": "Primero una revisión automática vuelve a comprobar tu colección y luego el comité de curaduría la revisa. Asegúrate de haber corregido antes los problemas.",
+      "description_automated": "Una revisión automática vuelve a comprobar tu colección y la aprueba si la pasa. Asegúrate de haber corregido antes los problemas.",
       "confirm": "Solicitar revisión",
       "confirm_curator": "Enviar a un curador",
       "cancel": "Cancelar",
@@ -2106,7 +2106,7 @@
     },
     "reviewing": {
       "title": "Revisando la colección",
-      "description": "Una revisión automática está comprobando tu colección. En unos 5 minutos sabrás si está lista para un curador o si necesita cambios."
+      "description": "Tu colección está siendo revisada para su aprobación. Esto puede tardar hasta 5 minutos. Te avisaremos cuando la revisión termine."
     },
     "passed": {
       "title": "La revisión automática pasó",
@@ -2117,7 +2117,7 @@
     "attempts_info": "Cómo funciona el límite diario",
     "issues": {
       "title": "Algunos ítems necesitan tu atención",
-      "intro": "Encontramos algunos problemas que hay que resolver antes de que tu colección pase a un curador. Corrígelos y revisa de nuevo, o pide una revisión de un curador si crees que se marcaron por error.",
+      "intro": "Encontramos algunos problemas que hay que resolver antes de que tu colección pueda aprobarse. Corrígelos y revisa de nuevo, o pide una revisión de un curador si crees que se marcaron por error.",
       "request": "Pedir revisión de un curador",
       "back": "Entendido",
       "see": "Ver comentarios",
@@ -2274,7 +2274,6 @@
       "unknown": "{type}",
       "review": {
         "automated_error_final": "No se pudo hacer la revisión automática de esta colección, la revisará un curador",
-        "approval_requested": "Aprobación automática iniciada",
         "human_required_approval_failed": "Un curador revisará la colección",
         "human_required_approval_failed_curator": "La aprobación automática falló, un curador tiene que completarla",
         "automated_started_informational": "Revisión automática iniciada ({trigger}), decide un curador",

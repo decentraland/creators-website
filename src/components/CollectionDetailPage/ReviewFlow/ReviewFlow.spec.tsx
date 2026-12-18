@@ -204,7 +204,7 @@ describe('ReviewFlow', () => {
       request: 'validate'
     })
     expect(screen.getByTestId('validate-again-modal')).toHaveTextContent(
-      'An automated review checks your collection again first, then the curation committee reviews it.'
+      'An automated review checks your collection again and approves it if it passes.'
     )
     expect(mocks.validate).not.toHaveBeenCalled()
   })

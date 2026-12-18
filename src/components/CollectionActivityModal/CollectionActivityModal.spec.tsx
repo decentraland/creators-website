@@ -250,15 +250,15 @@ describe('CollectionActivityModal', () => {
     expect(onRequestReview).toHaveBeenCalled()
   })
 
-  it('tells the automatic approval and who approved', () => {
+  it('tells who approved, without the approval start', () => {
     state.events = [
       event('review.approved', 'validator', { approvalId: 'a1' }),
       event('review.approval_requested', 'system', { approvalId: 'a1', itemIds: ['i1'] })
     ]
     renderModal('creator')
-    const [approved, requested] = screen.getAllByTestId('activity-event')
-    expect(approved).toHaveTextContent('Automated reviewapproved the collection')
-    expect(requested).toHaveTextContent('Automatic approval started')
+    const rows = screen.getAllByTestId('activity-event')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toHaveTextContent('Automated reviewapproved the collection')
   })
 
   it('tells why the automatic approval failed to curators only', () => {
