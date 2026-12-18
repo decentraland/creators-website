@@ -117,6 +117,11 @@ describe('buildItem', () => {
     expect(item.data.blockVrmExport).toBe(true)
   })
 
+  it('keeps the outline setting it is given, on by default', async () => {
+    expect((await buildItem({ ...baseDraft, outlineCompatible: false })).item.data.outlineCompatible).toBe(false)
+    expect((await buildItem(baseDraft)).item.data.outlineCompatible).toBe(true)
+  })
+
   it('marks upper_body wearables as removing the default hands hiding', async () => {
     const { item } = await buildItem({ ...baseDraft, category: 'upper_body' })
     expect(item.data.removesDefaultHiding).toEqual(['hands'])

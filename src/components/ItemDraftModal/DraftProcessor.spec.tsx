@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render } from '@testing-library/react'
-import { PreviewRenderer } from '@dcl/schemas'
+import { PreviewRenderer, type WearableWithBlobs } from '@dcl/schemas'
 import { ItemType } from '~/lib/items'
 import { type PreviewDraft } from '~/lib/draftPreview'
 
-type PreviewProps = { id: string; onLoad?: () => void; onUpdate?: () => void }
+type PreviewProps = { id: string; blob?: WearableWithBlobs; onLoad?: () => void; onUpdate?: () => void }
 const previewProps: PreviewProps[] = []
 const getMetrics = vi.fn()
 const controller = {
@@ -89,6 +89,19 @@ describe('DraftProcessor', () => {
       metrics: REAL_METRICS,
       thumbnail: expect.stringMatching(/^data:image\/png/)
     })
+  })
+
+  it('renders the thumbnail with the outline setting the draft carries', () => {
+    render(
+      <DraftProcessor
+        draft={{ ...wearableDraft(), outlineCompatible: false }}
+        flow="item_file_change"
+        onResult={vi.fn()}
+        onError={vi.fn()}
+      />
+    )
+
+    expect(previewProps[previewProps.length - 1].blob?.data.outlineCompatible).toBe(false)
   })
 
   it('ignores a LOAD announced for the empty scene and reads the metrics off the render that follows', async () => {

@@ -144,6 +144,7 @@ describe('processDraftFile', () => {
     const existing = {
       id: 'i1',
       urn: `${collectionUrn}:cap`,
+      data: { outlineCompatible: false },
       mappings: { amoy: { [contract.address]: [{ type: 'single', id: '7' }] } }
     } as unknown as Item
     const target = { collectionUrn, contract, updating: new Map([[existing.urn!, existing]]) }
@@ -163,6 +164,11 @@ describe('processDraftFile', () => {
     it('updates the named item, keeping its mapping when the zip sets none', async () => {
       const draft = await processDraftFile(await manifestZip({ id: existing.urn }), undefined, target)
       expect(draft).toMatchObject({ urnSuffix: 'cap', mapping: { type: 'single', id: '7' } })
+    })
+
+    it('keeps the outline setting of the item it updates', async () => {
+      const draft = await processDraftFile(await manifestZip({ id: existing.urn }), undefined, target)
+      expect(draft.outlineCompatible).toBe(false)
     })
 
     it('never keeps a preview video, which the content servers reject for linked items', async () => {

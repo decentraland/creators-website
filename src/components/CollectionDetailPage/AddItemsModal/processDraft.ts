@@ -97,6 +97,8 @@ export async function processDraftFile(
   if (linked) {
     // A zip's wearable.json may fix the URN and the mapping; anything else gets the default "any token" mapping.
     Object.assign(patch, resolveLinkedManifest(loaded.wearable, linked))
+    const updated = loaded.wearable?.id ? linked.updating?.get(loaded.wearable.id) : undefined
+    patch.outlineCompatible = updated?.data.outlineCompatible
   }
 
   if (loaded.wearable) {

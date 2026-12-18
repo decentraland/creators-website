@@ -243,8 +243,11 @@ export function DraftProcessor({ draft, flow, batchSize = 1, onResult, onError }
 
   // Rewrapping the same contents each render would reload the iframe endlessly.
   const blob = useMemo(
-    () => (isEmote ? toEmoteWithBlobs(draft.contents, draft.id) : toWearableWithBlobs(draft.contents, draft.id)),
-    [isEmote, draft.contents, draft.id]
+    () =>
+      isEmote
+        ? toEmoteWithBlobs(draft.contents, draft.id)
+        : toWearableWithBlobs(draft.contents, { id: draft.id, outlineCompatible: draft.outlineCompatible }),
+    [isEmote, draft.contents, draft.id, draft.outlineCompatible]
   )
 
   return (
