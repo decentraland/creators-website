@@ -233,6 +233,72 @@ describe('automated review', () => {
     expect(await isShown(page, 'item-row-edit-thumbnail')).toBe(false)
   })
 
+  it('follows an automatic approval to its end without a reload', async () => {
+    const pass = event('review.automated_passed', minutesAgo(2), { verdict: 'passed', items: [] })
+    const requested = event(
+      'review.approval_requested',
+      minutesAgo(1),
+      { approvalId: 'a1', itemIds: [hat.id] },
+      'system'
+    )
+    const builder = {
+      collections: [collection],
+      items: [hat],
+      curations: [curation({})],
+      events: [start, pass, requested]
+    }
+    app = await launchApp({ path: `/collections/${collection.id}`, builder, flags: FLAGS })
+    const { page } = app
+
+    const notice = await waitForTestId(page, 'review-notice', 30_000)
+    expect(await notice.evaluate(el => el.getAttribute('data-stage'))).toBe('auto_approving')
+    await waitForTestId(page, 'item-row')
+    expect(await isShown(page, 'item-row-edit-name')).toBe(false)
+    expect(await isShown(page, 'push-changes')).toBe(false)
+
+    app.builder.events.push(event('review.approved', new Date().toISOString(), { approvalId: 'a1' }))
+    Object.assign(app.builder.curations.get(collection.id)!, { status: 'approved', reviewed_by: 'validator' })
+    Object.assign(app.builder.collections.get(collection.id)!, { is_approved: true, curation_status: 'approved' })
+    await page.waitForFunction(
+      () =>
+        !document.querySelector('[data-testid="review-notice"]') &&
+        document.querySelector('[data-testid="collection-status"]')?.getAttribute('data-status') === 'published',
+      { timeout: 30_000 }
+    )
+  })
+
+  it('holds the curator approval while the collection is approved automatically, and gives it back if that fails', async () => {
+    const requested = event('review.approval_requested', minutesAgo(1), { approvalId: 'a1' }, 'system')
+    const builder = {
+      collections: [{ ...collection, eth_address: '0x' + '22'.repeat(20) }],
+      items: [hat],
+      curations: [curation({ assignee: TEST_ADDRESS })],
+      events: [start, requested],
+      committee: [TEST_ADDRESS]
+    }
+    app = await launchApp({
+      path: `/collections/editor?collection=${collection.id}&reviewing=true`,
+      builder,
+      flags: FLAGS
+    })
+    const { page } = app
+
+    await page.waitForSelector('[data-testid="review-action-approve"][aria-disabled="true"]', { timeout: 30_000 })
+    const rejectDisabled = await page.$eval('[data-testid="review-action-reject"]', el => el.hasAttribute('disabled'))
+    expect(rejectDisabled).toBe(false)
+
+    app.builder.events.push(
+      event(
+        'review.human_required',
+        new Date().toISOString(),
+        { reason: 'approval_failed', detail: 'Rescue reverted' },
+        'system'
+      )
+    )
+    await waitForTestId(page, 'review-approval-failed', 30_000)
+    await page.waitForSelector('[data-testid="review-action-approve"]:not([aria-disabled])')
+  })
+
   it("lets a curator read the validator's verdict on an appeal and reject with reasons", async () => {
     const appeal = event('review.appeal_requested', minutesAgo(5), { note: '' }, 'creator')
     const builder = {

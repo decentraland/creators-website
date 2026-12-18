@@ -37,9 +37,16 @@ import {
   getCuratorState,
   getReviewActions,
   getReviewStage,
-  hasReviewConversation
+  hasReviewConversation,
+  isApprovedAutomatically
 } from '~/lib/curation'
-import { getAwaitedReply, getCurrentVerdict } from '~/lib/events'
+import {
+  getAwaitedReply,
+  getCurrentVerdict,
+  isApprovalFailedHandoff,
+  isInformationalRunInProgress,
+  latestStageEvent
+} from '~/lib/events'
 import { FeatureFlag } from '~/lib/featureFlags'
 import { ItemSyncStatus, hasPendingChanges } from '~/lib/itemSync'
 import { type Item } from '~/lib/items'
@@ -65,6 +72,8 @@ type Dialog = 'assign' | 'reject' | 'disable' | 'verdict' | 'activity' | null
 const DECISIONS = [ReviewAction.APPROVE, ReviewAction.ENABLE, ReviewAction.REJECT]
 // The constructive actions, as in the legacy panel; Reject and Disable stay dark.
 const PRIMARY = new Set([ReviewAction.APPROVE, ReviewAction.ENABLE, ReviewAction.DEPLOY_MISSING])
+// A curator's transactions would race the ones the server is sending for the same approval.
+const BLOCKED_WHILE_APPROVING = new Set([ReviewAction.APPROVE, ReviewAction.ENABLE])
 // Only a pending request has content waiting on the committee's decision.
 const VALIDATED_STATES = [CurationState.TO_REVIEW]
 const NO_ITEMS: Item[] = []
@@ -103,8 +112,19 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
   const stage = useMemo(() => getReviewStage(collection, curation, events), [collection, curation, events])
   const curatorState = getCuratorState(collection, curation, stage)
   const automatedVerdict = useMemo(() => (events ? getCurrentVerdict(events, curation) : null), [events, curation])
-  const automatedRunning = stage === ReviewStage.AUTOMATED_REVIEWING
+  // An informational run leaves the last result readable: the curator decides without waiting for it.
+  const informing = useMemo(
+    () => curation?.status === 'pending' && !!events && isInformationalRunInProgress(events),
+    [curation, events]
+  )
+  const automatedRunning = stage === ReviewStage.AUTOMATED_REVIEWING || informing
   const automatedStatus = automatedRunning ? 'running' : automatedVerdict?.outcome
+  const canOpenVerdict = informing ? !!automatedVerdict : !automatedRunning
+  const autoApproving = stage === ReviewStage.AUTO_APPROVING
+  const failedApproval = useMemo(() => {
+    const cause = stage === ReviewStage.NEEDS_CURATOR && events ? latestStageEvent(events) : undefined
+    return isApprovalFailedHandoff(cause) ? cause : undefined
+  }, [stage, events])
   const creatorReplied = useMemo(() => !!events && getAwaitedReply(events) === 'curator', [events])
   const actions = collection.isPublished ? getReviewActions(collection, curation, hasMissingEntities) : []
   const assignee = curation?.assignee ?? null
@@ -113,7 +133,7 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
     ? ['created', collection.createdAt]
     : curation.status === 'pending'
       ? ['requested', curation.createdAt]
-      : [curation.status, curation.updatedAt]
+      : [isApprovedAutomatically(curation) ? 'approved_automatically' : curation.status, curation.updatedAt]
   const canAssign = canEditAssignee(collection, curation)
   const isLoading = collection.isPublished && curationQuery.isLoading
   // Without the request, Reject and Assign would open a new one instead of updating it.
@@ -196,6 +216,11 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
   }
 
   function runAction(action: ReviewAction) {
+    // The automatic approval may have started while the curator was taking the review over.
+    if (autoApproving && BLOCKED_WHILE_APPROVING.has(action)) {
+      showToast(t('item_editor.review.auto_approving'), { type: 'warn' })
+      return
+    }
     if (action === ReviewAction.APPROVE) setApproval('approve')
     else if (action === ReviewAction.ENABLE) setApproval('enable')
     else if (action === ReviewAction.DEPLOY_MISSING) setApproval('deploy_missing')
@@ -260,7 +285,9 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
             </span>
             {automatedStatus && (
               <Tooltip
-                content={t(`automated_verdict.button_${automatedStatus}`)}
+                content={t(
+                  `automated_verdict.button_${informing && canOpenVerdict ? 'running_again' : automatedStatus}`
+                )}
                 describeChild
                 asChild
                 testId="review-automated-verdict-tooltip"
@@ -268,14 +295,28 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
                 <button
                   className={styles.assigneeChip}
                   type="button"
-                  aria-disabled={automatedRunning || undefined}
+                  aria-disabled={!canOpenVerdict || undefined}
                   data-status={automatedStatus}
                   data-testid="review-automated-verdict"
-                  onClick={() => !automatedRunning && setDialog('verdict')}
+                  onClick={() => canOpenVerdict && setDialog('verdict')}
                 >
                   <AutomatedReviewIcon status={automatedStatus} />
                   {t('automated_verdict.button')}
                 </button>
+              </Tooltip>
+            )}
+            {failedApproval && (
+              <Tooltip
+                content={[t('item_editor.review.approval_failed_hint'), failedApproval.payload.detail]
+                  .filter(Boolean)
+                  .join('\n')}
+                describeChild
+                asChild
+                testId="review-approval-failed-tooltip"
+              >
+                <span className={styles.approvalFailed} tabIndex={0} data-testid="review-approval-failed">
+                  {t('item_editor.review.approval_failed')}
+                </span>
               </Tooltip>
             )}
             {events && (
@@ -327,19 +368,33 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
 
       {showActions && (
         <div className={styles.actions}>
-          {actions.map(action => (
-            <Button
-              key={action}
-              type="button"
-              size="sm"
-              variant={PRIMARY.has(action) ? 'primary' : 'dark'}
-              data-testid={`review-action-${action}`}
-              disabled={action === ReviewAction.REJECT && reasonsPending}
-              onClick={() => onAction(action)}
-            >
-              {t(`item_editor.review.action.${action}`)}
-            </Button>
-          ))}
+          {actions.map(action => {
+            const blocked = autoApproving && BLOCKED_WHILE_APPROVING.has(action)
+            return (
+              <Tooltip
+                key={action}
+                content={blocked ? t('item_editor.review.auto_approving') : null}
+                placement="bottom"
+                describeChild
+                asChild
+                testId={`review-action-${action}-blocker`}
+              >
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={PRIMARY.has(action) ? 'primary' : 'dark'}
+                  data-testid={`review-action-${action}`}
+                  disabled={action === ReviewAction.REJECT && reasonsPending}
+                  aria-disabled={blocked || undefined}
+                  onClick={() => {
+                    if (!blocked) onAction(action)
+                  }}
+                >
+                  {t(`item_editor.review.action.${action}`)}
+                </Button>
+              </Tooltip>
+            )
+          })}
         </div>
       )}
 
@@ -437,6 +492,8 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
           curation={curation}
           mode={approval}
           items={items}
+          autoApproving={autoApproving && approval !== 'deploy_missing'}
+          autoApprovalFailed={!!failedApproval}
           onClose={() => setApproval(null)}
         />
       )}

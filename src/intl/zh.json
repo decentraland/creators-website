@@ -166,9 +166,9 @@
       "rejected": "需修改",
       "under_review": "审核中",
       "missing": "不完整",
-      "modified_hint": "更改已保存，但尚未提交给审核委员会。请提交审核以发布这些更改。",
-      "rejected_hint": "审核委员会要求修改最新的更改。在更新后的更改获得批准之前，买家看到的仍是上一个已批准版本。",
-      "under_review_hint": "更改已提交给审核委员会。在更改获得批准之前，买家看到的仍是上一个已批准版本。",
+      "modified_hint": "更改已保存，但尚未提交审核。请提交审核以发布这些更改。",
+      "rejected_hint": "最新的更改需要修改。在更新后的更改获得批准之前，买家看到的仍是上一个已批准版本。",
+      "under_review_hint": "更改已提交审核。在更改获得批准之前，买家看到的仍是上一个已批准版本。",
       "missing_hint": "此物品的文件未上线，可能无法在世界中正常使用。请将系列提交审核或联系审核人员，以重新部署该物品。"
     },
     "row_actions": "物品操作",
@@ -315,6 +315,7 @@
       "title": "发布更改",
       "description": "您的更改将由审核委员会审核。在更改获得批准之前，买家看到的仍是您物品的上一个已批准版本。",
       "description_automated": "您的更改将先经过自动审核，再由审核委员会批准。在更改获得批准之前，买家看到的仍是您物品的上一个已批准版本。",
+      "description_automated_approval": "您的更改将经过自动审核，通过后即获批准。在更改获得批准之前，买家看到的仍是您物品的上一个已批准版本。",
       "confirm": "提交审核",
       "confirm_curator": "提交给审核员",
       "cancel": "取消",
@@ -326,6 +327,7 @@
       "title": "再次申请审核",
       "description": "审核委员会将再次审核您的系列。请先确保您已完成对方要求的修改。",
       "description_automated": "您的系列将先再次经过自动审核，再由审核委员会审核。请先确保您已修复相关问题。",
+      "description_automated_approval": "您的系列将再次经过自动审核，通过后即获批准。请先确保您已修复相关问题。",
       "confirm": "申请审核",
       "confirm_curator": "提交给审核员",
       "cancel": "取消",
@@ -548,7 +550,7 @@
       "success_title": "价格已更新！",
       "success_description": "您的物品现已以新价格在 Shop 中出售。"
     },
-    "pending_changes": "此物品有尚未获批的更改。在审核委员会批准之前，买家将获得最后一次获批的版本。"
+    "pending_changes": "此物品有尚未获批的更改。在获得批准之前，买家将获得最后一次获批的版本。"
   },
   "rarity_select": {
     "units": "{count, plural, one {# 份} other {# 份}}",
@@ -816,7 +818,11 @@
         "errors": "部分物品存在错误。点击查看。"
       },
       "activity": "活动记录",
-      "creator_replied": "创作者已回复"
+      "creator_replied": "创作者已回复",
+      "approved_automatically": "{time}自动批准",
+      "auto_approving": "系列正在自动批准。如果失败，您可以在此批准。",
+      "approval_failed": "自动批准失败",
+      "approval_failed_hint": "部分链上步骤可能已完成。点击“批准”将从中断处继续。"
     },
     "discard": {
       "title": "放弃您的更改？",
@@ -1012,7 +1018,8 @@
         "pending": "正在启用第三方…"
       }
     },
-    "read_only_reviewing": "系列自动审核进行期间，此物品为只读。"
+    "read_only_reviewing": "系列自动审核进行期间，此物品为只读。",
+    "read_only_approving": "系列批准进行期间，此物品为只读。"
   },
   "zoom_controls": {
     "in": "放大",
@@ -1065,7 +1072,8 @@
       "forum_post": "论坛帖子",
       "not_posted": "未发帖",
       "third_party": "第三方",
-      "creator_replied": "创作者已回复"
+      "creator_replied": "创作者已回复",
+      "approved_automatically": "自动批准"
     },
     "error": {
       "title": "我们无法加载系列",
@@ -1503,7 +1511,8 @@
     "auto_reviewing": "自动审核中",
     "approved": "已批准",
     "rejected": "需修改",
-    "disabled": "已禁用"
+    "disabled": "已禁用",
+    "auto_approving": "自动批准中"
   },
   "review_type": {
     "new": "新系列",
@@ -2094,11 +2103,13 @@
       "needs_curator": "无法对您的系列进行自动审核。它正在等待审核员审核。",
       "rejected_by_validator": "自动审核在您的物品中发现了问题。请修复后重新审核，或申请审核员审核您的系列。",
       "rejected_by_curator": "审核员要求修改您的系列。请更新您的物品后再次申请审核。",
-      "curator_comments": "审核员给您留了 {count} 条评论"
+      "curator_comments": "审核员给您留了 {count} 条评论",
+      "auto_approving": "自动审核已通过。您的系列正在批准中，通常需要几分钟。"
     },
     "reviewing": {
       "title": "正在审核系列",
-      "description": "自动审核正在检查您的系列。大约 5 分钟后，您将知道它是可以交给审核员，还是需要修改。"
+      "description": "自动审核正在检查您的系列。大约 5 分钟后，您将知道它是可以交给审核员，还是需要修改。",
+      "description_approval": "您的系列正在接受审核以获得批准，最多可能需要 5 分钟。审核完成后我们会通知您。"
     },
     "passed": {
       "title": "自动审核已通过",
@@ -2110,6 +2121,7 @@
     "issues": {
       "title": "部分物品需要您的注意",
       "intro": "我们发现了一些问题，需要先解决，您的系列才能交给审核员。请修复后重新审核；如果您认为这些问题是误判，也可以申请审核员审核。",
+      "intro_approval": "我们发现了一些问题，需要先解决，您的系列才能获得批准。请修复后重新审核；如果您认为这些问题是误判，也可以申请审核员审核。",
       "request": "申请审核员审核",
       "back": "知道了",
       "see": "查看反馈",
@@ -2138,7 +2150,8 @@
     },
     "additional": {
       "title": "您的系列需要额外审核",
-      "description": "您系列中的部分内容需要进一步查看。我们已将其发送给 Decentraland 审核员审核，审核最多可能需要 48 小时。获得批准或需要修改时，我们会通知您。"
+      "description": "您系列中的部分内容需要进一步查看。我们已将其发送给 Decentraland 审核员审核，审核最多可能需要 48 小时。获得批准或需要修改时，我们会通知您。",
+      "description_approval": "我们已将您的系列发送给 Decentraland 审核员审核，审核最多可能需要 48 小时。获得批准或需要修改时，我们会通知您。"
     },
     "request_review": "申请审核员审核",
     "running": "已有一次审核正在进行，请在完成后再试。",
@@ -2148,7 +2161,15 @@
     "appeal_error": "我们无法发送您的申请，请重试。",
     "validation_error": "我们无法启动自动审核，请重试。",
     "view_comments": "查看评论",
-    "curator_replied": "审核员正在等待您的回复"
+    "curator_replied": "审核员正在等待您的回复",
+    "approving": {
+      "title": "自动审核已通过",
+      "description": "您的系列正在批准中，通常需要几分钟。您可以关闭此窗口，批准会继续进行。"
+    },
+    "approved": {
+      "title": "系列已批准！",
+      "description": "您的系列已通过自动审核，现已获得批准。"
+    }
   },
   "review_stage_hint": {
     "rejected_by_validator": "自动审核要求修改。",
@@ -2213,7 +2234,11 @@
     "reason_requested": "创作者申请了审核员审核",
     "button_unsupported": "部分物品无法自动审核。点击查看详情。",
     "button_running": "自动审核进行中…",
-    "button_rejected": "自动审核发现了问题。点击查看详情。"
+    "button_rejected": "自动审核发现了问题。点击查看详情。",
+    "status_running": "自动审核进行中…",
+    "status_approved": "由自动审核批准",
+    "reason_approval_failed": "自动批准失败",
+    "button_running_again": "自动审核进行中，审核员无需等待即可做出决定。点击查看上次结果。"
   },
   "activity_modal": {
     "title": "活动记录",
@@ -2223,7 +2248,8 @@
     "retry": "重试",
     "load_more": "加载更多",
     "actor": {
-      "system": "系统"
+      "system": "系统",
+      "validator": "自动审核"
     },
     "trigger": {
       "publish": "发布时",
@@ -2251,7 +2277,12 @@
       "collection.disabled": "停用了该系列",
       "unknown": "{type}",
       "review": {
-        "automated_error_final": "无法对该系列进行自动审核，审核员将进行审核"
+        "automated_error_final": "无法对该系列进行自动审核，审核员将进行审核",
+        "human_required_approval_failed": "审核员将审核该系列",
+        "human_required_approval_failed_curator": "自动批准失败，需要审核员完成批准",
+        "automated_started_informational": "自动审核已开始（{trigger}），由审核员决定",
+        "automated_passed_informational": "自动审核已通过，由审核员决定",
+        "automated_rejected_informational": "自动审核在 {count, plural, other {# 个物品}}中发现了问题，由审核员决定"
       },
       "review.comment": "发表了评论"
     },

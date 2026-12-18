@@ -51,7 +51,11 @@ export function CollectionActivityModal({
   const query = useCollectionEvents(address, collection)
   const { isLoading, isAvailable, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, refetch } =
     query
-  const events = query.events ?? []
+  // The approval's start says nothing a creator acts on: its end, approved or failed, has its own row.
+  const events = useMemo(
+    () => (query.events ?? []).filter(event => event.type !== 'review.approval_requested'),
+    [query.events]
+  )
   // A failed "Load more" keeps what is loaded on screen; only a failed first page empties the modal.
   const isError = query.isError && !isFetchNextPageError
   // Creators read a run's findings in the modal that announced them; curators in the one their review bar opens.

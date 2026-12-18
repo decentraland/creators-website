@@ -42,6 +42,8 @@ export enum FeatureFlag {
    * server runs in the background for the curators' channel have their own flag, which the app never reads.
    */
   AUTO_CURATION_REVIEW_FLOW = 'auto-curation-review-flow',
+  /** The server approves the collections the automated review passes, so creators are told so instead of waiting for a curator. Mirrors the server's flag. */
+  AUTOMATIC_APPROVAL = 'automatic-approval',
   /**
    * The notices about item listings the V1/V2 marketplace signature-index bump cancelled. Shared with the
    * legacy builder, the marketplace and the Shop banners; turned on only after the bump.
@@ -65,6 +67,7 @@ const APPLICATION: Record<FeatureFlag, string> = {
   [FeatureFlag.SHOP_CREATOR_SALES]: 'dapps',
   [FeatureFlag.SHOP_LEGACY_COUPONS]: 'dapps',
   [FeatureFlag.AUTO_CURATION_REVIEW_FLOW]: 'builder',
+  [FeatureFlag.AUTOMATIC_APPROVAL]: 'builder',
   [FeatureFlag.CANCELLED_ORDERS_BANNER]: 'dapps'
 }
 

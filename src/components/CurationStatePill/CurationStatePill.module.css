@@ -20,7 +20,8 @@
     border-color: var(--color-info-light);
     background: var(--color-info-tint);
   }
-  &[data-state="auto_reviewing"] {
+  &[data-state="auto_reviewing"],
+  &[data-state="auto_approving"] {
     color: var(--color-warning-text);
     border-color: var(--color-amber);
     background: var(--color-warning-overlay);

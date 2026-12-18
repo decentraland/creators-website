@@ -35,6 +35,7 @@ vi.mock('~/hooks/useCollectionEvents', () => ({
 }))
 vi.mock('~/hooks/useCommittee', () => ({ useCommittee: () => ({ isCurator: state.isCurator }) }))
 vi.mock('~/hooks/useProfile', () => ({ useProfile: () => ({ data: { name: 'Curator Jane' } }) }))
+vi.mock('~/hooks/useFeatureFlag', () => ({ useFeatureFlag: () => ({ enabled: false, isLoading: false }) }))
 vi.mock('~/lib/analytics', () => ({ track: vi.fn() }))
 
 const collection = { id: 'c1', name: 'Hats', isPublished: true } as Collection
@@ -248,6 +249,43 @@ describe('CollectionActivityModal', () => {
     fireEvent.click(latest)
     fireEvent.click(screen.getByTestId('automated-issues-request-review'))
     expect(onRequestReview).toHaveBeenCalled()
+  })
+
+  it('tells who approved, without the approval start', () => {
+    state.events = [
+      event('review.approved', 'validator', { approvalId: 'a1' }),
+      event('review.approval_requested', 'system', { approvalId: 'a1', itemIds: ['i1'] })
+    ]
+    renderModal('creator')
+    const rows = screen.getAllByTestId('activity-event')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toHaveTextContent('Automated reviewapproved the collection')
+  })
+
+  it('tells why the automatic approval failed to curators only', () => {
+    state.events = [
+      event('review.human_required', 'system', { reason: 'approval_failed', detail: 'Rescue 0xabc reverted' })
+    ]
+    renderModal('creator')
+    expect(screen.getByTestId('activity-line')).toHaveTextContent(/^A curator will review the collection$/)
+    expect(screen.queryByTestId('activity-failure-detail')).toBeNull()
+    cleanup()
+    state.isCurator = true
+    renderModal('curator')
+    expect(screen.getByTestId('activity-line')).toHaveTextContent('The automatic approval failed')
+    expect(screen.getByTestId('activity-failure-detail')).toHaveTextContent('Rescue 0xabc reverted')
+  })
+
+  it('says a curator decides after an informational run', () => {
+    state.events = [
+      event('review.automated_passed', 'validator', { informational: true, verdict: 'passed', items: [] }),
+      event('review.automated_started', 'validator', { informational: true, trigger: 'edit' })
+    ]
+    renderModal('creator')
+    expect(screen.getAllByTestId('activity-line').map(line => line.textContent)).toEqual([
+      'Automated review passed, a curator decides',
+      'Automated review started (after an item was edited), a curator decides'
+    ])
   })
 
   it('names an event type it does not know instead of an i18n key', () => {

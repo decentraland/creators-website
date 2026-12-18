@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { markReviewModalSeen } from '~/lib/reviewModalMemory'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { TranslationProvider } from '~/intl'
@@ -10,6 +10,7 @@ import { type Item } from '~/lib/items'
 import { ReviewFlow, type ReviewFlowRequest } from './ReviewFlow'
 
 const mocks = vi.hoisted(() => ({
+  automaticApproval: false,
   validate: vi.fn(),
   appeal: vi.fn(),
   appealReset: vi.fn(),
@@ -37,6 +38,12 @@ vi.mock('~/components/CollectionActivityModal', () => ({
 vi.mock('~/lib/notifications', () => ({
   useNotifications: (selector: (state: { showToast: typeof mocks.toast }) => unknown) =>
     selector({ showToast: mocks.toast })
+}))
+vi.mock('~/hooks/useFeatureFlag', () => ({
+  useFeatureFlag: (flag: string) => ({
+    enabled: flag === 'automatic-approval' && mocks.automaticApproval,
+    isLoading: false
+  })
 }))
 vi.mock('~/lib/analytics', () => ({ track: mocks.track, errorCode: () => 'error' }))
 
@@ -209,6 +216,31 @@ describe('ReviewFlow', () => {
     expect(mocks.validate).not.toHaveBeenCalled()
   })
 
+  describe('with automatic approvals on', () => {
+    beforeEach(() => {
+      mocks.automaticApproval = true
+    })
+
+    afterEach(() => {
+      mocks.automaticApproval = false
+    })
+
+    it('says that a passing review approves the collection, with no curator', () => {
+      renderFlow(rejectedByValidator, [verdict(), event('review.automated_started', { trigger: 'publish' }, 1000)], {
+        items: editedItems(),
+        request: 'validate'
+      })
+      expect(screen.getByTestId('validate-again-modal')).toHaveTextContent(
+        'An automated review checks your collection again and approves it if it passes.'
+      )
+    })
+
+    it('tells the issues as blocking the approval', () => {
+      renderFlow(rejectedByValidator, [verdict()], { items: editedItems(), request: 'issues' })
+      expect(screen.getByTestId('automated-issues-content')).toHaveTextContent('before your collection can be approved')
+    })
+  })
+
   it('starts another automated review when the page asks for one', () => {
     const onRequestHandled = vi.fn()
     reviewAgain([verdict(), event('review.automated_started', { trigger: 'publish' }, 1000)], onRequestHandled)
@@ -377,6 +409,21 @@ describe('ReviewFlow', () => {
     expect(screen.getByTestId('reviewing-attempts')).toHaveTextContent('4 of 5 used today')
   })
 
+  it('promises an approval in the running modal only while automatic approvals are on', () => {
+    const { unmount } = render(flow(null, null, { request: 'reviewing' }))
+    expect(screen.getByTestId('reviewing-modal-description')).toHaveTextContent('ready for a curator or needs fixes')
+    unmount()
+    mocks.automaticApproval = true
+    try {
+      render(flow(null, null, { request: 'reviewing' }))
+      expect(screen.getByTestId('reviewing-modal-description')).toHaveTextContent(
+        'Your collection is being reviewed for approval.'
+      )
+    } finally {
+      mocks.automaticApproval = false
+    }
+  })
+
   it('shows no count after a publish while none is known', () => {
     render(flow(null, null, { request: 'reviewing' }))
     expect(screen.getByTestId('reviewing-modal-title')).toBeInTheDocument()
@@ -416,6 +463,47 @@ describe('ReviewFlow', () => {
     expect(screen.queryByTestId('automated-issues-modal')).toBeNull()
     rerender(flow(pending, [passed, last]))
     expect(screen.getByTestId('reviewing-modal-title')).toHaveTextContent('Automated review passed')
+  })
+
+  it('follows an automatic approval in the running modal up to the approval', () => {
+    const started = event('review.automated_started', { trigger: 'publish' })
+    const passed = event('review.automated_passed', { verdict: 'passed', items: [] })
+    const requested = event('review.approval_requested', { approvalId: 'a1' })
+    const { rerender } = render(flow(pending, [started], { request: 'reviewing' }))
+    rerender(flow(pending, [requested, passed, started]))
+    expect(screen.getByTestId('reviewing-modal-description')).toHaveTextContent('Your collection is being approved')
+    expect(screen.getByTestId('review-notice')).toHaveAttribute('data-stage', 'auto_approving')
+
+    const approved = { ...pending, status: 'approved' as const, reviewedBy: 'validator' }
+    const onChain = { ...collection, isApproved: true }
+    rerender(
+      flow(approved, [event('review.approved', { approvalId: 'a1' }), requested, passed, started], {
+        collection: onChain
+      })
+    )
+    expect(screen.getByTestId('reviewing-modal-title')).toHaveTextContent('Collection approved!')
+    expect(screen.queryByTestId('review-notice')).toBeNull()
+  })
+
+  it('hands a failed automatic approval to a curator without telling the creator it failed', () => {
+    renderFlow(pending, [event('review.human_required', { reason: 'approval_failed' })])
+    expect(screen.getByTestId('additional-review-modal-description')).toHaveTextContent(
+      /^We've sent your collection to a Decentraland curator/
+    )
+    expect(screen.getByTestId('review-notice')).toHaveTextContent('A curator will review your collection.')
+  })
+
+  it.each([
+    ['runs', 'review.automated_started'],
+    ['passes', 'review.automated_passed'],
+    ['finds issues', 'review.automated_rejected']
+  ])('keeps waiting for a curator while an informational run %s', (_, type) => {
+    renderFlow(pending, [event(type, { informational: true, items: [] }), event('changes.submitted')])
+    const notice = screen.getByTestId('review-notice')
+    expect(notice).toHaveAttribute('data-stage', 'awaiting_curator')
+    expect(notice).toHaveTextContent('A curator will review your collection.')
+    expect(screen.queryByTestId('review-notice-spinner')).toBeNull()
+    expect(screen.queryByTestId('automated-issues-modal')).toBeNull()
   })
 
   it('closes the running modal when the run rejects the collection without findings to list', () => {

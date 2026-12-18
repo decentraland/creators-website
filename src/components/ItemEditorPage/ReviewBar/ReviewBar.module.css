@@ -81,6 +81,12 @@
   }
 }
 
+.approvalFailed {
+  color: var(--color-warning-text);
+  font-weight: 600;
+  cursor: default;
+}
+
 .iconChip {
   position: relative;
   flex-shrink: 0;

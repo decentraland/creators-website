@@ -84,7 +84,7 @@ function Harness({
 }: {
   editable?: boolean
   canDownload?: boolean
-  readOnlyReason?: 'role' | 'lock'
+  readOnlyReason?: 'role' | 'lock' | 'approving'
   onSave?: () => void
   onSaveFile?: (change: ItemFileChange) => Promise<void>
   isSaving?: boolean
@@ -295,8 +295,11 @@ describe('PropertiesPanel', () => {
       'only the collection owner and collaborators'
     )
     unmount()
-    render(<Harness editable={false} readOnlyReason="lock" />, { wrapper: Providers })
+    const locked = render(<Harness editable={false} readOnlyReason="lock" />, { wrapper: Providers })
     expect(screen.getByTestId('properties-panel-readonly')).toHaveTextContent('while the collection is being published')
+    locked.unmount()
+    render(<Harness editable={false} readOnlyReason="approving" />, { wrapper: Providers })
+    expect(screen.getByTestId('properties-panel-readonly')).toHaveTextContent('while the collection is being approved')
   })
 
   it('lists tags read-only without the field when not editable', () => {

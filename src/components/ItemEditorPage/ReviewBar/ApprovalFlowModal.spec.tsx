@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { TranslationProvider } from '~/intl'
 import { type ApprovalPlan, type ApprovalView } from '~/hooks/useApprovalFlow'
@@ -7,6 +7,7 @@ import { type Session } from '~/lib/auth'
 import { type Collection } from '~/lib/collections'
 import { type CollectionCuration } from '~/lib/curation'
 import { type Item } from '~/lib/items'
+import { useNotifications } from '~/lib/notifications'
 import { ApprovalFlowModal } from './ApprovalFlowModal'
 
 // Read at render time, after the mock factory ran.
@@ -65,10 +66,12 @@ const request = (assignee: string | null) =>
 function renderModal(
   curation: CollectionCuration | null = request('0xme'),
   session: Session = web3,
-  onClose = vi.fn()
+  onClose = vi.fn(),
+  autoApproving = false
 ) {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+  const client = new QueryClient()
+  const modal = (approving: boolean, failed = false) => (
+    <QueryClientProvider client={client}>
       <TranslationProvider>
         <ApprovalFlowModal
           session={session}
@@ -76,11 +79,15 @@ function renderModal(
           curation={curation}
           mode="approve"
           items={[]}
+          autoApproving={approving}
+          autoApprovalFailed={failed}
           onClose={onClose}
         />
       </TranslationProvider>
     </QueryClientProvider>
   )
+  const { rerender } = render(modal(autoApproving))
+  return { setAutoApproval: (approving: boolean, failed?: boolean) => rerender(modal(approving, failed)) }
 }
 
 beforeEach(() => {
@@ -170,6 +177,51 @@ describe('ApprovalFlowModal', () => {
 
     fireEvent.click(screen.getByTestId('approval-retry'))
     expect(state.start).toHaveBeenCalledTimes(2)
+  })
+
+  it('starts no further step once the server approves the collection by itself', () => {
+    const toasts = () => useNotifications.getState().toasts.map(toast => toast.message)
+    view = { kind: 'step', step: 'rescue', phase: { kind: 'idle' } }
+    plan = { steps: ['rescue', 'approve'], rescue: [{ item, contentHash: 'h' }], deploy: [] }
+    renderModal(undefined, web3, undefined, true)
+    fireEvent.click(screen.getByTestId('approval-rescue'))
+    expect(state.runRescue).not.toHaveBeenCalled()
+    expect(toasts().pop()).toContain('being approved automatically')
+    cleanup()
+
+    view = { kind: 'error', step: 'rescue', detail: null, failed: [] }
+    renderModal(undefined, web3, undefined, true)
+    state.start.mockClear()
+    fireEvent.click(screen.getByTestId('approval-retry'))
+    expect(state.start).not.toHaveBeenCalled()
+  })
+
+  it('never runs a plan made before an automatic approval, and plans again once that failed', () => {
+    view = { kind: 'step', step: 'rescue', phase: { kind: 'idle' } }
+    plan = { steps: ['rescue', 'approve'], rescue: [{ item, contentHash: 'h' }], deploy: [] }
+    const { setAutoApproval } = renderModal()
+    setAutoApproval(true)
+    setAutoApproval(false)
+    state.start.mockClear()
+    fireEvent.click(screen.getByTestId('approval-rescue'))
+    expect(state.runRescue).not.toHaveBeenCalled()
+    expect(state.start).not.toHaveBeenCalled()
+
+    setAutoApproval(false, true)
+    fireEvent.click(screen.getByTestId('approval-rescue'))
+    expect(state.start).toHaveBeenCalledTimes(1)
+    expect(state.runRescue).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('approval-rescue'))
+    expect(state.runRescue).toHaveBeenCalledTimes(1)
+  })
+
+  it('still shows the step already open in the wallet when the automatic approval starts', () => {
+    view = { kind: 'step', step: 'rescue', phase: { kind: 'idle' } }
+    plan = { steps: ['rescue'], rescue: [{ item, contentHash: 'h' }], deploy: [] }
+    running = true
+    renderModal(undefined, web3, undefined, true)
+    fireEvent.click(screen.getByTestId('approval-rescue'))
+    expect(state.runRescue).toHaveBeenCalledTimes(1)
   })
 
   it('asks the curator to switch the wallet back, with nothing to copy, when it sits on another account', () => {

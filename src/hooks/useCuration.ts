@@ -17,7 +17,7 @@ import {
 import { type Collection } from '~/lib/collections'
 import { buildSetApprovedCall } from '~/lib/collectionApproval'
 import { APPROVAL_INDEX_TIMEOUT_MS, waitForIndexer } from '~/lib/approveCollection'
-import { orderCurators, type CollectionCuration, type CurationFilters } from '~/lib/curation'
+import { orderCurators, wasReviewedAfter, type CollectionCuration, type CurationFilters } from '~/lib/curation'
 import { shortenAddress } from '~/lib/address'
 import { type RejectReasonCode } from '~/lib/events'
 import { captureError } from '~/lib/monitoring'
@@ -101,6 +101,35 @@ export function refreshReview(queryClient: QueryClient, address: string | undefi
   void queryClient.invalidateQueries({ queryKey: collectionEventsKey(address, collectionId) })
   void queryClient.invalidateQueries({ queryKey: collectionCurationKey(address, collectionId) })
   void queryClient.invalidateQueries({ queryKey: ['curations', address] })
+}
+
+/**
+ * Shows a collection the server approved by itself. builder-server's lagging subgraph reads the approval later than the
+ * timeline does, and an approved request on a collection not approved on chain reads as disabled: the collection goes
+ * first, the request after it. An index that never catches up is overruled: the server approved it on chain.
+ */
+export async function refreshAutomaticApproval(
+  queryClient: QueryClient,
+  address: string,
+  collectionId: string,
+  approvedAt: number
+): Promise<true> {
+  const indexed = await waitForIndexer(
+    () => fetchCollection(address, collectionId),
+    fetched => fetched.isApproved || wasReviewedAfter(fetched, approvedAt),
+    APPROVAL_INDEX_TIMEOUT_MS
+  ).catch(() => null)
+  queryClient.setQueryData<Collection>(
+    ['collection', address, collectionId],
+    current => indexed ?? (current && { ...current, isApproved: true })
+  )
+  void queryClient.invalidateQueries({ queryKey: ['collection-items-all', address, collectionId] })
+  void queryClient.invalidateQueries({ queryKey: ['item-entities', collectionId] })
+  void queryClient.invalidateQueries({ queryKey: ['curations', address] })
+  void queryClient.invalidateQueries({ queryKey: ['curation-collections'] })
+  void queryClient.invalidateQueries({ queryKey: ['collections'] })
+  await queryClient.invalidateQueries({ queryKey: collectionCurationKey(address, collectionId) })
+  return true
 }
 
 /** Shows a collection's new latest curation everywhere it is read, without refetching. */
