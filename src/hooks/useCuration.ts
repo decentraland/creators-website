@@ -5,6 +5,7 @@ import { errorCode, track } from '~/lib/analytics'
 import { sendContractTransaction, waitForTransaction, type Session } from '~/lib/auth'
 import {
   isCollectionBusy,
+  isReviewConflict,
   isValidationRunning,
   ValidationLimitError,
   fetchCollection,
@@ -176,6 +177,14 @@ export function useAssignCurator(address: string | undefined) {
   })
 }
 
+/** builder-server refused the rejection: the request was decided meanwhile (approved automatically on a stale screen). */
+export class AlreadyDecidedError extends Error {
+  constructor() {
+    super('The review request was already decided')
+    this.name = 'AlreadyDecidedError'
+  }
+}
+
 export type RejectDecision = { rejectionReasons: RejectReasonCode[]; rejectionMessage?: string }
 
 export type RejectVariables = {
@@ -201,7 +210,11 @@ export function useRejectCuration(address: string | undefined) {
         // Kept even if the PATCH below fails, so a retry patches this request instead of opening another.
         store(current)
       }
-      return updateCollectionCuration(address, current.collectionId, { status: 'rejected', ...decision })
+      try {
+        return await updateCollectionCuration(address, current.collectionId, { status: 'rejected', ...decision })
+      } catch (error) {
+        throw isReviewConflict(error) ? new AlreadyDecidedError() : error
+      }
     },
     onSuccess: (curation, { collection, curation: previous, decision }) => {
       track('Reject curation', {
@@ -212,6 +225,14 @@ export function useRejectCuration(address: string | undefined) {
       store(curation)
     },
     onError: (error, { collection }) => {
+      if (error instanceof AlreadyDecidedError) {
+        track('Reject curation conflict', { collectionId: collection.id })
+        // The approval that beat the rejection changed the collection too: the bar reads both.
+        void queryClient.invalidateQueries({ queryKey: ['collection', address, collection.id] })
+        void queryClient.invalidateQueries({ queryKey: ['curation-collections'] })
+        refreshReview(queryClient, address, collection.id)
+        return
+      }
       // The request may have been opened before the rejection failed; a retry must PATCH it, not POST again.
       void queryClient.invalidateQueries({ queryKey: collectionCurationKey(address, collection.id) })
       void queryClient.invalidateQueries({ queryKey: ['curations', address] })

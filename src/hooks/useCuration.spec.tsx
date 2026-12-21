@@ -36,6 +36,7 @@ const auth = vi.hoisted(() => ({
 vi.mock('~/lib/auth', () => auth)
 
 const {
+  AlreadyDecidedError,
   collectionCurationKey,
   collectionEventsKey,
   useAssignCurator,
@@ -257,5 +258,22 @@ describe('useDisableCollection', () => {
         expect.objectContaining({ flow: 'curation_disable' })
       )
     )
+  })
+})
+
+describe('useRejectCuration on a request approved meanwhile', () => {
+  it('reports it as already decided and rereads the review instead of capturing an error', async () => {
+    vi.mocked(captureError).mockClear()
+    api.updateCollectionCuration.mockRejectedValueOnce(new BuilderServerError('Already approved', 409))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    const { result } = renderHook(() => useRejectCuration(ADDRESS), {
+      wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    })
+    const error = await act(() => result.current.mutateAsync({ collection, curation: pending }).catch(e => e))
+    expect(error).toBeInstanceOf(AlreadyDecidedError)
+    expect(captureError).not.toHaveBeenCalled()
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: collectionCurationKey(ADDRESS, 'c1') })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: collectionEventsKey(ADDRESS, 'c1') })
   })
 })

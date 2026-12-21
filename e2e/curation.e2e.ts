@@ -156,6 +156,43 @@ describe('curation', () => {
     await app.waitForEvent('Reject curation', { collectionId: submitted.id })
   })
 
+  it('catches up instead of rejecting a request approved automatically while the curator looked at it', async () => {
+    const pendingRequest = {
+      id: 'curation-submitted',
+      collection_id: submitted.id,
+      status: 'pending' as const,
+      assignee: TEST_ADDRESS,
+      created_at: NOW,
+      updated_at: NOW
+    }
+    app = await launchApp({ path: reviewPath, builder: { ...builder, curations: [pendingRequest] } })
+    const { page } = app
+    await waitForTestId(page, 'review-bar', 30_000)
+
+    const row = app.builder.collections.get(submitted.id)!
+    row.is_approved = true
+    row.curation_status = 'approved'
+    app.builder.curations.set(submitted.id, {
+      ...pendingRequest,
+      status: 'approved',
+      updated_at: new Date().toISOString()
+    })
+
+    await clickTestId(page, 'review-action-reject')
+    await clickTestId(page, 'review-reject-confirm')
+    await waitForText(page, 'Neon Streetwear was already approved')
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('[data-testid="review-bar"] [data-testid="curation-state"]')
+          ?.getAttribute('data-state') === 'approved',
+      { timeout: 15_000 }
+    )
+    expect(await isShown(page, 'review-reject')).toBe(false)
+    expect(app.builder.curations.get(submitted.id)?.status).toBe('approved')
+    await app.waitForEvent('Reject curation conflict', { collectionId: submitted.id })
+  })
+
   it('is not there for anyone off the committee', async () => {
     app = await launchApp({ path: '/curation', builder: { ...builder, committee: [] } })
     await waitForTestId(app.page, 'not-found-page')
