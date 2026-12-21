@@ -2100,6 +2100,7 @@
     "notice": {
       "automated_reviewing": "我们正在自动检查您的系列，通常需要几分钟。",
       "awaiting_curator": "自动审核已通过。您的系列正在等待审核员审核。",
+      "awaiting_curator_items": "自动审核已通过。部分物品需要审核员审核，因此您的系列正在等待审核。",
       "human_review": "审核员将审核您的系列。",
       "needs_curator": "无法对您的系列进行自动审核。它正在等待审核员审核。",
       "rejected_by_validator": "自动审核在您的物品中发现了问题。请修复后重新审核，或申请审核员审核您的系列。",
@@ -2246,7 +2247,7 @@
     "button_passed_curator": "已通过 · 由审核员批准。点击查看详情。",
     "needs_curator_kind": {
       "unjudged": "不在自动审核范围内",
-      "doubted": "AI 请求审核员审核",
+      "doubted": "验证器请求审核员审核",
       "incomplete": "批准检查未完成",
       "other": "需要审核员"
     }

@@ -402,7 +402,14 @@ export function ReviewFlow({
     case ReviewStage.AWAITING_CURATOR: {
       // After a curator's rejection the validator only informs, so whatever it says is not the creator's outcome.
       const passed = cause?.type === 'review.automated_passed'
-      text = t(passed ? 'review_flow.notice.awaiting_curator' : 'review_flow.notice.human_review')
+      // With automatic approval, a pass that waits for a curator has items the validator could not clear on its own.
+      text = t(
+        passed
+          ? automaticApproval
+            ? 'review_flow.notice.awaiting_curator_items'
+            : 'review_flow.notice.awaiting_curator'
+          : 'review_flow.notice.human_review'
+      )
       tone = passed ? 'success' : 'info'
       break
     }

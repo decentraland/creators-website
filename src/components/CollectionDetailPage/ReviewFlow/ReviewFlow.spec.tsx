@@ -648,6 +648,18 @@ describe('ReviewFlow', () => {
     expect(screen.getByTestId('review-notice')).toHaveAttribute('data-tone', 'success')
   })
 
+  it('tells the creator that some items need a curator when a pass waits for one with automatic approvals on', () => {
+    mocks.automaticApproval = true
+    try {
+      renderFlow(pending, [event('review.automated_passed', { verdict: 'passed', items: [] })])
+      const notice = screen.getByTestId('review-notice')
+      expect(notice).toHaveAttribute('data-tone', 'success')
+      expect(notice).toHaveTextContent('Some items need a curator')
+    } finally {
+      mocks.automaticApproval = false
+    }
+  })
+
   it('shows the reviews used today, the new one included, once another automated review starts', () => {
     mocks.validate.mockImplementationOnce((_vars: unknown, options: { onSuccess: () => void }) => options.onSuccess())
     reviewAgain([verdict(), event('review.automated_started', { trigger: 'publish' }, 1000)], handled, 1)

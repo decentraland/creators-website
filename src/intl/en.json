@@ -2100,6 +2100,7 @@
     "notice": {
       "automated_reviewing": "We're running an automated review of your collection. This usually takes a few minutes.",
       "awaiting_curator": "Automated review passed. Your collection is now waiting for a curator's review.",
+      "awaiting_curator_items": "Automated review passed. Some items need a curator's review, so your collection is now waiting for one.",
       "human_review": "A curator will review your collection.",
       "needs_curator": "The automated review couldn't run on your collection. It's now waiting for a curator's review.",
       "rejected_by_validator": "The automated review found issues in your items. Fix them and review again, or ask a curator to review your collection.",
@@ -2246,7 +2247,7 @@
     "button_passed_curator": "Passed · a curator approves it. Click to see the details.",
     "needs_curator_kind": {
       "unjudged": "Not covered by the automated review",
-      "doubted": "The AI asked for a curator",
+      "doubted": "The validator asked for a curator",
       "incomplete": "The approval check did not finish",
       "other": "Needs a curator"
     }

@@ -243,7 +243,8 @@ function ItemRow({ result, item, defaultOpen }: RowProps) {
         {result.needsCurator && (
           <p className={styles.note} data-testid={`${testId}-needs-curator`}>
             <span className={styles.noteTitle}>{unchecked}</span>
-            {result.needsCurator.reason}
+            {/* An unfinished check's reason is the validator's raw error, which isn't written for curators. */}
+            {result.needsCurator.kind !== 'incomplete' && result.needsCurator.reason}
           </p>
         )}
         {visualRows.length > 0 && (

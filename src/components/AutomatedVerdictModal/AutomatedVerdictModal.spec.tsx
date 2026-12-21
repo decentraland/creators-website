@@ -48,11 +48,11 @@ describe('AutomatedVerdictModal', () => {
       'Not covered by the automated reviewno check listens to the sound'
     )
     expect(within(group).getByTestId('automated-verdict-items-c-needs-curator')).toHaveTextContent(
-      'The AI asked for a curator'
+      'The validator asked for a curator'
     )
-    expect(within(group).getByTestId('automated-verdict-items-d-needs-curator')).toHaveTextContent(
-      'The approval check did not finish'
-    )
+    const incomplete = within(group).getByTestId('automated-verdict-items-d-needs-curator')
+    expect(incomplete).toHaveTextContent('The approval check did not finish')
+    expect(incomplete).not.toHaveTextContent('renders ran out of time')
     expect(group.compareDocumentPosition(screen.getByTestId('automated-verdict-passed'))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
     )
