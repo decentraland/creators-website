@@ -5,6 +5,7 @@ import { errorCode, track } from '~/lib/analytics'
 import { sendContractTransaction, waitForTransaction, type Session } from '~/lib/auth'
 import {
   isCollectionBusy,
+  isAlreadyApproved,
   isValidationRunning,
   ValidationLimitError,
   fetchCollection,
@@ -18,6 +19,7 @@ import { type Collection } from '~/lib/collections'
 import { buildSetApprovedCall } from '~/lib/collectionApproval'
 import { APPROVAL_INDEX_TIMEOUT_MS, waitForIndexer } from '~/lib/approveCollection'
 import { orderCurators, wasReviewedAfter, type CollectionCuration, type CurationFilters } from '~/lib/curation'
+import { AlreadyDecidedError } from '~/lib/alreadyDecided'
 import { shortenAddress } from '~/lib/address'
 import { type RejectReasonCode } from '~/lib/events'
 import { captureError } from '~/lib/monitoring'
@@ -26,6 +28,8 @@ import { useCommittee } from '~/hooks/useCommittee'
 import { useProfiles } from '~/hooks/useProfile'
 import { getMaticChainId } from '~/lib/publishCollection'
 import { isExpectedWalletError } from '~/lib/walletErrors'
+
+export { AlreadyDecidedError }
 
 /** The committee as picker options, the signed-in curator first and marked, after `leading` and a divider. */
 type CuratorOption = { value: string; label: string; dividerBefore?: boolean }
@@ -201,7 +205,12 @@ export function useRejectCuration(address: string | undefined) {
         // Kept even if the PATCH below fails, so a retry patches this request instead of opening another.
         store(current)
       }
-      return updateCollectionCuration(address, current.collectionId, { status: 'rejected', ...decision })
+      try {
+        return await updateCollectionCuration(address, current.collectionId, { status: 'rejected', ...decision })
+      } catch (error) {
+        // Only a request this curator saw pending can have been decided meanwhile; one opened just now can't.
+        throw current === curation && isAlreadyApproved(error) ? new AlreadyDecidedError() : error
+      }
     },
     onSuccess: (curation, { collection, curation: previous, decision }) => {
       track('Reject curation', {
@@ -212,6 +221,14 @@ export function useRejectCuration(address: string | undefined) {
       store(curation)
     },
     onError: (error, { collection }) => {
+      if (error instanceof AlreadyDecidedError) {
+        track('Reject curation conflict', { collectionId: collection.id })
+        // The approval that beat the rejection changed the collection too: the bar reads both.
+        void queryClient.invalidateQueries({ queryKey: ['collection', address, collection.id] })
+        void queryClient.invalidateQueries({ queryKey: ['curation-collections'] })
+        refreshReview(queryClient, address, collection.id)
+        return
+      }
       // The request may have been opened before the rejection failed; a retry must PATCH it, not POST again.
       void queryClient.invalidateQueries({ queryKey: collectionCurationKey(address, collection.id) })
       void queryClient.invalidateQueries({ queryKey: ['curations', address] })

@@ -5,6 +5,7 @@ import {
   appealCollectionCuration,
   fetchCollectionEvents,
   isAppealAlreadyOpen,
+  isAlreadyApproved,
   isCollectionBusy,
   isReviewConflict,
   isValidationRunning,
@@ -147,6 +148,13 @@ describe('review answers', () => {
     expect(isValidationRunning(nothingNew)).toBe(false)
     expect(isReviewConflict(nothingNew)).toBe(true)
     expect(isReviewConflict(new BuilderServerError('Bad request', 400))).toBe(false)
+  })
+
+  it('tells the already-approved refusal from any other review conflict', () => {
+    expect(
+      isAlreadyApproved(new BuilderServerError('Already approved', 409, { id: 'r1', reason: 'already_approved' }))
+    ).toBe(true)
+    expect(isAlreadyApproved(new BuilderServerError('Unpublished collection', 409))).toBe(false)
   })
 
   it("knows builder-server's busy collection, not a gateway that is down", () => {

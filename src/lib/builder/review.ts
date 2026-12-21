@@ -19,6 +19,12 @@ export function isValidationRunning(error: unknown): boolean {
   return isReviewConflict(error) && (error as BuilderServerError).message === VALIDATION_RUNNING_MESSAGE
 }
 
+/** The 409 refusing a rejection because the review request is already approved. */
+export function isAlreadyApproved(error: unknown): boolean {
+  if (!isReviewConflict(error)) return false
+  return (error as BuilderServerError & { data?: { reason?: string } }).data?.reason === 'already_approved'
+}
+
 /** builder-server is busy with another update of the collection: the same action works on retry. A gateway 503 is not. */
 export function isCollectionBusy(error: unknown): boolean {
   return (
