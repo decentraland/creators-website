@@ -800,7 +800,8 @@
         "changes": "该系列将保留其已批准的版本。创作者会看到更改需要修改。",
         "confirm": "要求修改",
         "error": "我们无法发送该请求，请重试。",
-        "success": "已要求修改 {collection}"
+        "success": "已要求修改 {collection}",
+        "already_approved": "{collection} 已被批准"
       },
       "disable": {
         "title": "要禁用 {collection} 吗？",

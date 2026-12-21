@@ -1,4 +1,5 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
+import { AlreadyDecidedError } from '~/lib/alreadyDecided'
 import { HttpError } from '~/lib/http'
 import { captureError } from '~/lib/monitoring'
 import { isNameTakenError } from '~/lib/nameTaken'
@@ -29,6 +30,8 @@ export function createQueryClient(): QueryClient {
       onError: (error, _variables, _context, mutation) => {
         // Dismissing the wallet prompt is a choice; a wallet on the wrong account or network is the creator's to fix.
         if (isExpectedWalletError(error)) return
+        // A curator's stale screen: the request was approved meanwhile and the review bar catches up.
+        if (error instanceof AlreadyDecidedError) return
         // A taken collection name is the creator's to change: the name modals say so and ask for another one.
         if (isNameTakenError(error)) return
         captureError(error, { flow: 'mutation', mutation_key: nameOf(mutation.options.mutationKey) })

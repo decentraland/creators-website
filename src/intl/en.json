@@ -800,7 +800,8 @@
         "changes": "The collection keeps its approved version. The creator will see that the changes need fixes.",
         "confirm": "Request fixes",
         "error": "We couldn't send the request. Please try again.",
-        "success": "Fixes requested on {collection}"
+        "success": "Fixes requested on {collection}",
+        "already_approved": "{collection} was already approved"
       },
       "disable": {
         "title": "Disable {collection}?",

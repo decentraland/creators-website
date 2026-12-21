@@ -5,7 +5,7 @@ import { Button } from '~/components/Button'
 import { ConfirmModal } from '~/components/ConfirmModal'
 import { Modal } from '~/components/Modal'
 import { MultiSelect } from '~/components/MultiSelect'
-import { useRejectCuration } from '~/hooks/useCuration'
+import { AlreadyDecidedError, useRejectCuration } from '~/hooks/useCuration'
 import { useDiscardGuard } from '~/hooks/useDiscardGuard'
 import { type Collection } from '~/lib/collections'
 import { type CollectionCuration } from '~/lib/curation'
@@ -63,6 +63,11 @@ export function RejectCurationModal({ collection, curation, address, onClose, on
           showToast(t('reject_curation_modal.success', { collection: collection.name }))
           onClose()
           onRejected?.()
+        },
+        onError: error => {
+          if (!(error instanceof AlreadyDecidedError)) return
+          showToast(t('item_editor.review.reject.already_approved', { collection: collection.name }), { type: 'warn' })
+          onClose()
         }
       }
     )
@@ -127,7 +132,7 @@ export function RejectCurationModal({ collection, curation, address, onClose, on
         <span className={styles.charCount}>
           {message.length}/{REJECTION_MESSAGE_MAX_LENGTH}
         </span>
-        {reject.isError && (
+        {reject.isError && !(reject.error instanceof AlreadyDecidedError) && (
           <p className={styles.error} data-testid="reject-curation-error">
             {t('reject_curation_modal.error')}
           </p>

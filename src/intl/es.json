@@ -800,7 +800,8 @@
         "changes": "La colección conserva su versión aprobada. El creador verá que los cambios requieren correcciones.",
         "confirm": "Pedir cambios",
         "error": "No pudimos enviar el pedido. Inténtalo de nuevo.",
-        "success": "Se pidieron cambios en {collection}"
+        "success": "Se pidieron cambios en {collection}",
+        "already_approved": "{collection} ya fue aprobada"
       },
       "disable": {
         "title": "¿Deshabilitar {collection}?",

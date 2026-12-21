@@ -20,7 +20,7 @@ import { cx } from '~/lib/cx'
 import { ValidationBadge, toValidationSubject, type ItemResult } from '~/components/ValidationBadge'
 import { useCollectionEvents } from '~/hooks/useCollectionEvents'
 import { useCollectionValidation } from '~/hooks/useCollectionValidation'
-import { useCollectionCuration, useRejectCuration } from '~/hooks/useCuration'
+import { AlreadyDecidedError, useCollectionCuration, useRejectCuration } from '~/hooks/useCuration'
 import { useFeatureFlag } from '~/hooks/useFeatureFlag'
 import { useItemSyncs } from '~/hooks/useItemSync'
 import { type ApprovalMode } from '~/hooks/useApprovalFlow'
@@ -429,7 +429,11 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
           description={t(
             collection.isApproved ? 'item_editor.review.reject.changes' : 'item_editor.review.reject.first'
           )}
-          error={reject.isError ? t('item_editor.review.reject.error') : null}
+          error={
+            reject.isError && !(reject.error instanceof AlreadyDecidedError)
+              ? t('item_editor.review.reject.error')
+              : null
+          }
           busy={reject.isPending}
           onClose={closeDialog}
           cancel={{ label: t('item_editor.review.cancel'), onClick: closeDialog, testId: 'review-reject-cancel' }}
@@ -444,6 +448,13 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
                     showToast(t('item_editor.review.reject.success', { collection: collection.name }))
                     closeDialog()
                     if (collection.forumLink) setForumVerdict(true)
+                  },
+                  onError: error => {
+                    if (!(error instanceof AlreadyDecidedError)) return
+                    showToast(t('item_editor.review.reject.already_approved', { collection: collection.name }), {
+                      type: 'warn'
+                    })
+                    closeDialog()
                   }
                 }
               )
