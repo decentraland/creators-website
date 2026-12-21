@@ -4,6 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClie
 import { errorCode, track } from '~/lib/analytics'
 import { sendContractTransaction, waitForTransaction, type Session } from '~/lib/auth'
 import {
+  AlreadyDecidedError,
   isCollectionBusy,
   isReviewConflict,
   isValidationRunning,
@@ -27,6 +28,8 @@ import { useCommittee } from '~/hooks/useCommittee'
 import { useProfiles } from '~/hooks/useProfile'
 import { getMaticChainId } from '~/lib/publishCollection'
 import { isExpectedWalletError } from '~/lib/walletErrors'
+
+export { AlreadyDecidedError }
 
 /** The committee as picker options, the signed-in curator first and marked, after `leading` and a divider. */
 type CuratorOption = { value: string; label: string; dividerBefore?: boolean }
@@ -175,14 +178,6 @@ export function useAssignCurator(address: string | undefined) {
       captureError(error, { flow: 'curation_assign', collectionId: collection.id })
     }
   })
-}
-
-/** builder-server refused the rejection: the request was decided meanwhile (approved automatically on a stale screen). */
-export class AlreadyDecidedError extends Error {
-  constructor() {
-    super('The review request was already decided')
-    this.name = 'AlreadyDecidedError'
-  }
 }
 
 export type RejectDecision = { rejectionReasons: RejectReasonCode[]; rejectionMessage?: string }

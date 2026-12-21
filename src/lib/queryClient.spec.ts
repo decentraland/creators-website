@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BuilderServerError } from '~/lib/builder'
+import { AlreadyDecidedError, BuilderServerError } from '~/lib/builder'
 import { HttpError } from '~/lib/http'
 import { setErrorForwarder } from '~/lib/monitoring'
 import { NAME_ALREADY_IN_USE_ERROR } from '~/lib/nameTaken'
@@ -149,6 +149,17 @@ describe('createQueryClient', () => {
     const client = createQueryClient()
     const mutation = client.getMutationCache().build(client, {
       mutationFn: () => Promise.reject(new BuilderServerError(NAME_ALREADY_IN_USE_ERROR, 409))
+    })
+
+    await mutation.execute(undefined).catch(() => undefined)
+
+    expect(reported).not.toHaveBeenCalled()
+  })
+
+  it('does not report a rejection of a review request that was approved meanwhile', async () => {
+    const client = createQueryClient()
+    const mutation = client.getMutationCache().build(client, {
+      mutationFn: () => Promise.reject(new AlreadyDecidedError())
     })
 
     await mutation.execute(undefined).catch(() => undefined)

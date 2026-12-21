@@ -18,6 +18,7 @@ vi.mock('~/lib/builder', async importOriginal => {
   return {
     ...api,
     BuilderServerError: actual.BuilderServerError,
+    AlreadyDecidedError: actual.AlreadyDecidedError,
     ValidationLimitError: actual.ValidationLimitError,
     isCollectionBusy: actual.isCollectionBusy,
     isReviewConflict: actual.isReviewConflict,
