@@ -4,6 +4,7 @@ import { type Item } from '~/lib/items'
 import { ValidationSeverity } from '~/lib/validation'
 import {
   getAutomatedIssuesByItem,
+  getCuratorApproval,
   getCuratorVerdict,
   getCurrentVerdict,
   countUnansweredComments,
@@ -164,6 +165,16 @@ describe('groupVerdictItems', () => {
     const groups = groupVerdictItems(items)
     expect(groups.failed.map(item => item.id)).toEqual(['b', 'd'])
     expect(groups.unchecked.map(item => item.id)).toEqual(['c'])
+    expect(groups.passed.map(item => item.id)).toEqual(['a'])
+  })
+
+  it('puts the passes a curator approves in their own group', () => {
+    const needsCurator = { kind: 'unjudged' as const, reason: 'no check listens to the sound' }
+    const groups = groupVerdictItems([
+      { id: 'a', passed: true },
+      { id: 'b', passed: true, needsCurator }
+    ])
+    expect(groups.curator.map(item => item.id)).toEqual(['b'])
     expect(groups.passed.map(item => item.id)).toEqual(['a'])
   })
 })
@@ -432,6 +443,43 @@ describe('getLatestVerdict', () => {
   it('fills in the verdict from the event type when the payload lacks it', () => {
     expect(getLatestVerdict([event('review.automated_passed', NOW, { items: [] })])?.payload.verdict).toBe('passed')
   })
+
+  it('keeps why a passed item needs a curator', () => {
+    const needsCurator = { kind: 'doubted' as const, reason: 'The listing may show a real brand' }
+    const items = [{ itemId: 'i1', contentHash: 'h', passed: true, findings: [], needsCurator }]
+    const verdict = getLatestVerdict([event('review.automated_passed', NOW, { verdict: 'passed', items })])
+    expect(verdict?.payload.items[0].needsCurator).toEqual(needsCurator)
+  })
+})
+
+describe('getCuratorApproval', () => {
+  const needsCurator = { kind: 'unjudged' as const, reason: 'no check listens to the sound' }
+  const passed = (items: ValidationItemResult[] = []) =>
+    event('review.automated_passed', NOW, { validationId: 'v1', verdict: 'passed', items })
+
+  it("tells the server's refusal of this pass, not of another run", () => {
+    const pass = passed()
+    const declined = event('review.approval_declined', NOW + 1, { validationId: 'v1', reason: 'Daily limit reached' })
+    expect(getCuratorApproval([declined, pass], pass)).toEqual({ declined: 'Daily limit reached', items: [] })
+    const other = event('review.approval_declined', NOW + 1, { validationId: 'v0', reason: 'Daily limit reached' })
+    expect(getCuratorApproval([other, pass], pass)).toBeNull()
+  })
+
+  it('lists the passed items the validator left to a curator', () => {
+    const pass = passed([
+      { itemId: 'i1', contentHash: 'h1', passed: true, findings: [], needsCurator },
+      { itemId: 'i2', contentHash: 'h2', passed: true, findings: [] }
+    ])
+    expect(getCuratorApproval([pass], pass)?.items.map(item => item.itemId)).toEqual(['i1'])
+  })
+
+  it('says nothing about a pass the server may still approve, or about a rejection', () => {
+    const pass = passed([{ itemId: 'i1', contentHash: 'h1', passed: true, findings: [] }])
+    expect(getCuratorApproval([pass], pass)).toBeNull()
+    const rejected = event('review.automated_rejected', NOW, { validationId: 'v1', items: [] })
+    const declined = event('review.approval_declined', NOW + 1, { validationId: 'v1', reason: 'x' })
+    expect(getCuratorApproval([declined, rejected], rejected)).toBeNull()
+  })
 })
 
 describe('latest-event flags', () => {
@@ -523,6 +571,32 @@ describe('isServerWorking', () => {
     const passed = event('review.automated_passed', NOW)
     expect(isServerWorking([passed], NOW + 60_000)).toBe(true)
     expect(isServerWorking([passed], NOW + 3_600_000)).toBe(false)
+  })
+
+  it('stops waiting once the pass is known to be left to a curator', () => {
+    const passed = event('review.automated_passed', NOW, { validationId: 'v1', verdict: 'passed', items: [] })
+    const declined = event('review.approval_declined', NOW + 1000, { validationId: 'v1', reason: 'Daily limit' })
+    expect(isServerWorking([declined, passed], NOW + 60_000)).toBe(false)
+    const doubted = event('review.automated_passed', NOW, {
+      validationId: 'v2',
+      verdict: 'passed',
+      items: [
+        {
+          itemId: 'i1',
+          contentHash: 'h',
+          passed: true,
+          findings: [],
+          needsCurator: { kind: 'doubted', reason: 'The AI asked for a curator' }
+        }
+      ]
+    })
+    expect(isServerWorking([doubted], NOW + 60_000)).toBe(false)
+  })
+
+  it("doesn't take a refusal for a stage", () => {
+    const passed = event('review.automated_passed', NOW, { validationId: 'v1', verdict: 'passed', items: [] })
+    const declined = event('review.approval_declined', NOW + 1000, { validationId: 'v1', reason: 'Daily limit' })
+    expect(latestStageEvent([declined, passed])?.type).toBe('review.automated_passed')
   })
 })
 

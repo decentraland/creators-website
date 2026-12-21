@@ -42,6 +42,7 @@ import {
 } from '~/lib/curation'
 import {
   getAwaitedReply,
+  getCuratorApproval,
   getCurrentVerdict,
   isApprovalFailedHandoff,
   isInformationalRunInProgress,
@@ -118,7 +119,16 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
     [curation, events]
   )
   const automatedRunning = stage === ReviewStage.AUTOMATED_REVIEWING || informing
-  const automatedStatus = automatedRunning ? 'running' : automatedVerdict?.outcome
+  const curatorApproval = useMemo(
+    () => (events && automatedVerdict ? getCuratorApproval(events, automatedVerdict) : null),
+    [events, automatedVerdict]
+  )
+  // Once a curator decided, the pass no longer waits for one.
+  const automatedStatus = automatedRunning
+    ? 'running'
+    : curation?.status === 'pending' && curatorApproval
+      ? 'passed_curator'
+      : automatedVerdict?.outcome
   const canOpenVerdict = informing ? !!automatedVerdict : !automatedRunning
   const autoApproving = stage === ReviewStage.AUTO_APPROVING
   const failedApproval = useMemo(() => {
@@ -285,9 +295,12 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
             </span>
             {automatedStatus && (
               <Tooltip
-                content={t(
-                  `automated_verdict.button_${informing && canOpenVerdict ? 'running_again' : automatedStatus}`
-                )}
+                content={[
+                  t(`automated_verdict.button_${informing && canOpenVerdict ? 'running_again' : automatedStatus}`),
+                  automatedStatus === 'passed_curator' && curatorApproval?.declined
+                ]
+                  .filter(Boolean)
+                  .join('\n')}
                 describeChild
                 asChild
                 testId="review-automated-verdict-tooltip"
@@ -492,6 +505,7 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
         <AutomatedVerdictModal
           verdict={automatedVerdict}
           requestedByCreator={stage === ReviewStage.APPEALED}
+          declined={curatorApproval?.declined}
           items={items}
           onClose={closeDialog}
         />

@@ -12,6 +12,7 @@ import { Tooltip } from '~/components/Tooltip'
 import { useRecentCollectionEvents } from '~/hooks/useCollectionEvents'
 import {
   getAwaitedReply,
+  getCuratorApproval,
   getCurrentVerdict,
   isApprovalFailedHandoff,
   isInformationalRunInProgress,
@@ -62,6 +63,10 @@ export function CurationRow({ collection, curation, address, onAssign }: Props) 
   const curatorState = getCuratorState(collection, curation, stage)
   // Only the current request's result says why it is in the queue; an older run belongs to another request.
   const verdict = useMemo(() => (events ? getCurrentVerdict(events, curation) : null), [events, curation])
+  const curatorApproval = useMemo(
+    () => (events && verdict ? getCuratorApproval(events, verdict) : null),
+    [events, verdict]
+  )
   const approvedAutomatically = stage === ReviewStage.APPROVED && isApprovedAutomatically(curation)
   const informing = useMemo(() => pending && !!events && isInformationalRunInProgress(events), [pending, events])
   const approvalFailed = useMemo(
@@ -75,7 +80,9 @@ export function CurationRow({ collection, curation, address, onAssign }: Props) 
       : approvedAutomatically
         ? 'passed'
         : pending && verdict
-          ? verdict.outcome
+          ? curatorApproval
+            ? 'passed_curator'
+            : verdict.outcome
           : null
   const creatorReplied = useMemo(() => !!recent.data && getAwaitedReply(recent.data) === 'curator', [recent.data])
   const assignee = curation?.assignee ?? null
@@ -126,18 +133,21 @@ export function CurationRow({ collection, curation, address, onAssign }: Props) 
           <span className={styles.stateWithReview}>
             <CurationStatePill state={curatorState} />
             {automatedStatus && (
-              <Tooltip
-                content={[
-                  t(`automated_verdict.status_${approvedAutomatically ? 'approved' : automatedStatus}`),
-                  stage === ReviewStage.APPEALED && t('automated_verdict.reason_requested'),
-                  approvalFailed && t('automated_verdict.reason_approval_failed')
-                ]
-                  .filter(Boolean)
-                  .join('\n')}
-                testId="curation-row-automated"
-              >
-                <AutomatedReviewIcon status={automatedStatus} />
-              </Tooltip>
+              <span className={styles.automated}>
+                <Tooltip
+                  content={[
+                    t(`automated_verdict.status_${approvedAutomatically ? 'approved' : automatedStatus}`),
+                    stage === ReviewStage.APPEALED && t('automated_verdict.reason_requested'),
+                    approvalFailed && t('automated_verdict.reason_approval_failed'),
+                    automatedStatus === 'passed_curator' && curatorApproval?.declined
+                  ]
+                    .filter(Boolean)
+                    .join('\n')}
+                  testId="curation-row-automated"
+                >
+                  <AutomatedReviewIcon status={automatedStatus} />
+                </Tooltip>
+              </span>
             )}
           </span>
         </div>

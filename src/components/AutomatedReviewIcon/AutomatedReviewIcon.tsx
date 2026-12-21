@@ -6,7 +6,8 @@ import {
 import { type CuratorVerdictOutcome } from '~/lib/events'
 import styles from './AutomatedReviewIcon.module.css'
 
-export type AutomatedReviewStatus = CuratorVerdictOutcome | 'running'
+/** `passed_curator`: a pass the server will not approve by itself. */
+export type AutomatedReviewStatus = CuratorVerdictOutcome | 'running' | 'passed_curator'
 
 /** The automated review's outcome as one colored glyph, or a spinner while it runs. */
 export function AutomatedReviewIcon({ status }: { status: AutomatedReviewStatus }) {

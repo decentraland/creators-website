@@ -2100,6 +2100,7 @@
     "notice": {
       "automated_reviewing": "We're running an automated review of your collection. This usually takes a few minutes.",
       "awaiting_curator": "Automated review passed. Your collection is now waiting for a curator's review.",
+      "awaiting_curator_items": "Automated review passed. Some items need a curator's review, which may take up to 48 hours.",
       "human_review": "A curator will review your collection.",
       "needs_curator": "The automated review couldn't run on your collection. It's now waiting for a curator's review.",
       "rejected_by_validator": "The automated review found issues in your items. Fix them and review again, or ask a curator to review your collection.",
@@ -2239,7 +2240,17 @@
     "status_running": "Automated review running…",
     "status_approved": "Approved by the automated review",
     "reason_approval_failed": "The automatic approval failed",
-    "button_running_again": "Automated review running, a curator can decide without waiting for it. Click to see the last result."
+    "button_running_again": "Automated review running, a curator can decide without waiting for it. Click to see the last result.",
+    "curator_group": "Needs a curator ({count})",
+    "banner_passed_curator": "Passed · a curator approves it",
+    "status_passed_curator": "Passed · a curator approves it",
+    "button_passed_curator": "Passed · a curator approves it. Click to see the details.",
+    "needs_curator_kind": {
+      "unjudged": "Not covered by the automated review",
+      "doubted": "The validator asked for a curator",
+      "incomplete": "The approval check did not finish",
+      "other": "Needs a curator"
+    }
   },
   "activity_modal": {
     "title": "Activity",
@@ -2285,7 +2296,8 @@
         "automated_passed_informational": "Automated review passed, a curator decides",
         "automated_rejected_informational": "Automated review found issues in {count, plural, one {# item} other {# items}}, a curator decides"
       },
-      "review.comment": "commented"
+      "review.comment": "commented",
+      "review.approval_declined": "Not approved automatically, a curator approves it"
     },
     "show_findings": "Show findings",
     "comment": {

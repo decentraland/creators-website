@@ -45,6 +45,19 @@ export type RemoteCollectionEventRow = {
   created_at: string
 }
 
+/** What builder-server keeps from a creator: the server's refusals to approve and why a curator approves an item. */
+function redactForCreator(event: RemoteCollectionEventRow): RemoteCollectionEventRow[] {
+  if (event.type === 'review.approval_declined') return []
+  const items = event.payload.items
+  if (!Array.isArray(items)) return [event]
+  return [
+    {
+      ...event,
+      payload: { ...event.payload, items: items.map(({ needsCurator: _, ...item }: Record<string, unknown>) => item) }
+    }
+  ]
+}
+
 export type LinkedApprovalDataRow = {
   cheque: { signature: string; qty: number; salt: string }
   root: string | null
@@ -426,8 +439,10 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
       row.forum_link = `https://forum.decentraland.org/t/e2e-${id}`
       return ok(row.forum_link)
     }
-    if (method === 'GET' && sub === 'events')
-      return ok({ ...paginate(eventsOf(id), query), reviewsUsedToday: reviewsUsedToday(row.eth_address) })
+    if (method === 'GET' && sub === 'events') {
+      const shown = (seed.committee ?? []).length > 0 ? eventsOf(id) : eventsOf(id).flatMap(redactForCreator)
+      return ok({ ...paginate(shown, query), reviewsUsedToday: reviewsUsedToday(row.eth_address) })
+    }
     if (method === 'POST' && sub === 'comments') {
       const { message, itemId } = body as { message: string; itemId?: string }
       const actor = (seed.committee ?? []).length > 0 ? 'curator' : 'creator'

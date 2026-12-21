@@ -384,6 +384,43 @@ describe('ReviewBar', () => {
     expect(screen.getByTestId('automated-verdict-items-visual-summary')).toHaveTextContent('Looks fine')
   })
 
+  it('says a curator approves a pass the server declined, until a curator decides', () => {
+    const request = {
+      id: 'r1',
+      collectionId: 'c1',
+      assignee: null,
+      rejectionReasons: null,
+      rejectionMessage: null,
+      createdAt: 1,
+      updatedAt: 1
+    }
+    const pass = {
+      id: 'e1',
+      collectionId: 'c1',
+      type: 'review.automated_passed',
+      actor: 'validator' as const,
+      actorAddress: null,
+      createdAt: Date.now() - 2000,
+      payload: { validationId: 'val-1', verdict: 'passed' as const, items: [] }
+    }
+    const declined = {
+      ...pass,
+      id: 'e2',
+      type: 'review.approval_declined',
+      actor: 'system' as const,
+      createdAt: Date.now() - 1000,
+      payload: { validationId: 'val-1', reason: 'Daily limit reached' }
+    }
+    state.curation = { ...request, status: 'pending', reviewedBy: null }
+    state.events = [declined, pass]
+    renderBar()
+    expect(screen.getByTestId('review-automated-verdict')).toHaveAttribute('data-status', 'passed_curator')
+    cleanup()
+    state.curation = { ...request, status: 'rejected', reviewedBy: '0xcurator' }
+    renderBar()
+    expect(screen.getByTestId('review-automated-verdict')).toHaveAttribute('data-status', 'passed')
+  })
+
   it('shows the automated review as running, with nothing to open yet', () => {
     state.curation = {
       id: 'r1',

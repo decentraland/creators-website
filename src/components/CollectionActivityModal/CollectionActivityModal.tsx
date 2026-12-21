@@ -9,8 +9,10 @@ import { useCommittee } from '~/hooks/useCommittee'
 import { track } from '~/lib/analytics'
 import { type Collection } from '~/lib/collections'
 import {
+  APPROVAL_DECLINED_EVENT_TYPE,
   type CollectionEvent,
   type ReviewParty,
+  getCuratorApproval,
   getLatestVerdict,
   getVerdictChecks,
   toCuratorVerdict
@@ -32,9 +34,11 @@ type Props = {
   onClose: () => void
 }
 
-/** A run left something for the curator to read: an item it failed or could not check. */
+/** A run left something for the curator to read: an item it failed, could not check or left to a curator. */
 function hasUnpassedItems(event: CollectionEvent): boolean {
-  return Array.isArray(event.payload.items) && event.payload.items.some(item => item.passed !== true)
+  return (
+    Array.isArray(event.payload.items) && event.payload.items.some(item => item.passed !== true || item.needsCurator)
+  )
 }
 
 /** The collection's review timeline, newest first, and the box creators and curators write to each other from. */
@@ -51,10 +55,15 @@ export function CollectionActivityModal({
   const query = useCollectionEvents(address, collection)
   const { isLoading, isAvailable, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, refetch } =
     query
-  // The approval's start says nothing a creator acts on: its end, approved or failed, has its own row.
+  // The approval's start says nothing a creator acts on: its end, approved or failed, has its own row. A refusal to
+  // approve is the committee's alone.
   const events = useMemo(
-    () => (query.events ?? []).filter(event => event.type !== 'review.approval_requested'),
-    [query.events]
+    () =>
+      (query.events ?? []).filter(
+        event =>
+          event.type !== 'review.approval_requested' && (isCurator || event.type !== APPROVAL_DECLINED_EVENT_TYPE)
+      ),
+    [query.events, isCurator]
   )
   // A failed "Load more" keeps what is loaded on screen; only a failed first page empties the modal.
   const isError = query.isError && !isFetchNextPageError
@@ -156,7 +165,12 @@ export function CollectionActivityModal({
         )}
       </div>
       {curatorVerdict ? (
-        <AutomatedVerdictModal verdict={curatorVerdict} items={items} onClose={() => setFindingsOf(null)} />
+        <AutomatedVerdictModal
+          verdict={curatorVerdict}
+          declined={getCuratorApproval(query.events ?? [], curatorVerdict)?.declined}
+          items={items}
+          onClose={() => setFindingsOf(null)}
+        />
       ) : (
         findingsOf && (
           <AutomatedIssuesModal
