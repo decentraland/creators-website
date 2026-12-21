@@ -21,6 +21,7 @@ vi.mock('~/lib/builder', async importOriginal => {
     ValidationLimitError: actual.ValidationLimitError,
     isCollectionBusy: actual.isCollectionBusy,
     isReviewConflict: actual.isReviewConflict,
+    isAlreadyApproved: actual.isAlreadyApproved,
     isValidationRunning: actual.isValidationRunning,
     fetchCollectionCuration: vi.fn(),
     fetchCurationCollections: vi.fn(),
@@ -264,7 +265,12 @@ describe('useDisableCollection', () => {
 describe('useRejectCuration on a request approved meanwhile', () => {
   it('reports it as already decided and rereads the review instead of capturing an error', async () => {
     vi.mocked(captureError).mockClear()
-    api.updateCollectionCuration.mockRejectedValueOnce(new BuilderServerError('Already approved', 409))
+    api.updateCollectionCuration.mockRejectedValueOnce(
+      new BuilderServerError("The collection's review was already approved", 409, {
+        id: 'r1',
+        reason: 'already_approved'
+      })
+    )
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
     const invalidate = vi.spyOn(client, 'invalidateQueries')
     const { result } = renderHook(() => useRejectCuration(ADDRESS), {

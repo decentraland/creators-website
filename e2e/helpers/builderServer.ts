@@ -476,7 +476,7 @@ export function createBuilderServer(seed: BuilderSeed = {}) {
           : {}
       // builder-server refuses to reject an approved request: a curator's stale screen after an automatic approval.
       if (changes.status === 'rejected' && current.status === 'approved') {
-        return conflict('The collection curation was already approved')
+        return conflict("The collection's review was already approved", { id: current.id, reason: 'already_approved' })
       }
       const curation = { ...current, ...changes, ...feedback, updated_at: now() }
       setCuration(id, curation)

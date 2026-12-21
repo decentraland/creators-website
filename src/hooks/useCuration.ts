@@ -5,7 +5,7 @@ import { errorCode, track } from '~/lib/analytics'
 import { sendContractTransaction, waitForTransaction, type Session } from '~/lib/auth'
 import {
   isCollectionBusy,
-  isReviewConflict,
+  isAlreadyApproved,
   isValidationRunning,
   ValidationLimitError,
   fetchCollection,
@@ -209,7 +209,7 @@ export function useRejectCuration(address: string | undefined) {
         return await updateCollectionCuration(address, current.collectionId, { status: 'rejected', ...decision })
       } catch (error) {
         // Only a request this curator saw pending can have been decided meanwhile; one opened just now can't.
-        throw current === curation && isReviewConflict(error) ? new AlreadyDecidedError() : error
+        throw current === curation && isAlreadyApproved(error) ? new AlreadyDecidedError() : error
       }
     },
     onSuccess: (curation, { collection, curation: previous, decision }) => {
