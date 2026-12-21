@@ -14,7 +14,8 @@
   &[data-status="rejected"] {
     color: var(--color-err-light);
   }
-  &[data-status="unsupported"] {
+  &[data-status="unsupported"],
+  &[data-status="needs_curator"] {
     color: var(--color-amber);
   }
 }

@@ -14,6 +14,7 @@ export const COLLECTION_EVENT_TYPES = [
   'review.automated_rejected',
   'review.automated_error',
   'review.approval_requested',
+  'review.approval_declined',
   'review.appeal_requested',
   'review.assigned',
   'review.approved',
@@ -70,7 +71,14 @@ export type ValidationItemResult = {
   unsupported?: boolean
   /** Why the item could not be validated. */
   error?: string
+  /** A passed item that keeps the collection from the automatic approval; only reaches the committee. */
+  needsCurator?: NeedsCurator
 }
+
+export type NeedsCuratorKind = 'unjudged' | 'doubted' | 'incomplete'
+
+/** Why a curator approves an item the validator passed: `reason` is the validator's own English text. */
+export type NeedsCurator = { kind: NeedsCuratorKind; reason: string }
 
 export type ValidationVerdict = 'passed' | 'rejected' | 'error'
 
@@ -238,8 +246,18 @@ export const COMMENT_EVENT_TYPE = 'review.comment'
 export const COMMENT_MAX_LENGTH = 2000
 export const NOTE_MAX_LENGTH = 2000
 
-/** Events that say nothing about the review stage: an assignment, a submitted change or a comment leaves it where it was. */
-const STAGE_NEUTRAL_EVENT_TYPES = new Set(['review.assigned', 'changes.submitted', COMMENT_EVENT_TYPE])
+export const APPROVAL_DECLINED_EVENT_TYPE = 'review.approval_declined'
+
+/**
+ * Events that say nothing about the review stage: an assignment, a submitted change, a comment or the server
+ * declining to approve a pass leaves it where it was.
+ */
+const STAGE_NEUTRAL_EVENT_TYPES = new Set([
+  'review.assigned',
+  'changes.submitted',
+  COMMENT_EVENT_TYPE,
+  APPROVAL_DECLINED_EVENT_TYPE
+])
 
 /**
  * An event of a run that only informs the curators. Hand-offs, and the errors written when the server gives up, lack
@@ -338,8 +356,38 @@ export function isServerWorking(events: CollectionEvent[], now = Date.now()): bo
     isValidationInProgress(events) ||
     isInformationalRunInProgress(events) ||
     latest?.type === 'review.approval_requested' ||
-    (latest?.type === 'review.automated_passed' && now - latest.createdAt < APPROVAL_START_WINDOW_MS)
+    (latest?.type === 'review.automated_passed' &&
+      now - latest.createdAt < APPROVAL_START_WINDOW_MS &&
+      !getCuratorApproval(events, latest))
   )
+}
+
+/** Why a pass is left to a curator instead of approved automatically. */
+export type CuratorApproval = {
+  /** The server's refusal, when it declined to approve the pass. */
+  declined?: string
+  /** The passed items the validator left to a person. */
+  items: (ValidationItemResult & { needsCurator: NeedsCurator })[]
+}
+
+/**
+ * Whether the server will not approve this pass by itself, and why: it declined it, or the validator left items to a
+ * curator. `null` for anything else, and always for a creator, who gets neither. `events` newest first.
+ */
+export function getCuratorApproval(
+  events: CollectionEvent[],
+  verdict: Pick<CollectionEvent, 'type' | 'payload'>
+): CuratorApproval | null {
+  if (verdict.type !== 'review.automated_passed') return null
+  const { validationId } = verdict.payload
+  const declined = validationId
+    ? events.find(event => event.type === APPROVAL_DECLINED_EVENT_TYPE && event.payload.validationId === validationId)
+    : undefined
+  const items = (Array.isArray(verdict.payload.items) ? verdict.payload.items : []).filter(
+    (item): item is ValidationItemResult & { needsCurator: NeedsCurator } => item.passed === true && !!item.needsCurator
+  )
+  if (!declined && items.length === 0) return null
+  return { ...(declined && { declined: declined.payload.reason ?? '' }), items }
 }
 
 /** The appeal endpoint answers 409 while the latest event is still the open appeal. */
@@ -420,14 +468,15 @@ export function countFailedItems(items: ValidationItemResult[]): number {
   return items.filter(item => item.passed === false).length
 }
 
-/** A verdict's items split by what a curator should look at first: failures, then undecided, then passes. */
-export function groupVerdictItems<T extends Pick<ValidationItemResult, 'passed'>>(
+/** A verdict's items split by what a curator should look at first: failures, undecided, passes left to a curator, passes. */
+export function groupVerdictItems<T extends Pick<ValidationItemResult, 'passed' | 'needsCurator'>>(
   items: T[]
-): { failed: T[]; unchecked: T[]; passed: T[] } {
+): { failed: T[]; unchecked: T[]; curator: T[]; passed: T[] } {
   return {
     failed: items.filter(item => item.passed === false),
     unchecked: items.filter(item => item.passed === null),
-    passed: items.filter(item => item.passed === true)
+    curator: items.filter(item => item.passed === true && item.needsCurator),
+    passed: items.filter(item => item.passed === true && !item.needsCurator)
   }
 }
 

@@ -26,7 +26,8 @@
     background: var(--color-success-overlay);
     color: var(--color-green);
   }
-  &[data-outcome="unsupported"] {
+  &[data-outcome="unsupported"],
+  &[data-outcome="needs_curator"] {
     background: var(--color-warning-overlay);
     color: var(--color-warning-text);
   }
@@ -193,6 +194,11 @@
   background: var(--color-warning-overlay);
   font-size: 14px;
   color: var(--color-warning-text);
+}
+
+.noteTitle {
+  display: block;
+  font-weight: 600;
 }
 
 .visual {

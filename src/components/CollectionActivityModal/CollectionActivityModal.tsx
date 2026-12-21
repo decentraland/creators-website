@@ -11,6 +11,7 @@ import { type Collection } from '~/lib/collections'
 import {
   type CollectionEvent,
   type ReviewParty,
+  getCuratorApproval,
   getLatestVerdict,
   getVerdictChecks,
   toCuratorVerdict
@@ -32,9 +33,11 @@ type Props = {
   onClose: () => void
 }
 
-/** A run left something for the curator to read: an item it failed or could not check. */
+/** A run left something for the curator to read: an item it failed, could not check or left to a curator. */
 function hasUnpassedItems(event: CollectionEvent): boolean {
-  return Array.isArray(event.payload.items) && event.payload.items.some(item => item.passed !== true)
+  return (
+    Array.isArray(event.payload.items) && event.payload.items.some(item => item.passed !== true || item.needsCurator)
+  )
 }
 
 /** The collection's review timeline, newest first, and the box creators and curators write to each other from. */
@@ -156,7 +159,12 @@ export function CollectionActivityModal({
         )}
       </div>
       {curatorVerdict ? (
-        <AutomatedVerdictModal verdict={curatorVerdict} items={items} onClose={() => setFindingsOf(null)} />
+        <AutomatedVerdictModal
+          verdict={curatorVerdict}
+          declined={getCuratorApproval(query.events ?? [], curatorVerdict)?.declined}
+          items={items}
+          onClose={() => setFindingsOf(null)}
+        />
       ) : (
         findingsOf && (
           <AutomatedIssuesModal

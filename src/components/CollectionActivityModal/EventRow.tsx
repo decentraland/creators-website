@@ -4,6 +4,7 @@ import { useTranslation } from '~/intl'
 import { AutomatedReviewIcon } from '~/components/AutomatedReviewIcon'
 import { ProfileBadge } from '~/components/ProfileBadge'
 import {
+  APPROVAL_DECLINED_EVENT_TYPE,
   COLLECTION_EVENT_TYPES,
   countFailedItems,
   isApprovalFailedHandoff,
@@ -59,7 +60,13 @@ export function EventRow({ event, items, isCurator, onShowFindings }: Props) {
   const { payload } = event
   const reasons = useMemo(() => (payload.rejectionReasons ?? []).filter(isRejectReasonCode), [payload.rejectionReasons])
   // The system's reason, for the curator who takes over; the server sends it to the committee only.
-  const failureDetail = isCurator && isApprovalFailedHandoff(event) ? payload.detail : undefined
+  const failureDetail = !isCurator
+    ? undefined
+    : isApprovalFailedHandoff(event)
+      ? payload.detail
+      : event.type === APPROVAL_DECLINED_EVENT_TYPE
+        ? payload.reason
+        : undefined
   const known = (COLLECTION_EVENT_TYPES as readonly string[]).includes(event.type)
 
   function line() {

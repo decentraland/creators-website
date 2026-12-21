@@ -2238,7 +2238,16 @@
     "status_running": "自动审核进行中…",
     "status_approved": "由自动审核批准",
     "reason_approval_failed": "自动批准失败",
-    "button_running_again": "自动审核进行中，审核员无需等待即可做出决定。点击查看上次结果。"
+    "button_running_again": "自动审核进行中，审核员无需等待即可做出决定。点击查看上次结果。",
+    "curator_group": "需要审核员（{count}）",
+    "banner_needs_curator": "已通过 · 由审核员批准",
+    "status_needs_curator": "已通过 · 由审核员批准",
+    "button_needs_curator": "已通过 · 由审核员批准。点击查看详情。",
+    "needs_curator_kind": {
+      "unjudged": "不在自动审核范围内",
+      "doubted": "AI 请求审核员审核",
+      "incomplete": "批准检查未完成"
+    }
   },
   "activity_modal": {
     "title": "活动记录",
@@ -2284,7 +2293,8 @@
         "automated_passed_informational": "自动审核已通过，由审核员决定",
         "automated_rejected_informational": "自动审核在 {count, plural, other {# 个物品}}中发现了问题，由审核员决定"
       },
-      "review.comment": "发表了评论"
+      "review.comment": "发表了评论",
+      "review.approval_declined": "未自动批准，由审核员批准"
     },
     "show_findings": "显示检查结果",
     "comment": {

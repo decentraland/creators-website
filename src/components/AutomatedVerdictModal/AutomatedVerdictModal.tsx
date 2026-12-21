@@ -25,12 +25,14 @@ type Props = {
   verdict: CuratorVerdict
   /** The creator asked for a curator after the automated review. */
   requestedByCreator?: boolean
+  /** Why the server declined to approve this pass by itself. */
+  declined?: string
   items: Item[]
   onClose: () => void
 }
 
 /** One automated run's results for the curator: failed items open first, the rest folded by outcome. */
-export function AutomatedVerdictModal({ verdict, requestedByCreator = false, items, onClose }: Props) {
+export function AutomatedVerdictModal({ verdict, requestedByCreator = false, declined, items, onClose }: Props) {
   const { t } = useTranslation()
   const intl = useIntl()
   const results = verdict.payload.items
@@ -40,14 +42,17 @@ export function AutomatedVerdictModal({ verdict, requestedByCreator = false, ite
   const byId = useMemo(() => new Map(items.map(item => [item.id, item])), [items])
   // A section only helps tell outcomes apart: one item, or items that all share an outcome, are listed as they are.
   const flat =
-    results.length === 1 || [groups.failed, groups.unchecked, groups.passed].filter(g => g.length).length === 1
+    results.length === 1 ||
+    [groups.failed, groups.unchecked, groups.curator, groups.passed].filter(g => g.length).length === 1
+  const bannerOutcome =
+    outcome === 'passed' && (declined !== undefined || groups.curator.length > 0) ? 'needs_curator' : outcome
 
   const row = (result: ValidationItemResult) => (
     <ItemRow
       key={result.itemId}
       result={result}
       item={byId.get(result.itemId)}
-      defaultOpen={results.length === 1 || result.passed === false}
+      defaultOpen={results.length === 1 || result.passed === false || !!result.needsCurator}
     />
   )
 
@@ -60,9 +65,9 @@ export function AutomatedVerdictModal({ verdict, requestedByCreator = false, ite
       testId="automated-verdict-modal"
     >
       <div className={styles.body}>
-        <div className={styles.banner} data-outcome={outcome} data-testid="automated-verdict-headline">
+        <div className={styles.banner} data-outcome={bannerOutcome} data-testid="automated-verdict-headline">
           <p className={styles.bannerLine}>
-            {outcome === 'passed' ? (
+            {bannerOutcome === 'passed' ? (
               <PassedIcon aria-hidden />
             ) : outcome === 'rejected' ? (
               <IssuesIcon aria-hidden />
@@ -70,16 +75,23 @@ export function AutomatedVerdictModal({ verdict, requestedByCreator = false, ite
               <UncheckedIcon aria-hidden />
             )}
             <span>
-              {outcome === 'passed'
-                ? t('automated_verdict.banner_passed')
-                : outcome === 'rejected' || (failedRun && groups.failed.length > 0)
-                  ? t('automated_verdict.banner_issues', { failed: countFailedItems(results), total: results.length })
-                  : failedRun
-                    ? t('automated_verdict.unchecked_group', { count: groups.unchecked.length })
-                    : t('automated_verdict.status_unsupported')}
+              {bannerOutcome === 'needs_curator'
+                ? t('automated_verdict.banner_needs_curator')
+                : outcome === 'passed'
+                  ? t('automated_verdict.banner_passed')
+                  : outcome === 'rejected' || (failedRun && groups.failed.length > 0)
+                    ? t('automated_verdict.banner_issues', { failed: countFailedItems(results), total: results.length })
+                    : failedRun
+                      ? t('automated_verdict.unchecked_group', { count: groups.unchecked.length })
+                      : t('automated_verdict.status_unsupported')}
             </span>
             <span className={styles.time}>{formatTimeAgo(verdict.createdAt, intl.locale)}</span>
           </p>
+          {bannerOutcome === 'needs_curator' && declined && (
+            <p className={styles.reason} data-testid="automated-verdict-declined">
+              {declined}
+            </p>
+          )}
           {requestedByCreator && (
             <p className={styles.reason} data-testid="automated-verdict-reason">
               {t('automated_verdict.reason_requested')}
@@ -98,6 +110,14 @@ export function AutomatedVerdictModal({ verdict, requestedByCreator = false, ite
                     {t('automated_verdict.unchecked_group', { count: groups.unchecked.length })}
                   </summary>
                   <div className={styles.groupItems}>{groups.unchecked.map(row)}</div>
+                </details>
+              )}
+              {groups.curator.length > 0 && (
+                <details className={styles.group} open data-testid="automated-verdict-curator">
+                  <summary className={styles.groupSummary}>
+                    {t('automated_verdict.curator_group', { count: groups.curator.length })}
+                  </summary>
+                  <div className={styles.groupItems}>{groups.curator.map(row)}</div>
                 </details>
               )}
               {groups.passed.length > 0 && (
@@ -133,8 +153,17 @@ function ItemRow({ result, item, defaultOpen }: RowProps) {
     [result.visualSummary]
   )
   const thumbnail = item?.contents[item.thumbnail]
-  const outcome = result.passed === true ? 'passed' : result.passed === false ? 'failed' : 'unchecked'
-  const unchecked = t(result.unsupported ? 'findings.item_unsupported' : 'findings.item_unchecked')
+  const outcome =
+    result.passed === true
+      ? result.needsCurator
+        ? 'needs_curator'
+        : 'passed'
+      : result.passed === false
+        ? 'failed'
+        : 'unchecked'
+  const unchecked = result.needsCurator
+    ? t(`automated_verdict.needs_curator_kind.${result.needsCurator.kind}`)
+    : t(result.unsupported ? 'findings.item_unsupported' : 'findings.item_unchecked')
   const testId = `automated-verdict-items-${result.itemId}`
 
   const error = result.passed === null ? result.error : undefined
@@ -150,7 +179,7 @@ function ItemRow({ result, item, defaultOpen }: RowProps) {
         {item?.name ?? t('findings.unknown_item', { id: result.itemId.slice(0, 8) })}
       </span>
       <span className={styles.status} data-testid={`${testId}-status`}>
-        {outcome === 'unchecked' ? (
+        {outcome === 'unchecked' || outcome === 'needs_curator' ? (
           <span className={styles.count} data-kind="unchecked" title={unchecked} aria-label={unchecked}>
             <UncheckedIcon fontSize="small" />
           </span>
@@ -208,6 +237,12 @@ function ItemRow({ result, item, defaultOpen }: RowProps) {
       <summary className={styles.itemSummary}>{summary}</summary>
       <div className={styles.itemBody}>
         {error && <p className={styles.note}>{t('findings.item_error', { error })}</p>}
+        {result.needsCurator && (
+          <p className={styles.note} data-testid={`${testId}-needs-curator`}>
+            <span className={styles.noteTitle}>{unchecked}</span>
+            {result.needsCurator.reason}
+          </p>
+        )}
         {visualRows.length > 0 && (
           <div className={styles.visual} data-testid="automated-verdict-items-visual-summary">
             <span className={styles.visualTitle}>{t('findings.visual_summary')}</span>

@@ -251,6 +251,12 @@
   gap: 6px;
 }
 
+.automated {
+  /* Above the row's stretched link, so the tooltip gets the hover and the tap. */
+  position: relative;
+  display: inline-flex;
+}
+
 .replied {
   /* Above the row's stretched link, so the tooltip gets the hover and the tap. */
   position: relative;

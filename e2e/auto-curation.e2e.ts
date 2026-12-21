@@ -299,6 +299,78 @@ describe('automated review', () => {
     await page.waitForSelector('[data-testid="review-action-approve"]:not([aria-disabled])')
   })
 
+  describe('a pass a curator approves', () => {
+    const emoteItem = publishedItem(collection, 1, {
+      is_approved: false,
+      name: 'Dance',
+      local_content_hash: 'bafydance'
+    })
+    const passed = (itemId: string, contentHash: string, needsCurator?: Record<string, string>) => ({
+      itemId,
+      contentHash,
+      passed: true,
+      findings: [],
+      ...(needsCurator && { needsCurator })
+    })
+    const pass = event('review.automated_passed', minutesAgo(15), {
+      validationId: 'v1',
+      verdict: 'passed',
+      items: [
+        passed(hat.id, 'bafyhat'),
+        passed(emoteItem.id, 'bafydance', { kind: 'unjudged', reason: 'no check listens to the sound' })
+      ]
+    })
+    const declined = event(
+      'review.approval_declined',
+      minutesAgo(14),
+      { validationId: 'v1', reason: 'The daily limit of automatic approvals was reached' },
+      'system'
+    )
+    const seed = (committee: string[]) => ({
+      // A curator reviews someone else's collection.
+      collections: [committee.length ? { ...collection, eth_address: '0x' + '22'.repeat(20) } : collection],
+      items: [hat, emoteItem],
+      curations: [curation({})],
+      events: [start, pass, declined],
+      committee
+    })
+
+    it('tells the curator why it was not approved automatically', async () => {
+      app = await launchApp({ path: '/curation', builder: seed([TEST_ADDRESS]), flags: FLAGS })
+      const { page } = app
+
+      await clickTestId(page, 'curation-row-automated-trigger', 30_000)
+      const listTip = await waitForTestId(page, 'curation-row-automated')
+      expect(await listTip.evaluate(el => el.textContent)).toContain('Passed · a curator approves it')
+      expect(await listTip.evaluate(el => el.textContent)).toContain('daily limit')
+
+      await page.goto(
+        page.url().replace(/\/curation.*$/, `/collections/editor?collection=${collection.id}&reviewing=true`)
+      )
+      const chip = await waitForTestId(page, 'review-automated-verdict', 30_000)
+      expect(await chip.evaluate(el => el.getAttribute('data-status'))).toBe('needs_curator')
+      await clickTestId(page, 'review-automated-verdict')
+      const headline = await waitForTestId(page, 'automated-verdict-headline')
+      expect(await headline.evaluate(el => el.textContent)).toContain('Passed · a curator approves it')
+      expect(await headline.evaluate(el => el.textContent)).toContain('daily limit')
+      const reason = await waitForTestId(page, `automated-verdict-items-${emoteItem.id}-needs-curator`)
+      expect(await reason.evaluate(el => el.textContent)).toBe(
+        'Not covered by the automated reviewno check listens to the sound'
+      )
+    })
+
+    it('shows the creator nothing of it', async () => {
+      app = await launchApp({ path: `/collections/${collection.id}`, builder: seed([]), flags: FLAGS })
+      const { page } = app
+
+      await waitForTestId(page, 'review-notice', 30_000)
+      const text = await page.evaluate(() => document.body.textContent ?? '')
+      expect(text).not.toContain('a curator approves it')
+      expect(text).not.toContain('daily limit')
+      expect(text).not.toContain('no check listens')
+    })
+  })
+
   it("lets a curator read the validator's verdict on an appeal and reject with reasons", async () => {
     const appeal = event('review.appeal_requested', minutesAgo(5), { note: '' }, 'creator')
     const builder = {
