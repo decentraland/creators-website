@@ -2240,9 +2240,9 @@
     "reason_approval_failed": "自动批准失败",
     "button_running_again": "自动审核进行中，审核员无需等待即可做出决定。点击查看上次结果。",
     "curator_group": "需要审核员（{count}）",
-    "banner_needs_curator": "已通过 · 由审核员批准",
-    "status_needs_curator": "已通过 · 由审核员批准",
-    "button_needs_curator": "已通过 · 由审核员批准。点击查看详情。",
+    "banner_passed_curator": "已通过 · 由审核员批准",
+    "status_passed_curator": "已通过 · 由审核员批准",
+    "button_passed_curator": "已通过 · 由审核员批准。点击查看详情。",
     "needs_curator_kind": {
       "unjudged": "不在自动审核范围内",
       "doubted": "AI 请求审核员审核",

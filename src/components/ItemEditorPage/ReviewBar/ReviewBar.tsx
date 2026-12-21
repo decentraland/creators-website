@@ -123,7 +123,7 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
     () => (events && automatedVerdict ? getCuratorApproval(events, automatedVerdict) : null),
     [events, automatedVerdict]
   )
-  const automatedStatus = automatedRunning ? 'running' : curatorApproval ? 'needs_curator' : automatedVerdict?.outcome
+  const automatedStatus = automatedRunning ? 'running' : curatorApproval ? 'passed_curator' : automatedVerdict?.outcome
   const canOpenVerdict = informing ? !!automatedVerdict : !automatedRunning
   const autoApproving = stage === ReviewStage.AUTO_APPROVING
   const failedApproval = useMemo(() => {
@@ -292,7 +292,7 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
               <Tooltip
                 content={[
                   t(`automated_verdict.button_${informing && canOpenVerdict ? 'running_again' : automatedStatus}`),
-                  automatedStatus === 'needs_curator' && curatorApproval?.declined
+                  automatedStatus === 'passed_curator' && curatorApproval?.declined
                 ]
                   .filter(Boolean)
                   .join('\n')}

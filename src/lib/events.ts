@@ -371,8 +371,8 @@ export type CuratorApproval = {
 }
 
 /**
- * Whether the server will not approve this pass by itself, and why: it declined it, or the validator left items to a
- * curator. `null` for anything else, and always for a creator, who gets neither. `events` newest first.
+ * Why the server will not approve this pass by itself: it declined it, or the validator left items to a curator.
+ * `null` otherwise, and always for a creator, who gets neither.
  */
 export function getCuratorApproval(
   events: CollectionEvent[],

@@ -348,7 +348,7 @@ describe('automated review', () => {
         page.url().replace(/\/curation.*$/, `/collections/editor?collection=${collection.id}&reviewing=true`)
       )
       const chip = await waitForTestId(page, 'review-automated-verdict', 30_000)
-      expect(await chip.evaluate(el => el.getAttribute('data-status'))).toBe('needs_curator')
+      expect(await chip.evaluate(el => el.getAttribute('data-status'))).toBe('passed_curator')
       await clickTestId(page, 'review-automated-verdict')
       const headline = await waitForTestId(page, 'automated-verdict-headline')
       expect(await headline.evaluate(el => el.textContent)).toContain('Passed · a curator approves it')

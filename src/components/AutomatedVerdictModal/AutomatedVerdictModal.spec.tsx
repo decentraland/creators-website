@@ -56,7 +56,7 @@ describe('AutomatedVerdictModal', () => {
     expect(group.compareDocumentPosition(screen.getByTestId('automated-verdict-passed'))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
     )
-    expect(screen.getByTestId('automated-verdict-headline')).toHaveAttribute('data-outcome', 'needs_curator')
+    expect(screen.getByTestId('automated-verdict-headline')).toHaveAttribute('data-outcome', 'passed_curator')
     expect(screen.getByTestId('automated-verdict-headline')).toHaveTextContent('Passed · a curator approves it')
   })
 

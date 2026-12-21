@@ -45,7 +45,7 @@ export function AutomatedVerdictModal({ verdict, requestedByCreator = false, dec
     results.length === 1 ||
     [groups.failed, groups.unchecked, groups.curator, groups.passed].filter(g => g.length).length === 1
   const bannerOutcome =
-    outcome === 'passed' && (declined !== undefined || groups.curator.length > 0) ? 'needs_curator' : outcome
+    outcome === 'passed' && (declined !== undefined || groups.curator.length > 0) ? 'passed_curator' : outcome
 
   const row = (result: ValidationItemResult) => (
     <ItemRow
@@ -75,8 +75,8 @@ export function AutomatedVerdictModal({ verdict, requestedByCreator = false, dec
               <UncheckedIcon aria-hidden />
             )}
             <span>
-              {bannerOutcome === 'needs_curator'
-                ? t('automated_verdict.banner_needs_curator')
+              {bannerOutcome === 'passed_curator'
+                ? t('automated_verdict.banner_passed_curator')
                 : outcome === 'passed'
                   ? t('automated_verdict.banner_passed')
                   : outcome === 'rejected' || (failedRun && groups.failed.length > 0)
@@ -87,7 +87,7 @@ export function AutomatedVerdictModal({ verdict, requestedByCreator = false, dec
             </span>
             <span className={styles.time}>{formatTimeAgo(verdict.createdAt, intl.locale)}</span>
           </p>
-          {bannerOutcome === 'needs_curator' && declined && (
+          {bannerOutcome === 'passed_curator' && declined && (
             <p className={styles.reason} data-testid="automated-verdict-declined">
               {declined}
             </p>
@@ -156,7 +156,7 @@ function ItemRow({ result, item, defaultOpen }: RowProps) {
   const outcome =
     result.passed === true
       ? result.needsCurator
-        ? 'needs_curator'
+        ? 'passed_curator'
         : 'passed'
       : result.passed === false
         ? 'failed'
@@ -179,7 +179,7 @@ function ItemRow({ result, item, defaultOpen }: RowProps) {
         {item?.name ?? t('findings.unknown_item', { id: result.itemId.slice(0, 8) })}
       </span>
       <span className={styles.status} data-testid={`${testId}-status`}>
-        {outcome === 'unchecked' || outcome === 'needs_curator' ? (
+        {outcome === 'unchecked' || outcome === 'passed_curator' ? (
           <span className={styles.count} data-kind="unchecked" title={unchecked} aria-label={unchecked}>
             <UncheckedIcon fontSize="small" />
           </span>

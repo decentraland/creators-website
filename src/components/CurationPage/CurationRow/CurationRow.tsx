@@ -81,7 +81,7 @@ export function CurationRow({ collection, curation, address, onAssign }: Props) 
         ? 'passed'
         : pending && verdict
           ? curatorApproval
-            ? 'needs_curator'
+            ? 'passed_curator'
             : verdict.outcome
           : null
   const creatorReplied = useMemo(() => !!recent.data && getAwaitedReply(recent.data) === 'curator', [recent.data])
@@ -139,7 +139,7 @@ export function CurationRow({ collection, curation, address, onAssign }: Props) 
                     t(`automated_verdict.status_${approvedAutomatically ? 'approved' : automatedStatus}`),
                     stage === ReviewStage.APPEALED && t('automated_verdict.reason_requested'),
                     approvalFailed && t('automated_verdict.reason_approval_failed'),
-                    automatedStatus === 'needs_curator' && curatorApproval?.declined
+                    automatedStatus === 'passed_curator' && curatorApproval?.declined
                   ]
                     .filter(Boolean)
                     .join('\n')}

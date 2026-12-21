@@ -2240,9 +2240,9 @@
     "reason_approval_failed": "La aprobación automática falló",
     "button_running_again": "Revisión automática en curso, un curador puede decidir sin esperarla. Haz clic para ver el último resultado.",
     "curator_group": "Necesita un curador ({count})",
-    "banner_needs_curator": "Pasó · la aprueba un curador",
-    "status_needs_curator": "Pasó · la aprueba un curador",
-    "button_needs_curator": "Pasó · la aprueba un curador. Haz clic para ver los detalles.",
+    "banner_passed_curator": "Pasó · la aprueba un curador",
+    "status_passed_curator": "Pasó · la aprueba un curador",
+    "button_passed_curator": "Pasó · la aprueba un curador. Haz clic para ver los detalles.",
     "needs_curator_kind": {
       "unjudged": "No lo cubre la revisión automática",
       "doubted": "La IA pidió un curador",

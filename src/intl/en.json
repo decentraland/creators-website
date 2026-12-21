@@ -2240,9 +2240,9 @@
     "reason_approval_failed": "The automatic approval failed",
     "button_running_again": "Automated review running, a curator can decide without waiting for it. Click to see the last result.",
     "curator_group": "Needs a curator ({count})",
-    "banner_needs_curator": "Passed · a curator approves it",
-    "status_needs_curator": "Passed · a curator approves it",
-    "button_needs_curator": "Passed · a curator approves it. Click to see the details.",
+    "banner_passed_curator": "Passed · a curator approves it",
+    "status_passed_curator": "Passed · a curator approves it",
+    "button_passed_curator": "Passed · a curator approves it. Click to see the details.",
     "needs_curator_kind": {
       "unjudged": "Not covered by the automated review",
       "doubted": "The AI asked for a curator",

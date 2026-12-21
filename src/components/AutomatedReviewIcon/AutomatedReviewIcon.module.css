@@ -15,7 +15,7 @@
     color: var(--color-err-light);
   }
   &[data-status="unsupported"],
-  &[data-status="needs_curator"] {
+  &[data-status="passed_curator"] {
     color: var(--color-amber);
   }
 }

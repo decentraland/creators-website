@@ -27,7 +27,7 @@
     color: var(--color-green);
   }
   &[data-outcome="unsupported"],
-  &[data-outcome="needs_curator"] {
+  &[data-outcome="passed_curator"] {
     background: var(--color-warning-overlay);
     color: var(--color-warning-text);
   }
