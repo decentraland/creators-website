@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AlreadyDecidedError, BuilderServerError } from '~/lib/builder'
+import { AlreadyDecidedError } from '~/lib/alreadyDecided'
+import { BuilderServerError } from '~/lib/builder'
 import { HttpError } from '~/lib/http'
 import { setErrorForwarder } from '~/lib/monitoring'
 import { NAME_ALREADY_IN_USE_ERROR } from '~/lib/nameTaken'

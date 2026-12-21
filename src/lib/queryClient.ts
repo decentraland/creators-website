@@ -1,5 +1,5 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
-import { AlreadyDecidedError } from '~/lib/builder'
+import { AlreadyDecidedError } from '~/lib/alreadyDecided'
 import { HttpError } from '~/lib/http'
 import { captureError } from '~/lib/monitoring'
 import { isNameTakenError } from '~/lib/nameTaken'

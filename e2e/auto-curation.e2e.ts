@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { publishedCollection, publishedItem } from './fixtures'
 import { launchApp, type App } from './helpers/app'
 import { type RemoteCollectionEventRow, type RemoteCurationRow } from './helpers/builderServer'
-import { clickTestId, isShown, waitForTestId } from './helpers/dom'
+import { clickTestId, isShown, waitForTestId, waitForText } from './helpers/dom'
 import { TEST_ADDRESS } from './helpers/session'
 
 let app: App | undefined
@@ -343,6 +343,51 @@ describe('automated review', () => {
     expect(stored?.status).toBe('rejected')
     expect(stored?.rejection_reasons).toEqual(['thumbnail'])
     expect(stored?.rejection_message ?? null).toBeNull()
+  })
+
+  it('catches up when the request was approved automatically while the curator wrote the rejection', async () => {
+    const pending = curation({ assignee: TEST_ADDRESS, created_at: minutesAgo(5), updated_at: minutesAgo(5) })
+    const appeal = event('review.appeal_requested', minutesAgo(5), { note: '' }, 'creator')
+    const builder = {
+      collections: [{ ...collection, eth_address: '0x' + '22'.repeat(20) }],
+      items: [hat],
+      curations: [pending],
+      events: [start, rejection, appeal],
+      committee: [TEST_ADDRESS]
+    }
+    app = await launchApp({
+      path: `/collections/editor?collection=${collection.id}&reviewing=true`,
+      builder,
+      flags: FLAGS
+    })
+    const { page } = app
+
+    await waitForTestId(page, 'review-bar', 30_000)
+    await page.waitForFunction(
+      () => !document.querySelector<HTMLButtonElement>('[data-testid="review-action-reject"]')?.disabled
+    )
+    await clickTestId(page, 'review-action-reject')
+    await waitForTestId(page, 'reject-curation-modal')
+    await clickTestId(page, 'reject-reasons')
+    await clickTestId(page, 'reject-reasons-option-clipping')
+    await clickTestId(page, 'reject-reasons')
+
+    const row = app.builder.collections.get(collection.id)!
+    row.is_approved = true
+    row.curation_status = 'approved'
+    app.builder.curations.set(collection.id, { ...pending, status: 'approved', updated_at: new Date().toISOString() })
+
+    await clickTestId(page, 'reject-curation-confirm')
+    await waitForText(page, `${collection.name} was already approved`)
+    await page.waitForFunction(() => !document.querySelector('[data-testid="reject-curation-modal"]'))
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('[data-testid="review-bar"] [data-testid="curation-state"]')
+          ?.getAttribute('data-state') === 'approved',
+      { timeout: 15_000 }
+    )
+    expect(app.builder.curations.get(collection.id)?.status).toBe('approved')
   })
 
   it("opens the activity from a curator's request for fixes and carries the creator's written answer to the timeline", async () => {

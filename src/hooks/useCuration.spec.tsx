@@ -18,7 +18,6 @@ vi.mock('~/lib/builder', async importOriginal => {
   return {
     ...api,
     BuilderServerError: actual.BuilderServerError,
-    AlreadyDecidedError: actual.AlreadyDecidedError,
     ValidationLimitError: actual.ValidationLimitError,
     isCollectionBusy: actual.isCollectionBusy,
     isReviewConflict: actual.isReviewConflict,
@@ -276,5 +275,6 @@ describe('useRejectCuration on a request approved meanwhile', () => {
     expect(captureError).not.toHaveBeenCalled()
     expect(invalidate).toHaveBeenCalledWith({ queryKey: collectionCurationKey(ADDRESS, 'c1') })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: collectionEventsKey(ADDRESS, 'c1') })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['collection', ADDRESS, 'c1'] })
   })
 })

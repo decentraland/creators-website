@@ -28,14 +28,6 @@ export function isCollectionBusy(error: unknown): boolean {
   )
 }
 
-/** builder-server refused the rejection: the request was decided meanwhile (approved automatically on a stale screen). */
-export class AlreadyDecidedError extends Error {
-  constructor() {
-    super('The review request was already decided')
-    this.name = 'AlreadyDecidedError'
-  }
-}
-
 /** Today's automated reviews are spent: the creator waits for tomorrow or asks a curator. */
 export class ValidationLimitError extends BuilderServerError {
   constructor(error: BuilderServerError) {

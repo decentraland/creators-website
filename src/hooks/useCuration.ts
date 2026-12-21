@@ -4,7 +4,6 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClie
 import { errorCode, track } from '~/lib/analytics'
 import { sendContractTransaction, waitForTransaction, type Session } from '~/lib/auth'
 import {
-  AlreadyDecidedError,
   isCollectionBusy,
   isReviewConflict,
   isValidationRunning,
@@ -20,6 +19,7 @@ import { type Collection } from '~/lib/collections'
 import { buildSetApprovedCall } from '~/lib/collectionApproval'
 import { APPROVAL_INDEX_TIMEOUT_MS, waitForIndexer } from '~/lib/approveCollection'
 import { orderCurators, wasReviewedAfter, type CollectionCuration, type CurationFilters } from '~/lib/curation'
+import { AlreadyDecidedError } from '~/lib/alreadyDecided'
 import { shortenAddress } from '~/lib/address'
 import { type RejectReasonCode } from '~/lib/events'
 import { captureError } from '~/lib/monitoring'
@@ -208,7 +208,8 @@ export function useRejectCuration(address: string | undefined) {
       try {
         return await updateCollectionCuration(address, current.collectionId, { status: 'rejected', ...decision })
       } catch (error) {
-        throw isReviewConflict(error) ? new AlreadyDecidedError() : error
+        // Only a request this curator saw pending can have been decided meanwhile; one opened just now can't.
+        throw current === curation && isReviewConflict(error) ? new AlreadyDecidedError() : error
       }
     },
     onSuccess: (curation, { collection, curation: previous, decision }) => {
