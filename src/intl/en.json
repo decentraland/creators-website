@@ -2246,7 +2246,8 @@
     "needs_curator_kind": {
       "unjudged": "Not covered by the automated review",
       "doubted": "The AI asked for a curator",
-      "incomplete": "The approval check did not finish"
+      "incomplete": "The approval check did not finish",
+      "other": "Needs a curator"
     }
   },
   "activity_modal": {

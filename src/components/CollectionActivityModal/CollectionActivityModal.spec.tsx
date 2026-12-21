@@ -276,6 +276,17 @@ describe('CollectionActivityModal', () => {
     expect(screen.getByTestId('activity-failure-detail')).toHaveTextContent('Rescue 0xabc reverted')
   })
 
+  it("tells curators only why the server didn't approve a pass", () => {
+    state.events = [event('review.approval_declined', 'system', { validationId: 'v1', reason: 'Daily limit reached' })]
+    renderModal('creator')
+    expect(screen.queryByTestId('activity-line')).toBeNull()
+    cleanup()
+    state.isCurator = true
+    renderModal('curator')
+    expect(screen.getByTestId('activity-line')).toHaveTextContent('Not approved automatically, a curator approves it')
+    expect(screen.getByTestId('activity-failure-detail')).toHaveTextContent('Daily limit reached')
+  })
+
   it('says a curator decides after an informational run', () => {
     state.events = [
       event('review.automated_passed', 'validator', { informational: true, verdict: 'passed', items: [] }),

@@ -9,6 +9,7 @@ import { useCommittee } from '~/hooks/useCommittee'
 import { track } from '~/lib/analytics'
 import { type Collection } from '~/lib/collections'
 import {
+  APPROVAL_DECLINED_EVENT_TYPE,
   type CollectionEvent,
   type ReviewParty,
   getCuratorApproval,
@@ -54,10 +55,15 @@ export function CollectionActivityModal({
   const query = useCollectionEvents(address, collection)
   const { isLoading, isAvailable, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage, refetch } =
     query
-  // The approval's start says nothing a creator acts on: its end, approved or failed, has its own row.
+  // The approval's start says nothing a creator acts on: its end, approved or failed, has its own row. A refusal to
+  // approve is the committee's alone.
   const events = useMemo(
-    () => (query.events ?? []).filter(event => event.type !== 'review.approval_requested'),
-    [query.events]
+    () =>
+      (query.events ?? []).filter(
+        event =>
+          event.type !== 'review.approval_requested' && (isCurator || event.type !== APPROVAL_DECLINED_EVENT_TYPE)
+      ),
+    [query.events, isCurator]
   )
   // A failed "Load more" keeps what is loaded on screen; only a failed first page empties the modal.
   const isError = query.isError && !isFetchNextPageError

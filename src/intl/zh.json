@@ -2246,7 +2246,8 @@
     "needs_curator_kind": {
       "unjudged": "不在自动审核范围内",
       "doubted": "AI 请求审核员审核",
-      "incomplete": "批准检查未完成"
+      "incomplete": "批准检查未完成",
+      "other": "需要审核员"
     }
   },
   "activity_modal": {

@@ -68,6 +68,13 @@ describe('AutomatedVerdictModal', () => {
     )
   })
 
+  it('labels a kind it does not know yet generically', () => {
+    renderModal([passed('a', { kind: 'newer' as never, reason: 'something new' })])
+    expect(screen.getByTestId('automated-verdict-items-a-needs-curator')).toHaveTextContent(
+      'Needs a curatorsomething new'
+    )
+  })
+
   it('reads a plain pass as passed', () => {
     renderModal([passed('a'), passed('b')])
     expect(screen.getByTestId('automated-verdict-headline')).toHaveAttribute('data-outcome', 'passed')

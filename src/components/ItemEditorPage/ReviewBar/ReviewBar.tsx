@@ -123,7 +123,12 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
     () => (events && automatedVerdict ? getCuratorApproval(events, automatedVerdict) : null),
     [events, automatedVerdict]
   )
-  const automatedStatus = automatedRunning ? 'running' : curatorApproval ? 'passed_curator' : automatedVerdict?.outcome
+  // Once a curator decided, the pass no longer waits for one.
+  const automatedStatus = automatedRunning
+    ? 'running'
+    : curation?.status === 'pending' && curatorApproval
+      ? 'passed_curator'
+      : automatedVerdict?.outcome
   const canOpenVerdict = informing ? !!automatedVerdict : !automatedRunning
   const autoApproving = stage === ReviewStage.AUTO_APPROVING
   const failedApproval = useMemo(() => {

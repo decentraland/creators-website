@@ -359,7 +359,7 @@ describe('automated review', () => {
       )
     })
 
-    it('shows the creator nothing of it', async () => {
+    it('keeps it from the creator, as the server does', async () => {
       app = await launchApp({ path: `/collections/${collection.id}`, builder: seed([]), flags: FLAGS })
       const { page } = app
 

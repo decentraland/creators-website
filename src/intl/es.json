@@ -2246,7 +2246,8 @@
     "needs_curator_kind": {
       "unjudged": "No lo cubre la revisión automática",
       "doubted": "La IA pidió un curador",
-      "incomplete": "La comprobación de aprobación no terminó"
+      "incomplete": "La comprobación de aprobación no terminó",
+      "other": "Necesita un curador"
     }
   },
   "activity_modal": {

@@ -13,6 +13,7 @@ import { getContentsStorageUrl } from '~/lib/builder'
 import {
   countFailedItems,
   groupVerdictItems,
+  isNeedsCuratorKind,
   toCuratorIssues,
   type CuratorVerdict,
   type ValidationItemResult
@@ -162,7 +163,9 @@ function ItemRow({ result, item, defaultOpen }: RowProps) {
         ? 'failed'
         : 'unchecked'
   const unchecked = result.needsCurator
-    ? t(`automated_verdict.needs_curator_kind.${result.needsCurator.kind}`)
+    ? t(
+        `automated_verdict.needs_curator_kind.${isNeedsCuratorKind(result.needsCurator.kind) ? result.needsCurator.kind : 'other'}`
+      )
     : t(result.unsupported ? 'findings.item_unsupported' : 'findings.item_unchecked')
   const testId = `automated-verdict-items-${result.itemId}`
 

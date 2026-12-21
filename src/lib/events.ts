@@ -75,7 +75,13 @@ export type ValidationItemResult = {
   needsCurator?: NeedsCurator
 }
 
-export type NeedsCuratorKind = 'unjudged' | 'doubted' | 'incomplete'
+const NEEDS_CURATOR_KINDS = ['unjudged', 'doubted', 'incomplete'] as const
+export type NeedsCuratorKind = (typeof NEEDS_CURATOR_KINDS)[number]
+
+/** A kind a newer validator sends before this site knows it reads as the generic one. */
+export function isNeedsCuratorKind(value: unknown): value is NeedsCuratorKind {
+  return typeof value === 'string' && (NEEDS_CURATOR_KINDS as readonly string[]).includes(value)
+}
 
 /** Why a curator approves an item the validator passed: `reason` is the validator's own English text. */
 export type NeedsCurator = { kind: NeedsCuratorKind; reason: string }
