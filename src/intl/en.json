@@ -2100,7 +2100,7 @@
     "notice": {
       "automated_reviewing": "We're running an automated review of your collection. This usually takes a few minutes.",
       "awaiting_curator": "Automated review passed. Your collection is now waiting for a curator's review.",
-      "awaiting_curator_items": "Automated review passed. Some items need a curator's review, so your collection is now waiting for one.",
+      "awaiting_curator_items": "Automated review passed. Some items need a curator's review, which may take up to 48 hours.",
       "human_review": "A curator will review your collection.",
       "needs_curator": "The automated review couldn't run on your collection. It's now waiting for a curator's review.",
       "rejected_by_validator": "The automated review found issues in your items. Fix them and review again, or ask a curator to review your collection.",
