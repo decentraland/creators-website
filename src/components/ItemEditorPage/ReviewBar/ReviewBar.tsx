@@ -245,12 +245,13 @@ export function ReviewBar({ session, collection, items, onSelectItem }: Props) {
 
   // An approval landing while the rejection form is open (e.g. an automatic one) ends the review: sending the form
   // would reject a live collection.
-  const approvedMeanwhile = dialog === 'reject' && curation?.status === 'approved' && !reject.isPending
+  const rejecting = dialog === 'reject' || takeOver === ReviewAction.REJECT
+  const approvedMeanwhile = rejecting && curation?.status === 'approved' && !reject.isPending
   useEffect(() => {
     if (!approvedMeanwhile) return
     showToast(t('item_editor.review.reject.already_approved', { collection: collection.name }), { type: 'warn' })
-    setDialog(null)
-    reject.reset()
+    setTakeOver(null)
+    closeDialog()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per approval, not per render of its inputs
   }, [approvedMeanwhile])
 
