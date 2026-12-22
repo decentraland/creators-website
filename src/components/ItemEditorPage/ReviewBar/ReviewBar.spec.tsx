@@ -106,7 +106,7 @@ const error = (message: string): ValidationIssue => ({ code: 'c', severity: Vali
 const warning = (message: string): ValidationIssue => ({ code: 'c', severity: ValidationSeverity.WARNING, message })
 
 function renderBar(collection: Collection = base, barItems: Item[] = items) {
-  render(
+  return render(
     <TranslationProvider>
       <MemoryRouter>
         <ReviewBar session={session} collection={collection} items={barItems} onSelectItem={state.selectItem} />
@@ -184,6 +184,24 @@ describe('ReviewBar', () => {
     fireEvent.click(screen.getByTestId('assign-continue'))
     fireEvent.click(screen.getByTestId('review-reject-confirm'))
     expect(state.reject).toHaveBeenCalledWith({ collection: base, curation: null }, expect.anything())
+  })
+
+  it('closes the rejection form when the collection gets approved meanwhile, so it cannot be sent', () => {
+    state.autoCuration = false
+    state.curation = { status: 'pending', assignee: '0xme', createdAt: 1, updatedAt: 1 } as CollectionCuration
+    const { rerender } = renderBar()
+    fireEvent.click(screen.getByTestId('review-action-reject'))
+    expect(screen.getByTestId('review-reject-confirm')).toBeInTheDocument()
+    state.curation = { status: 'approved', assignee: '0xme', createdAt: 1, updatedAt: 2 } as CollectionCuration
+    rerender(
+      <TranslationProvider>
+        <MemoryRouter>
+          <ReviewBar session={session} collection={base} items={items} onSelectItem={state.selectItem} />
+        </MemoryRouter>
+      </TranslationProvider>
+    )
+    expect(screen.queryByTestId('review-reject-confirm')).not.toBeInTheDocument()
+    expect(state.reject).not.toHaveBeenCalled()
   })
 
   it('points the curator to the forum post to explain a rejection', () => {

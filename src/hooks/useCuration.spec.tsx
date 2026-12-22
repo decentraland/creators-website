@@ -284,3 +284,30 @@ describe('useRejectCuration on a request approved meanwhile', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['collection', ADDRESS, 'c1'] })
   })
 })
+
+describe('useRejectCuration on an approved collection', () => {
+  it('reports an approval already on screen as decided without opening a request to reject', async () => {
+    api.pushCollectionCuration.mockClear()
+    api.updateCollectionCuration.mockClear()
+    const { result } = renderHook(() => useRejectCuration(ADDRESS), { wrapper })
+    const approved = { ...pending, status: 'approved' as const }
+    const error = await act(() => result.current.mutateAsync({ collection, curation: approved }).catch(e => e))
+    expect(error).toBeInstanceOf(AlreadyDecidedError)
+    expect(api.pushCollectionCuration).not.toHaveBeenCalled()
+    expect(api.updateCollectionCuration).not.toHaveBeenCalled()
+  })
+
+  it('reports it as decided when builder-server refuses the new request because of the approval', async () => {
+    api.updateCollectionCuration.mockClear()
+    api.pushCollectionCuration.mockRejectedValueOnce(
+      new BuilderServerError("The collection's review was already approved", 409, {
+        id: 'c1',
+        reason: 'already_approved'
+      })
+    )
+    const { result } = renderHook(() => useRejectCuration(ADDRESS), { wrapper })
+    const error = await act(() => result.current.mutateAsync({ collection, curation: null }).catch(e => e))
+    expect(error).toBeInstanceOf(AlreadyDecidedError)
+    expect(api.updateCollectionCuration).not.toHaveBeenCalled()
+  })
+})

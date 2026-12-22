@@ -200,8 +200,14 @@ export function useRejectCuration(address: string | undefined) {
     mutationFn: async ({ collection, curation, decision }: RejectVariables) => {
       if (!address) throw new Error('Wallet disconnected')
       let current = curation
+      // Rejecting an approved collection would open a request only to reject it: the approval came first.
+      if (current?.status === 'approved') throw new AlreadyDecidedError()
       if (current?.status !== 'pending') {
-        current = await pushCollectionCuration(address, collection.id)
+        try {
+          current = await pushCollectionCuration(address, collection.id)
+        } catch (error) {
+          throw isAlreadyApproved(error) ? new AlreadyDecidedError() : error
+        }
         // Kept even if the PATCH below fails, so a retry patches this request instead of opening another.
         store(current)
       }
