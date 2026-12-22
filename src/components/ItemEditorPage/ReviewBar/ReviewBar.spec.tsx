@@ -10,6 +10,7 @@ import { ValidationSeverity, type ValidationIssue } from '~/lib/validation'
 import { type CollectionCuration } from '~/lib/curation'
 import { type CollectionEvent } from '~/lib/events'
 import { ItemSyncStatus } from '~/lib/itemSync'
+import { useNotifications } from '~/lib/notifications'
 import { ReviewBar } from './ReviewBar'
 
 const state = vi.hoisted(() => ({
@@ -106,7 +107,7 @@ const error = (message: string): ValidationIssue => ({ code: 'c', severity: Vali
 const warning = (message: string): ValidationIssue => ({ code: 'c', severity: ValidationSeverity.WARNING, message })
 
 function renderBar(collection: Collection = base, barItems: Item[] = items) {
-  render(
+  return render(
     <TranslationProvider>
       <MemoryRouter>
         <ReviewBar session={session} collection={collection} items={barItems} onSelectItem={state.selectItem} />
@@ -184,6 +185,60 @@ describe('ReviewBar', () => {
     fireEvent.click(screen.getByTestId('assign-continue'))
     fireEvent.click(screen.getByTestId('review-reject-confirm'))
     expect(state.reject).toHaveBeenCalledWith({ collection: base, curation: null }, expect.anything())
+  })
+
+  it('closes the rejection form when the collection gets approved meanwhile, so it cannot be sent', () => {
+    state.autoCuration = false
+    state.curation = { status: 'pending', assignee: '0xme', createdAt: 1, updatedAt: 1 } as CollectionCuration
+    const { rerender } = renderBar()
+    fireEvent.click(screen.getByTestId('review-action-reject'))
+    expect(screen.getByTestId('review-reject-confirm')).toBeInTheDocument()
+    state.curation = { status: 'approved', assignee: '0xme', createdAt: 1, updatedAt: 2 } as CollectionCuration
+    rerender(
+      <TranslationProvider>
+        <MemoryRouter>
+          <ReviewBar session={session} collection={base} items={items} onSelectItem={state.selectItem} />
+        </MemoryRouter>
+      </TranslationProvider>
+    )
+    expect(screen.queryByTestId('review-reject-confirm')).not.toBeInTheDocument()
+    expect(state.reject).not.toHaveBeenCalled()
+  })
+
+  function rerenderBar(rerender: (ui: React.ReactElement) => void) {
+    rerender(
+      <TranslationProvider>
+        <MemoryRouter>
+          <ReviewBar session={session} collection={base} items={items} onSelectItem={state.selectItem} />
+        </MemoryRouter>
+      </TranslationProvider>
+    )
+  }
+
+  it('closes the reasons form with the already-approved notice when the approval lands', () => {
+    state.events = []
+    state.curation = { status: 'pending', assignee: '0xme', createdAt: 1, updatedAt: 1 } as CollectionCuration
+    const { rerender } = renderBar()
+    fireEvent.click(screen.getByTestId('review-action-reject'))
+    expect(screen.getByTestId('reject-curation-modal')).toBeInTheDocument()
+    state.curation = { status: 'approved', assignee: '0xme', createdAt: 1, updatedAt: 2 } as CollectionCuration
+    rerenderBar(rerender)
+    expect(screen.queryByTestId('reject-curation-modal')).toBeNull()
+    expect(useNotifications.getState().toasts.map(toast => toast.message)).toContainEqual(
+      expect.stringMatching(/already approved/)
+    )
+  })
+
+  it('drops the take-over before a rejection when the approval lands', () => {
+    state.events = []
+    state.curation = { status: 'pending', assignee: '0xother', createdAt: 1, updatedAt: 1 } as CollectionCuration
+    const { rerender } = renderBar()
+    fireEvent.click(screen.getByTestId('review-action-reject'))
+    expect(screen.getByTestId('assign-modal')).toBeInTheDocument()
+    state.curation = { status: 'approved', assignee: '0xother', createdAt: 1, updatedAt: 2 } as CollectionCuration
+    rerenderBar(rerender)
+    expect(screen.queryByTestId('assign-modal')).toBeNull()
+    expect(screen.queryByTestId('reject-curation-modal')).toBeNull()
   })
 
   it('points the curator to the forum post to explain a rejection', () => {

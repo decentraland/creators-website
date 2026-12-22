@@ -197,7 +197,7 @@ Committee actions keep the legacy names (the on-chain disable was "Reject collec
 | `Assign curator error` |  | `collectionId`, `error` |
 | `Reject curation` | a review request was rejected | `collectionId`, `first_review`, `reasons` (the reason codes, empty without the reasons form) |
 | `Reject curation error` |  | `collectionId`, `error` |
-| `Reject curation conflict` | builder-server refused the rejection: the request was already approved (a stale screen) | `collectionId` |
+| `Reject curation conflict` | a rejection was sent for an approved request (a stale screen): refused by builder-server, or caught by the site before sending. The form closing by itself when the approval lands is not tracked | `collectionId` |
 | `Request validation` | the creator asked for another automated review (**Review again**) and builder-server accepted it | `collectionId`, `attempts_left` (the creator's, across their collections, after this one) |
 | `Request validation error` | the request failed, 429 and 409 included (they are answers, not Sentry errors) | `collectionId`, `error` |
 | `Appeal curation` | the creator asked for a curator review of a rejected collection and builder-server accepted it | `collectionId`, `has_note` |
