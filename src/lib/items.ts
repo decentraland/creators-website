@@ -235,9 +235,11 @@ function getItemMetadataType(item: Item): 'w' | 'sw' | 'e' {
   return isSmartWearable(item) ? 'sw' : 'w'
 }
 
+const EMOTE_SOUND = /\.(mp3|ogg)$/i
+
 function getEmoteAdditionalProperties(item: Item): string {
   let properties = ''
-  if (Object.keys(item.contents).some(content => content.includes('.mp3'))) properties += 's'
+  if (Object.keys(item.contents).some(content => EMOTE_SOUND.test(content))) properties += 's'
   if ((item.metrics?.props ?? 0) > 0) properties += 'g'
   return properties
 }
