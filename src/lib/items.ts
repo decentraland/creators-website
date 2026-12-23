@@ -183,7 +183,8 @@ export function getItemDisplayStatus(item: Item): CollectionDisplayStatus {
   return item.isApproved ? CollectionDisplayStatus.PUBLISHED : CollectionDisplayStatus.UNDER_REVIEW
 }
 
-// On-chain metadata string, byte-identical to the legacy builder's getMetadata (modules/item/utils.ts):
+// On-chain metadata string, byte-identical to the legacy builder's getMetadata (modules/item/utils.ts) except
+// that .ogg audio also sets the emote sound flag:
 // version:type:name:description:category:bodyShapes, plus loop/props/outcome suffixes for emotes.
 // It feeds the collection initialize calldata, which the server hashes into the contract address.
 export function getItemMetadata(item: Item): string {
