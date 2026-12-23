@@ -410,6 +410,14 @@ describe('CollectionActivityModal', () => {
     expect(screen.queryByTestId('automated-issues-request-review')).toBeNull()
     cleanup()
 
+    // Once a curator decided, they are no longer why it waits.
+    const passed = state.events
+    state.events = [event('review.approved', 'curator'), ...passed]
+    renderModal('creator')
+    expect(screen.queryByTestId('activity-toggle-findings')).toBeNull()
+    cleanup()
+    state.events = passed
+
     // The committee reads its own reasons in the verdict modal, and this run left it none.
     state.isCurator = true
     renderModal()

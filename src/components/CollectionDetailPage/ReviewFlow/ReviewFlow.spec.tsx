@@ -705,6 +705,29 @@ describe('ReviewFlow', () => {
     expect(screen.getByTestId('automated-issues-i1-issues')).toHaveTextContent('eyes, eyebrows and mouth')
   })
 
+  it('closes the reasons when the review moves on while they are read', () => {
+    const flow = (events: CollectionEvent[]) => (
+      <TranslationProvider>
+        <ReviewFlow
+          collection={collection}
+          address="0xme"
+          curation={pending}
+          events={events}
+          reviewsUsedToday={0}
+          items={items}
+          canManage
+          request={null}
+          onRequestHandled={handled}
+        />
+      </TranslationProvider>
+    )
+    const pass = passWith([{ code: 'emote-sound' }])
+    const { rerender } = render(flow([pass]))
+    fireEvent.click(screen.getByTestId('review-see-reasons'))
+    rerender(flow([event('review.approval_requested'), pass]))
+    expect(screen.queryByTestId('automated-issues-modal')).toBeNull()
+  })
+
   it("gives the notice to a curator's newer comment, and keeps an older one next to the reasons", () => {
     const comment = (ageMs: number) => ({
       ...event('review.comment', { message: 'Hi' }, ageMs),

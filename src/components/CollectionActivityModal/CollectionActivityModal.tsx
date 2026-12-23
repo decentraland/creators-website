@@ -16,6 +16,7 @@ import {
   getCuratorReasons,
   getLatestVerdict,
   getVerdictChecks,
+  latestStageEvent,
   toCuratorVerdict
 } from '~/lib/events'
 import { type Item } from '~/lib/items'
@@ -80,12 +81,12 @@ export function CollectionActivityModal({
       ),
     [query.events, items]
   )
-  const reasonsByEvent = useMemo(() => {
-    const all = query.events ?? []
-    return new Map(
-      all.map(event => [event.id, getCuratorReasons(event, all, items)] as const).filter(([, list]) => list.length > 0)
-    )
-  }, [query.events, items])
+  // Only on the run the review stands on, like the notice: once a curator decided, they are no longer why it waits.
+  const curatorReasons = useMemo(() => getCuratorReasons(query.events ?? [], items), [query.events, items])
+  const reasonsEventId = useMemo(
+    () => (curatorReasons.length > 0 ? latestStageEvent(query.events ?? [])?.id : undefined),
+    [curatorReasons, query.events]
+  )
   const curatorVerdict = useMemo(
     () => (isCurator && findingsOf ? toCuratorVerdict(findingsOf) : null),
     [isCurator, findingsOf]
@@ -142,11 +143,11 @@ export function CollectionActivityModal({
                   items={items}
                   isCurator={isCurator}
                   onShowFindings={
-                    (isCurator ? hasUnpassedItems(event) : checksByEvent.has(event.id) || reasonsByEvent.has(event.id))
+                    (isCurator ? hasUnpassedItems(event) : checksByEvent.has(event.id) || event.id === reasonsEventId)
                       ? () => setFindingsOf(event)
                       : undefined
                   }
-                  isReasons={!isCurator && reasonsByEvent.has(event.id)}
+                  isReasons={!isCurator && event.id === reasonsEventId}
                 />
               ))}
             </ol>
@@ -180,10 +181,11 @@ export function CollectionActivityModal({
           onClose={() => setFindingsOf(null)}
         />
       ) : (
-        findingsOf && (
+        findingsOf &&
+        (checksByEvent.has(findingsOf.id) || findingsOf.id === reasonsEventId) && (
           <AutomatedIssuesModal
-            results={checksByEvent.get(findingsOf.id) ?? reasonsByEvent.get(findingsOf.id) ?? []}
-            variant={reasonsByEvent.has(findingsOf.id) ? 'reasons' : 'issues'}
+            results={checksByEvent.get(findingsOf.id) ?? curatorReasons}
+            variant={checksByEvent.has(findingsOf.id) ? 'issues' : 'reasons'}
             onRequestReview={
               findingsOf.id === latestVerdictId && checksByEvent.has(findingsOf.id) ? onRequestReview : undefined
             }

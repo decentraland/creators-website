@@ -498,8 +498,8 @@ describe('getCuratorReasons', () => {
   })
   const pass = (item: ValidationItemResult, payload: CollectionEvent['payload'] = {}) =>
     event('review.automated_passed', NOW, { verdict: 'passed', items: [item], ...payload })
-  const codes = (of: CollectionEvent, events = [of], over = items) =>
-    getCuratorReasons(of, events, over).map(check => [check.item.id, check.curatorReasons?.map(reason => reason.code)])
+  const codes = (...events: CollectionEvent[]) =>
+    getCuratorReasons(events, items).map(check => [check.item.id, check.curatorReasons?.map(reason => reason.code)])
 
   it('lists the reasons of the passed items that have one', () => {
     expect(codes(pass(result()))).toEqual([['i1', ['emote-sound']]])
@@ -508,7 +508,7 @@ describe('getCuratorReasons', () => {
 
   it('leaves out a code it has no text for, and an extra file with no name', () => {
     const curatorReasons = [{ code: 'from-the-future' }, { code: 'extra-file' }, { code: 'extra-file', file: 'a.txt' }]
-    expect(getCuratorReasons(pass(result({ curatorReasons })), [], items)[0].curatorReasons).toEqual([
+    expect(getCuratorReasons([pass(result({ curatorReasons }))], items)[0].curatorReasons).toEqual([
       { code: 'extra-file', file: 'a.txt' }
     ])
     expect(codes(pass(result({ curatorReasons: [{ code: 'from-the-future' }] })))).toEqual([])
@@ -524,7 +524,7 @@ describe('getCuratorReasons', () => {
       { rule: 'C-01', check: 'qr-code', severity: 'warning', message: 'Make it smaller.' },
       { rule: 'V-05', check: 'thumbnail-honesty', severity: 'warning', message: 'The model said so.' }
     ]
-    const [check] = getCuratorReasons(pass(result({ findings, curatorReasons: [{ code: 'qr-code' }] })), [], items)
+    const [check] = getCuratorReasons([pass(result({ findings, curatorReasons: [{ code: 'qr-code' }] }))], items)
     expect(check.issues.map(issue => issue.message)).toEqual(['Make it smaller.'])
     expect(check.curatorReasons).toEqual([])
   })
@@ -539,6 +539,13 @@ describe('getCuratorReasons', () => {
     expect(codes(pass(result(), { informational: true }))).toEqual([])
   })
 
+  it('stops once a curator decided or another run started, but not for a comment', () => {
+    for (const type of ['review.approved', 'review.rejected', 'review.automated_started']) {
+      expect(codes(event(type, NOW + 1), pass(result()))).toEqual([])
+    }
+    expect(codes(event('review.comment', NOW + 1), pass(result()))).toEqual([['i1', ['emote-sound']]])
+  })
+
   it('knows facial features from the item the validator could not check', () => {
     const unsupported = (itemId: string, contentHash: string) =>
       event('review.human_required', NOW, {
@@ -548,7 +555,7 @@ describe('getCuratorReasons', () => {
     expect(codes(unsupported('i2', 'h2'))).toEqual([['i2', ['facial-feature']]])
     expect(codes(unsupported('i1', 'h1'))).toEqual([])
     const informed = unsupported('i2', 'h2')
-    expect(codes(informed, [informed, event('review.automated_started', NOW - 1, { informational: true })])).toEqual([])
+    expect(codes(informed, event('review.automated_started', NOW - 1, { informational: true }))).toEqual([])
   })
 })
 

@@ -501,17 +501,13 @@ function isKnownCuratorReason(reason: CuratorReason): reason is KnownCuratorReas
 const FACIAL_FEATURES: readonly (string | undefined)[] = ['eyes', 'eyebrows', 'mouth']
 
 /**
- * Why a curator reviews the items of a run that found nothing wrong, as far as the creator may know. Empty for any
- * other event and for a run that only informs the curators; items edited since are left out.
+ * Why the review waits for a curator, per item and as far as the creator may know. Empty once it moved past the run
+ * that left it there; items edited since are left out. `events` newest first.
  */
-export function getCuratorReasons(
-  event: CollectionEvent | undefined,
-  events: CollectionEvent[],
-  items: Item[]
-): VerdictCheck[] {
+export function getCuratorReasons(events: CollectionEvent[], items: Item[]): VerdictCheck[] {
+  const event = latestStageEvent(events)
   if (!event || !Array.isArray(event.payload.items)) return []
   if (event.type !== 'review.automated_passed' && !isUnsupportedItemsReview(event)) return []
-  if (isInformationalRunEvent(event, events)) return []
   const stale = new Set(event.payload.staleItemIds ?? [])
   const byId = new Map(items.map(item => [item.id, item]))
   return event.payload.items.flatMap(result => {

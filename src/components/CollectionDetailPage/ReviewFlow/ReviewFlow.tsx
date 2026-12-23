@@ -43,7 +43,6 @@ import {
   isApprovalFailedHandoff,
   isFinalValidationError,
   isLimitReachedHandoff,
-  isUnsupportedItemsReview,
   isValidationInProgress,
   latestStageEvent,
   type CollectionEvent
@@ -145,7 +144,7 @@ export function ReviewFlow({
   const running = useMemo(() => isValidationInProgress(timeline), [timeline])
   const appealOpen = useMemo(() => hasOpenAppeal(timeline), [timeline])
   const cause = useMemo(() => latestStageEvent(timeline), [timeline])
-  const curatorReasons = useMemo(() => getCuratorReasons(cause, timeline, items), [cause, timeline, items])
+  const curatorReasons = useMemo(() => getCuratorReasons(timeline, items), [timeline, items])
   const curatorComments = useMemo(() => countUnansweredComments(timeline, 'creator'), [timeline])
   const commentAfterStage = useMemo(() => {
     const comment = getUnansweredComment(timeline, 'creator')
@@ -262,6 +261,11 @@ export function ReviewFlow({
     collection.id,
     open
   ])
+
+  // The review moved on, or the items were edited, while the creator was reading.
+  useEffect(() => {
+    if (modal === 'reasons' && curatorReasons.length === 0) setModal(null)
+  }, [modal, curatorReasons.length])
 
   // Once a curator's feedback was read, its notice goes away: the feedback stays in the activity and the editor.
   const noticeKey =
@@ -419,12 +423,7 @@ export function ReviewFlow({
     case ReviewStage.NEEDS_CURATOR:
       // The creator chose the curator at the daily limit: the Under review pill says it, as after an appeal.
       if (isLimitReachedHandoff(cause)) break
-      text = t(
-        // With reasons to read, nothing failed: the items always go to a curator.
-        (isUnsupportedItemsReview(cause) && curatorReasons.length === 0) || isFinalValidationError(cause)
-          ? 'review_flow.notice.needs_curator'
-          : 'review_flow.notice.human_review'
-      )
+      text = t(isFinalValidationError(cause) ? 'review_flow.notice.needs_curator' : 'review_flow.notice.human_review')
       tone = 'info'
       break
     case ReviewStage.REJECTED_BY_VALIDATOR:
