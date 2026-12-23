@@ -28,6 +28,8 @@ type Props = {
   isCurator: boolean
   /** Set when the run has findings the viewer can open. */
   onShowFindings?: () => void
+  /** They are why a curator reviews the items, not problems found. */
+  isReasons?: boolean
 }
 
 /** Types whose line reads as "{actor} did X"; the rest are system sentences without a subject. */
@@ -54,7 +56,7 @@ function AssigneeName({ address }: { address: string }) {
   return <>{profile?.name || shortenAddress(address)}</>
 }
 
-export function EventRow({ event, items, isCurator, onShowFindings }: Props) {
+export function EventRow({ event, items, isCurator, onShowFindings, isReasons = false }: Props) {
   const { t } = useTranslation()
   const intl = useIntl()
   const { payload } = event
@@ -176,7 +178,7 @@ export function EventRow({ event, items, isCurator, onShowFindings }: Props) {
               data-testid="activity-toggle-findings"
               onClick={onShowFindings}
             >
-              {t('activity_modal.show_findings')}
+              {t(isReasons ? 'review_flow.reasons.see' : 'activity_modal.show_findings')}
             </button>
           )}
         </div>

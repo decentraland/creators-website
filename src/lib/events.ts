@@ -73,7 +73,25 @@ export type ValidationItemResult = {
   error?: string
   /** A passed item that keeps the collection from the automatic approval; only reaches the committee. */
   needsCurator?: NeedsCurator
+  /** What the creator may know of why a curator approves the item. */
+  curatorReasons?: CuratorReason[]
 }
+
+const CURATOR_REASON_CODES = [
+  'smart-wearable',
+  'emote-sound',
+  'social-emote',
+  'facial-feature',
+  'thumbnail-honesty',
+  'thumbnail-format',
+  'item-image',
+  'extra-file',
+  'qr-code'
+] as const
+export type CuratorReasonCode = (typeof CURATOR_REASON_CODES)[number]
+
+/** `code` stays open: a newer validator may send one this site has no text for. */
+export type CuratorReason = { code: CuratorReasonCode | (string & {}); file?: string }
 
 const NEEDS_CURATOR_KINDS = ['unjudged', 'doubted', 'incomplete'] as const
 export type NeedsCuratorKind = (typeof NEEDS_CURATOR_KINDS)[number]
@@ -450,7 +468,10 @@ export function getFailedItems(payload: ValidationVerdictPayload): ValidationIte
 }
 
 /** An item of a run with its findings, and why the run left it without a verdict when it did. */
-export type VerdictCheck = ItemCheck & { unchecked?: 'unchecked' | 'unsupported' }
+export type VerdictCheck = ItemCheck & {
+  unchecked?: 'unchecked' | 'unsupported'
+  curatorReasons?: KnownCuratorReason[]
+}
 
 /**
  * One run's findings as it judged them, plus the items it could not check. A run without a single finding gives
@@ -466,6 +487,48 @@ export function getVerdictChecks(payload: CollectionEvent['payload'], items: Ite
     const unchecked = result.passed === null ? (result.unsupported ? 'unsupported' : 'unchecked') : undefined
     if (!item || (result.findings.length === 0 && !unchecked)) return []
     return [{ item, issues: result.findings.map(toValidationIssue), ...(unchecked && { unchecked }) }]
+  })
+}
+
+export type KnownCuratorReason = CuratorReason & { code: CuratorReasonCode }
+
+function isKnownCuratorReason(reason: CuratorReason): reason is KnownCuratorReason {
+  if (!(CURATOR_REASON_CODES as readonly string[]).includes(reason.code)) return false
+  return reason.code !== 'extra-file' || !!reason.file
+}
+
+/** Slots made of textures alone, which the validator has no checks for. */
+const FACIAL_FEATURES: readonly (string | undefined)[] = ['eyes', 'eyebrows', 'mouth']
+
+/**
+ * Why a curator reviews the items of a run that found nothing wrong, as far as the creator may know. Empty for any
+ * other event and for a run that only informs the curators; items edited since are left out.
+ */
+export function getCuratorReasons(
+  event: CollectionEvent | undefined,
+  events: CollectionEvent[],
+  items: Item[]
+): VerdictCheck[] {
+  if (!event || !Array.isArray(event.payload.items)) return []
+  if (event.type !== 'review.automated_passed' && !isUnsupportedItemsReview(event)) return []
+  if (isInformationalRunEvent(event, events)) return []
+  const stale = new Set(event.payload.staleItemIds ?? [])
+  const byId = new Map(items.map(item => [item.id, item]))
+  return event.payload.items.flatMap(result => {
+    const item = byId.get(result.itemId)
+    if (!item || stale.has(item.id)) return []
+    if (item.currentContentHash !== undefined && item.currentContentHash !== result.contentHash) return []
+    const told = (Array.isArray(result.curatorReasons) ? result.curatorReasons : []).filter(isKnownCuratorReason)
+    // The validator's own message says which image it could not scan and what to do.
+    const unscanned = told.some(reason => reason.code === 'qr-code')
+      ? (result.findings ?? []).filter(finding => finding.check === 'qr-code').map(toValidationIssue)
+      : []
+    const curatorReasons = told.filter(reason => reason.code !== 'qr-code')
+    if (result.unsupported && FACIAL_FEATURES.includes(item.data.category)) {
+      curatorReasons.push({ code: 'facial-feature' })
+    }
+    if (curatorReasons.length === 0 && unscanned.length === 0) return []
+    return [{ item, issues: unscanned, curatorReasons }]
   })
 }
 

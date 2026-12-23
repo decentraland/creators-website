@@ -13,6 +13,7 @@ import {
   type CollectionEvent,
   type ReviewParty,
   getCuratorApproval,
+  getCuratorReasons,
   getLatestVerdict,
   getVerdictChecks,
   toCuratorVerdict
@@ -79,6 +80,12 @@ export function CollectionActivityModal({
       ),
     [query.events, items]
   )
+  const reasonsByEvent = useMemo(() => {
+    const all = query.events ?? []
+    return new Map(
+      all.map(event => [event.id, getCuratorReasons(event, all, items)] as const).filter(([, list]) => list.length > 0)
+    )
+  }, [query.events, items])
   const curatorVerdict = useMemo(
     () => (isCurator && findingsOf ? toCuratorVerdict(findingsOf) : null),
     [isCurator, findingsOf]
@@ -135,10 +142,11 @@ export function CollectionActivityModal({
                   items={items}
                   isCurator={isCurator}
                   onShowFindings={
-                    (isCurator ? hasUnpassedItems(event) : checksByEvent.has(event.id))
+                    (isCurator ? hasUnpassedItems(event) : checksByEvent.has(event.id) || reasonsByEvent.has(event.id))
                       ? () => setFindingsOf(event)
                       : undefined
                   }
+                  isReasons={!isCurator && reasonsByEvent.has(event.id)}
                 />
               ))}
             </ol>
@@ -174,8 +182,11 @@ export function CollectionActivityModal({
       ) : (
         findingsOf && (
           <AutomatedIssuesModal
-            results={checksByEvent.get(findingsOf.id) ?? []}
-            onRequestReview={findingsOf.id === latestVerdictId ? onRequestReview : undefined}
+            results={checksByEvent.get(findingsOf.id) ?? reasonsByEvent.get(findingsOf.id) ?? []}
+            variant={reasonsByEvent.has(findingsOf.id) ? 'reasons' : 'issues'}
+            onRequestReview={
+              findingsOf.id === latestVerdictId && checksByEvent.has(findingsOf.id) ? onRequestReview : undefined
+            }
             onClose={() => setFindingsOf(null)}
           />
         )

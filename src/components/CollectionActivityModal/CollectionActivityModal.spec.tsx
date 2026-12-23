@@ -391,6 +391,31 @@ describe('CollectionActivityModal', () => {
     expect(row.tagName).not.toBe('DETAILS')
   })
 
+  it('shows a creator why a curator reviews what the run passed, and a curator the whole verdict', () => {
+    state.events = [
+      event('review.automated_passed', 'validator', {
+        verdict: 'passed',
+        items: [
+          { itemId: 'i1', contentHash: 'h', passed: true, findings: [], curatorReasons: [{ code: 'smart-wearable' }] },
+          { itemId: 'i2', contentHash: 'h2', passed: true, findings: [] }
+        ]
+      })
+    ]
+    renderModal('creator', vi.fn())
+    expect(screen.getByTestId('activity-toggle-findings')).toHaveTextContent('View reasons')
+    fireEvent.click(screen.getByTestId('activity-toggle-findings'))
+    expect(screen.getByTestId('automated-issues-content')).toHaveAttribute('data-variant', 'reasons')
+    expect(screen.getByTestId('automated-issues-i1-issues')).toHaveTextContent('the code of smart wearables')
+    expect(screen.queryByTestId('automated-issues-i2-card')).toBeNull()
+    expect(screen.queryByTestId('automated-issues-request-review')).toBeNull()
+    cleanup()
+
+    // The committee reads its own reasons in the verdict modal, and this run left it none.
+    state.isCurator = true
+    renderModal()
+    expect(screen.queryByTestId('activity-toggle-findings')).toBeNull()
+  })
+
   it('keeps run metadata out of the timeline, even for curators', () => {
     state.isCurator = true
     state.events = [

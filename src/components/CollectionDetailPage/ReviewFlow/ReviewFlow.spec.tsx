@@ -660,6 +660,67 @@ describe('ReviewFlow', () => {
     }
   })
 
+  const passWith = (curatorReasons?: { code: string; file?: string }[], ageMs = 0) =>
+    event(
+      'review.automated_passed',
+      { verdict: 'passed', items: [{ itemId: 'i1', contentHash: 'h', passed: true, findings: [], curatorReasons }] },
+      ageMs
+    )
+
+  it('opens why a curator reviews the items from the notice, as warnings with nothing to ask for', () => {
+    renderFlow(pending, [passWith([{ code: 'thumbnail-honesty' }, { code: 'extra-file', file: 'notes.txt' }])])
+    expect(screen.queryByTestId('automated-issues-modal')).toBeNull()
+    fireEvent.click(screen.getByTestId('review-see-reasons'))
+    expect(screen.getByTestId('automated-issues-content')).toHaveAttribute('data-variant', 'reasons')
+    expect(screen.getByTestId('automated-issues-title')).toHaveTextContent('Why a curator reviews these items')
+    const list = screen.getByTestId('automated-issues-i1-issues')
+    expect(list).toHaveTextContent('Check your thumbnail')
+    expect(list).toHaveTextContent('notes.txt')
+    for (const row of list.children) expect(row).toHaveAttribute('data-severity', 'warning')
+    expect(screen.queryByTestId('automated-issues-request-review')).toBeNull()
+    expect(mocks.track).toHaveBeenCalledWith('Review Modal Opened', {
+      collectionId: 'c1',
+      stage: 'awaiting_curator',
+      modal: 'reasons'
+    })
+    fireEvent.click(screen.getByTestId('automated-issues-back'))
+    expect(screen.queryByTestId('automated-issues-modal')).toBeNull()
+  })
+
+  it('offers no reasons when the pass has none to tell', () => {
+    renderFlow(pending, [passWith()])
+    expect(screen.getByTestId('review-notice')).toHaveAttribute('data-stage', 'awaiting_curator')
+    expect(screen.queryByTestId('review-see-reasons')).toBeNull()
+  })
+
+  it('tells that a curator always reviews facial features', () => {
+    const eyes = items.map(item => (item.id === 'i1' ? { ...item, data: { ...item.data, category: 'eyes' } } : item))
+    const handoff = event('review.human_required', {
+      reason: 'unsupported_items',
+      items: [{ itemId: 'i1', contentHash: 'h', passed: null, unsupported: true, findings: [] }]
+    })
+    renderFlow(pending, [handoff], { items: eyes, canManage: false })
+    expect(screen.getByTestId('review-notice')).not.toHaveTextContent("couldn't run")
+    fireEvent.click(screen.getByTestId('review-see-reasons'))
+    expect(screen.getByTestId('automated-issues-i1-issues')).toHaveTextContent('eyes, eyebrows and mouth')
+  })
+
+  it("gives the notice to a curator's newer comment, and keeps an older one next to the reasons", () => {
+    const comment = (ageMs: number) => ({
+      ...event('review.comment', { message: 'Hi' }, ageMs),
+      actor: 'curator' as const
+    })
+    const { unmount } = renderFlow(pending, [comment(0), passWith([{ code: 'emote-sound' }], 1000)])
+    expect(screen.queryByTestId('review-see-reasons')).toBeNull()
+    expect(screen.getByTestId('review-reply')).toBeInTheDocument()
+    unmount()
+
+    renderFlow(pending, [passWith([{ code: 'emote-sound' }]), comment(1000)])
+    expect(screen.getByTestId('review-see-reasons')).toBeInTheDocument()
+    expect(screen.queryByTestId('review-reply')).toBeNull()
+    expect(screen.getByTestId('review-comment-count')).toBeInTheDocument()
+  })
+
   it('shows the reviews used today, the new one included, once another automated review starts', () => {
     mocks.validate.mockImplementationOnce((_vars: unknown, options: { onSuccess: () => void }) => options.onSuccess())
     reviewAgain([verdict(), event('review.automated_started', { trigger: 'publish' }, 1000)], handled, 1)
