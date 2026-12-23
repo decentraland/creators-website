@@ -3,7 +3,7 @@
 // allowance are all read off these rows; nothing here is stored on the client.
 
 import { type BodyShape as BodyShapeUrn } from '@dcl/schemas'
-import { BODY_SHAPE_FEMALE, BODY_SHAPE_MALE, type Item } from '~/lib/items'
+import { BODY_SHAPE_FEMALE, BODY_SHAPE_MALE, IMAGE_WEARABLE_CATEGORIES, type Item } from '~/lib/items'
 import { ValidationSeverity, type ItemCheck, type ValidationIssue } from '~/lib/validation/types'
 
 export const COLLECTION_EVENT_TYPES = [
@@ -497,9 +497,6 @@ function isKnownCuratorReason(reason: CuratorReason): reason is KnownCuratorReas
   return reason.code !== 'extra-file' || !!reason.file
 }
 
-/** Slots made of textures alone, which the validator has no checks for. */
-const FACIAL_FEATURES: readonly (string | undefined)[] = ['eyes', 'eyebrows', 'mouth']
-
 /**
  * Why the review waits for a curator, per item and as far as the creator may know. Empty once it moved past the run
  * that left it there; items edited since are left out. `events` newest first.
@@ -520,7 +517,7 @@ export function getCuratorReasons(events: CollectionEvent[], items: Item[]): Ver
       ? (result.findings ?? []).filter(finding => finding.check === 'qr-code').map(toValidationIssue)
       : []
     const curatorReasons = told.filter(reason => reason.code !== 'qr-code')
-    if (result.unsupported && FACIAL_FEATURES.includes(item.data.category)) {
+    if (result.unsupported && IMAGE_WEARABLE_CATEGORIES.includes(item.data.category ?? '')) {
       curatorReasons.push({ code: 'facial-feature' })
     }
     if (curatorReasons.length === 0 && unscanned.length === 0) return []

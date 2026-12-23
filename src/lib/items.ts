@@ -25,6 +25,9 @@ export enum BodyShapeType {
 export const BODY_SHAPE_MALE = 'urn:decentraland:off-chain:base-avatars:BaseMale'
 export const BODY_SHAPE_FEMALE = 'urn:decentraland:off-chain:base-avatars:BaseFemale'
 
+/** Texture-only slots: a PNG wearable can only be one of these, and the validator has no checks for them. */
+export const IMAGE_WEARABLE_CATEGORIES: string[] = ['eyebrows', 'eyes', 'mouth']
+
 /** A smart wearable's preview video; stored with the item but never deployed to the Catalyst. */
 export const VIDEO_PATH = 'video.mp4'
 /** Catalyst image: the thumbnail over its rarity gradient, referenced by every deployed entity. */

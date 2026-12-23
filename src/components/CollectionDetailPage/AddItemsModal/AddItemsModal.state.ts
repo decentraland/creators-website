@@ -7,12 +7,19 @@ import { type Mapping, type Mappings } from '~/lib/mappings'
 import { VIDEO_PATH, cleanAssetName, isImageFile, isModelFile } from '~/lib/itemFiles'
 import { EmotePlayMode, ITEM_NAME_MAX_LENGTH, isValidItemName } from '~/lib/itemFactory'
 import { getItemSizeLimit, isOverSizeLimit, type ItemSize } from '~/lib/itemSize'
-import { BodyShapeType, ItemType, getMissingBodyShapeType, type Item, type ItemMetrics } from '~/lib/items'
+import {
+  BodyShapeType,
+  IMAGE_WEARABLE_CATEGORIES,
+  ItemType,
+  getMissingBodyShapeType,
+  type Item,
+  type ItemMetrics
+} from '~/lib/items'
 import { applyPreviewResult, type PreviewResult } from '~/lib/draftPreview'
 import { type UploadFailureReason } from '~/lib/uploadItems'
 import { type AnimationMetrics } from '~/lib/models'
 import { DEFAULT_RARITY } from '~/lib/rarities'
-import { IMAGE_WEARABLE_CATEGORIES, hidesForCategory } from '~/lib/wearableCategories'
+import { hidesForCategory } from '~/lib/wearableCategories'
 
 export type DraftStatus = 'processing' | 'ready' | 'failed'
 

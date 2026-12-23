@@ -2,13 +2,7 @@
 // file can occupy and which body parts / slots it may hide.
 import { BodyPartCategory, EmoteCategory, WearableCategory } from '@dcl/schemas'
 import { isModelFile } from './itemFiles'
-
-/** Texture-only slots: a PNG wearable can only be one of these. */
-export const IMAGE_WEARABLE_CATEGORIES: string[] = [
-  WearableCategory.EYEBROWS,
-  WearableCategory.EYES,
-  WearableCategory.MOUTH
-]
+import { IMAGE_WEARABLE_CATEGORIES } from './items'
 
 /** Everything a skin already covers, so it can't also be listed as hidden by one. */
 export const SKIN_HIDDEN_CATEGORIES: string[] = [
