@@ -183,7 +183,8 @@ export function getItemDisplayStatus(item: Item): CollectionDisplayStatus {
   return item.isApproved ? CollectionDisplayStatus.PUBLISHED : CollectionDisplayStatus.UNDER_REVIEW
 }
 
-// On-chain metadata string, byte-identical to the legacy builder's getMetadata (modules/item/utils.ts):
+// On-chain metadata string, byte-identical to the legacy builder's getMetadata (modules/item/utils.ts) except
+// that .ogg audio also sets the emote sound flag:
 // version:type:name:description:category:bodyShapes, plus loop/props/outcome suffixes for emotes.
 // It feeds the collection initialize calldata, which the server hashes into the contract address.
 export function getItemMetadata(item: Item): string {
@@ -235,9 +236,11 @@ function getItemMetadataType(item: Item): 'w' | 'sw' | 'e' {
   return isSmartWearable(item) ? 'sw' : 'w'
 }
 
+const EMOTE_SOUND = /\.(mp3|ogg)$/i
+
 function getEmoteAdditionalProperties(item: Item): string {
   let properties = ''
-  if (Object.keys(item.contents).some(content => content.includes('.mp3'))) properties += 's'
+  if (Object.keys(item.contents).some(content => EMOTE_SOUND.test(content))) properties += 's'
   if ((item.metrics?.props ?? 0) > 0) properties += 'g'
   return properties
 }
