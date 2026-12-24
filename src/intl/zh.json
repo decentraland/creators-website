@@ -2129,6 +2129,43 @@
       "see": "查看反馈",
       "unchecked": "自动审核无法检查此物品"
     },
+    "reasons": {
+      "see": "查看原因",
+      "title": "为什么需要审核员审核这些物品",
+      "intro": "有些内容需要人工查看，因此审核员将审核这些物品。除非某条原因要求您进行修改，否则您无需执行任何操作。",
+      "smart-wearable": {
+        "title": "智能可穿戴物品",
+        "message": "审核员始终会审核智能可穿戴物品的代码。"
+      },
+      "emote-sound": {
+        "title": "带声音的表情动作",
+        "message": "审核员会在批准前试听声音。"
+      },
+      "social-emote": {
+        "title": "社交表情动作",
+        "message": "审核员会检查它与第二个虚拟形象一起播放的效果。"
+      },
+      "facial-feature": {
+        "title": "面部特征",
+        "message": "审核员始终会审核眼睛、眉毛和嘴巴。"
+      },
+      "thumbnail-honesty": {
+        "title": "请检查缩略图",
+        "message": "缩略图可能与物品在世界中的外观不一致。审核员会进行查看。如果有不同之处，请更新缩略图以展示当前物品。如果没有问题，您无需执行任何操作。"
+      },
+      "thumbnail-format": {
+        "title": "缩略图格式",
+        "message": "缩略图是动态图片或包含颜色配置文件。请将其替换为普通的 PNG 图片。"
+      },
+      "item-image": {
+        "title": "物品图片",
+        "message": "物品图片与其缩略图不一致。请重新保存缩略图以更新图片。"
+      },
+      "extra-file": {
+        "title": "多余的文件",
+        "message": "它包含物品不使用的文件：{file}。请移除该文件后重新上传物品。"
+      }
+    },
     "request": {
       "title": "申请审核员审核？",
       "description": "如果您认为检测到的问题有误，可以申请 Decentraland 审核员进行审核。审核员审核需要更多时间。审核完成后我们会通知您。",
@@ -2293,6 +2330,7 @@
         "human_required_approval_failed": "审核员将审核该系列",
         "human_required_approval_failed_curator": "自动批准失败，需要审核员完成批准",
         "automated_started_informational": "自动审核已开始（{trigger}），由审核员决定",
+        "automated_passed_curator": "自动审核已通过，审核员将审核该系列",
         "automated_passed_informational": "自动审核已通过，由审核员决定",
         "automated_rejected_informational": "自动审核在 {count, plural, other {# 个物品}}中发现了问题，由审核员决定"
       },

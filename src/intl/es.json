@@ -2129,6 +2129,43 @@
       "see": "Ver comentarios",
       "unchecked": "La revisión automática no pudo comprobar este ítem"
     },
+    "reasons": {
+      "see": "Ver motivos",
+      "title": "Por qué un curador revisa estos ítems",
+      "intro": "Hay cosas que tiene que mirar una persona, por eso un curador revisará estos ítems. Salvo que un motivo te pida cambiar algo, no tienes que hacer nada.",
+      "smart-wearable": {
+        "title": "Smart wearable",
+        "message": "Un curador siempre revisa el código de los smart wearables."
+      },
+      "emote-sound": {
+        "title": "Emote con sonido",
+        "message": "Un curador escucha el sonido antes de aprobarlo."
+      },
+      "social-emote": {
+        "title": "Emote social",
+        "message": "Un curador comprueba cómo se reproduce con un segundo avatar."
+      },
+      "facial-feature": {
+        "title": "Rasgo facial",
+        "message": "Un curador siempre revisa los ojos, las cejas y la boca."
+      },
+      "thumbnail-honesty": {
+        "title": "Revisa la miniatura",
+        "message": "Es posible que la miniatura no coincida con cómo se ve el ítem en el mundo. Un curador le echará un vistazo. Si algo es distinto, actualiza la miniatura para que muestre el ítem actual. Si está bien, no tienes que hacer nada."
+      },
+      "thumbnail-format": {
+        "title": "Formato de la miniatura",
+        "message": "La miniatura es animada o tiene un perfil de color. Reemplázala por un PNG simple."
+      },
+      "item-image": {
+        "title": "Imagen del ítem",
+        "message": "La imagen del ítem no coincide con su miniatura. Guarda la miniatura de nuevo para actualizarla."
+      },
+      "extra-file": {
+        "title": "Archivo de más",
+        "message": "Incluye un archivo que los ítems no usan: {file}. Sube el ítem de nuevo sin él."
+      }
+    },
     "request": {
       "title": "¿Pedir una revisión de un curador?",
       "description": "Si crees que los problemas detectados no son correctos, puedes pedir una revisión a un curador de Decentraland. Las revisiones de curadores llevan más tiempo. Te avisaremos cuando la revisión termine.",
@@ -2293,6 +2330,7 @@
         "human_required_approval_failed": "Un curador revisará la colección",
         "human_required_approval_failed_curator": "La aprobación automática falló, un curador tiene que completarla",
         "automated_started_informational": "Revisión automática iniciada ({trigger}), decide un curador",
+        "automated_passed_curator": "La revisión automática pasó, un curador revisará la colección",
         "automated_passed_informational": "La revisión automática pasó, decide un curador",
         "automated_rejected_informational": "La revisión automática encontró problemas en {count, plural, one {# ítem} other {# ítems}}, decide un curador"
       },

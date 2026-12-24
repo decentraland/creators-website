@@ -2129,6 +2129,43 @@
       "see": "View feedback",
       "unchecked": "The automated review couldn't check this item"
     },
+    "reasons": {
+      "see": "View reasons",
+      "title": "Why a curator reviews these items",
+      "intro": "Some things need a person to look at them, so a curator will review these items. Unless a reason asks you to change something, there's nothing you need to do.",
+      "smart-wearable": {
+        "title": "Smart wearable",
+        "message": "A curator always reviews the code of smart wearables."
+      },
+      "emote-sound": {
+        "title": "Emote with sound",
+        "message": "A curator listens to the sound before approving."
+      },
+      "social-emote": {
+        "title": "Social emote",
+        "message": "A curator checks how it plays with a second avatar."
+      },
+      "facial-feature": {
+        "title": "Facial feature",
+        "message": "A curator always reviews eyes, eyebrows and mouth."
+      },
+      "thumbnail-honesty": {
+        "title": "Check your thumbnail",
+        "message": "The thumbnail may not match how the item looks in-world. A curator will take a look. If something is different, update the thumbnail to show the current item. If it looks right, there's nothing you need to do."
+      },
+      "thumbnail-format": {
+        "title": "Thumbnail format",
+        "message": "The thumbnail is animated or has a color profile. Replace it with a plain PNG."
+      },
+      "item-image": {
+        "title": "Item image",
+        "message": "The item image doesn't match its thumbnail. Save the thumbnail again to update it."
+      },
+      "extra-file": {
+        "title": "Extra file",
+        "message": "It includes a file that items don't use: {file}. Upload the item again without it."
+      }
+    },
     "request": {
       "title": "Request curator review?",
       "description": "If you believe the detected issues are incorrect, you can request a review from a Decentraland curator. Curator reviews take more time. We'll notify you once the review is complete.",
@@ -2293,6 +2330,7 @@
         "human_required_approval_failed": "A curator will review the collection",
         "human_required_approval_failed_curator": "The automatic approval failed, a curator has to finish it",
         "automated_started_informational": "Automated review started ({trigger}), a curator decides",
+        "automated_passed_curator": "Automated review passed, a curator will review the collection",
         "automated_passed_informational": "Automated review passed, a curator decides",
         "automated_rejected_informational": "Automated review found issues in {count, plural, one {# item} other {# items}}, a curator decides"
       },

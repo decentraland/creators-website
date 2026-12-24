@@ -305,19 +305,22 @@ describe('automated review', () => {
       name: 'Dance',
       local_content_hash: 'bafydance'
     })
-    const passed = (itemId: string, contentHash: string, needsCurator?: Record<string, string>) => ({
+    const passed = (itemId: string, contentHash: string, why: Record<string, unknown> = {}) => ({
       itemId,
       contentHash,
       passed: true,
       findings: [],
-      ...(needsCurator && { needsCurator })
+      ...why
     })
     const pass = event('review.automated_passed', minutesAgo(15), {
       validationId: 'v1',
       verdict: 'passed',
       items: [
         passed(hat.id, 'bafyhat'),
-        passed(emoteItem.id, 'bafydance', { kind: 'unjudged', reason: 'no check listens to the sound' })
+        passed(emoteItem.id, 'bafydance', {
+          needsCurator: { kind: 'unjudged', reason: 'no check listens to the sound' },
+          curatorReasons: [{ code: 'emote-sound' }, { code: 'thumbnail-honesty' }, { code: 'not-known-yet' }]
+        })
       ]
     })
     const declined = event(
@@ -368,6 +371,25 @@ describe('automated review', () => {
       expect(text).not.toContain('a curator approves it')
       expect(text).not.toContain('daily limit')
       expect(text).not.toContain('no check listens')
+    })
+
+    it('tells the creator the reasons they may know, from the notice and from the activity', async () => {
+      app = await launchApp({ path: `/collections/${collection.id}`, builder: seed([]), flags: FLAGS })
+      const { page } = app
+
+      await clickTestId(page, 'review-see-reasons', 30_000)
+      const card = await waitForTestId(page, `automated-issues-${emoteItem.id}-issues`)
+      const codes = await card.$$eval('[data-code]', rows => rows.map(row => row.getAttribute('data-code')))
+      expect(codes).toEqual(['emote-sound', 'thumbnail-honesty'])
+      expect(await isShown(page, `automated-issues-${hat.id}-card`)).toBe(false)
+      expect(await isShown(page, 'automated-issues-request-review')).toBe(false)
+      await clickTestId(page, 'automated-issues-back')
+      await page.waitForFunction(() => !document.querySelector('[data-testid="automated-issues-modal"]'))
+
+      await clickTestId(page, 'collection-actions')
+      await clickTestId(page, 'collection-activity')
+      await clickTestId(page, 'activity-toggle-findings')
+      await waitForTestId(page, `automated-issues-${emoteItem.id}-issues`)
     })
   })
 

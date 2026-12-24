@@ -5,6 +5,7 @@ import { ValidationSeverity } from '~/lib/validation'
 import {
   getAutomatedIssuesByItem,
   getCuratorApproval,
+  getCuratorReasons,
   getCuratorVerdict,
   getCurrentVerdict,
   countUnansweredComments,
@@ -479,6 +480,82 @@ describe('getCuratorApproval', () => {
     const rejected = event('review.automated_rejected', NOW, { validationId: 'v1', items: [] })
     const declined = event('review.approval_declined', NOW + 1, { validationId: 'v1', reason: 'x' })
     expect(getCuratorApproval([declined, rejected], rejected)).toBeNull()
+  })
+})
+
+describe('getCuratorReasons', () => {
+  const items = [
+    { id: 'i1', data: { category: 'dance' }, currentContentHash: 'h1' },
+    { id: 'i2', data: { category: 'eyes' }, currentContentHash: 'h2' }
+  ] as unknown as Item[]
+  const result = (overrides: Partial<ValidationItemResult> = {}): ValidationItemResult => ({
+    itemId: 'i1',
+    contentHash: 'h1',
+    passed: true,
+    findings: [],
+    curatorReasons: [{ code: 'emote-sound' }],
+    ...overrides
+  })
+  const pass = (item: ValidationItemResult, payload: CollectionEvent['payload'] = {}) =>
+    event('review.automated_passed', NOW, { verdict: 'passed', items: [item], ...payload })
+  const codes = (...events: CollectionEvent[]) =>
+    getCuratorReasons(events, items).map(check => [check.item.id, check.curatorReasons?.map(reason => reason.code)])
+
+  it('lists the reasons of the passed items that have one', () => {
+    expect(codes(pass(result()))).toEqual([['i1', ['emote-sound']]])
+    expect(codes(pass(result({ curatorReasons: undefined })))).toEqual([])
+  })
+
+  it('leaves out a code it has no text for, and an extra file with no name', () => {
+    const curatorReasons = [{ code: 'from-the-future' }, { code: 'extra-file' }, { code: 'extra-file', file: 'a.txt' }]
+    expect(getCuratorReasons([pass(result({ curatorReasons }))], items)[0].curatorReasons).toEqual([
+      { code: 'extra-file', file: 'a.txt' }
+    ])
+    expect(codes(pass(result({ curatorReasons: [{ code: 'from-the-future' }] })))).toEqual([])
+  })
+
+  it("never tells the committee's reason", () => {
+    const needsCurator = { kind: 'doubted' as const, reason: 'a hidden picture' }
+    expect(codes(pass(result({ curatorReasons: undefined, needsCurator })))).toEqual([])
+  })
+
+  it("shows the validator's own message for an image it could not scan", () => {
+    const findings: ValidationFinding[] = [
+      { rule: 'C-01', check: 'qr-code', severity: 'warning', message: 'Make it smaller.' },
+      { rule: 'V-05', check: 'thumbnail-honesty', severity: 'warning', message: 'The model said so.' }
+    ]
+    const [check] = getCuratorReasons([pass(result({ findings, curatorReasons: [{ code: 'qr-code' }] }))], items)
+    expect(check.issues.map(issue => issue.message)).toEqual(['Make it smaller.'])
+    expect(check.curatorReasons).toEqual([])
+  })
+
+  it('leaves out an item edited during the run or since', () => {
+    expect(codes(pass(result(), { staleItemIds: ['i1'] }))).toEqual([])
+    expect(codes(pass(result({ contentHash: 'older' })))).toEqual([])
+  })
+
+  it('says nothing of a rejection or of a run that only informs the curators', () => {
+    expect(codes(event('review.automated_rejected', NOW, { items: [result()] }))).toEqual([])
+    expect(codes(pass(result(), { informational: true }))).toEqual([])
+  })
+
+  it('stops once a curator decided or another run started, but not for a comment', () => {
+    for (const type of ['review.approved', 'review.rejected', 'review.automated_started']) {
+      expect(codes(event(type, NOW + 1), pass(result()))).toEqual([])
+    }
+    expect(codes(event('review.comment', NOW + 1), pass(result()))).toEqual([['i1', ['emote-sound']]])
+  })
+
+  it('knows facial features from the item the validator could not check', () => {
+    const unsupported = (itemId: string, contentHash: string) =>
+      event('review.human_required', NOW, {
+        reason: 'unsupported_items',
+        items: [{ itemId, contentHash, passed: null, unsupported: true, findings: [] }]
+      })
+    expect(codes(unsupported('i2', 'h2'))).toEqual([['i2', ['facial-feature']]])
+    expect(codes(unsupported('i1', 'h1'))).toEqual([])
+    const informed = unsupported('i2', 'h2')
+    expect(codes(informed, event('review.automated_started', NOW - 1, { informational: true }))).toEqual([])
   })
 })
 
