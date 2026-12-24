@@ -107,6 +107,18 @@ describe('getItemMetadata', () => {
     expect(getItemMetadata(emote)).toBe('1:e:Pirate Hat:Yarr:dance:BaseMale,BaseFemale:1:sg:ro')
   })
 
+  it('flags .ogg sound on emotes', () => {
+    const emote = makeItem({
+      type: ItemType.EMOTE,
+      contents: { 'emote.glb': 'Qm', 'male/sound.OGG': 'Qms' },
+      data: {
+        category: 'dance',
+        representations: [{ bodyShapes: [MALE], mainFile: 'emote.glb', contents: ['emote.glb'] }]
+      }
+    })
+    expect(getItemMetadata(emote).split(':')[7]).toBe('s')
+  })
+
   it('leaves plain emotes with just the loop flag', () => {
     const emote = makeItem({
       type: ItemType.EMOTE,
