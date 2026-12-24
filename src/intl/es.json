@@ -2330,6 +2330,7 @@
         "human_required_approval_failed": "Un curador revisará la colección",
         "human_required_approval_failed_curator": "La aprobación automática falló, un curador tiene que completarla",
         "automated_started_informational": "Revisión automática iniciada ({trigger}), decide un curador",
+        "automated_passed_curator": "La revisión automática pasó, un curador revisará la colección",
         "automated_passed_informational": "La revisión automática pasó, decide un curador",
         "automated_rejected_informational": "La revisión automática encontró problemas en {count, plural, one {# ítem} other {# ítems}}, decide un curador"
       },

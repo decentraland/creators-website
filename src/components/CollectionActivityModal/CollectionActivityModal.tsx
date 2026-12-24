@@ -15,6 +15,7 @@ import {
   getCuratorApproval,
   getCuratorReasons,
   getLatestVerdict,
+  getPassesLeftToCurator,
   getVerdictChecks,
   latestStageEvent,
   toCuratorVerdict
@@ -87,6 +88,7 @@ export function CollectionActivityModal({
     () => (curatorReasons.length > 0 ? latestStageEvent(query.events ?? [])?.id : undefined),
     [curatorReasons, query.events]
   )
+  const passesLeftToCurator = useMemo(() => getPassesLeftToCurator(query.events ?? []), [query.events])
   const curatorVerdict = useMemo(
     () => (isCurator && findingsOf ? toCuratorVerdict(findingsOf) : null),
     [isCurator, findingsOf]
@@ -142,6 +144,7 @@ export function CollectionActivityModal({
                   event={event}
                   items={items}
                   isCurator={isCurator}
+                  leftToCurator={passesLeftToCurator.has(event.id)}
                   onShowFindings={
                     (isCurator ? hasUnpassedItems(event) : checksByEvent.has(event.id) || event.id === reasonsEventId)
                       ? () => setFindingsOf(event)

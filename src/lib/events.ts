@@ -301,6 +301,18 @@ export function latestStageEvent(events: CollectionEvent[]): CollectionEvent | u
   return events.find(event => !STAGE_NEUTRAL_EVENT_TYPES.has(event.type) && !isInformationalRunEvent(event, events))
 }
 
+/** The passes the server did not go on to approve by itself, so a curator reviews them. `events` newest first. */
+export function getPassesLeftToCurator(events: CollectionEvent[]): Set<string> {
+  const passes = new Set<string>()
+  let next: CollectionEvent | undefined
+  for (const event of events) {
+    if (STAGE_NEUTRAL_EVENT_TYPES.has(event.type) || isInformationalRunEvent(event, events)) continue
+    if (event.type === 'review.automated_passed' && next?.type !== 'review.approval_requested') passes.add(event.id)
+    next = event
+  }
+  return passes
+}
+
 /** The newest thing that happened to the review is an informational run, running or done. */
 function latestInformationalEvent(events: CollectionEvent[]): CollectionEvent | undefined {
   const latest = events.find(event => !STAGE_NEUTRAL_EVENT_TYPES.has(event.type))

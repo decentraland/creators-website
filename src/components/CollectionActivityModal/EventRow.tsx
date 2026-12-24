@@ -26,6 +26,8 @@ type Props = {
   items: Item[]
   /** Committee members read that a run failed; creators that it restarted. */
   isCurator: boolean
+  /** A pass the server did not go on to approve by itself. */
+  leftToCurator?: boolean
   /** Set when the run has findings the viewer can open. */
   onShowFindings?: () => void
   /** They are why a curator reviews the items, not problems found. */
@@ -56,7 +58,7 @@ function AssigneeName({ address }: { address: string }) {
   return <>{profile?.name || shortenAddress(address)}</>
 }
 
-export function EventRow({ event, items, isCurator, onShowFindings, isReasons = false }: Props) {
+export function EventRow({ event, items, isCurator, leftToCurator = false, onShowFindings, isReasons = false }: Props) {
   const { t } = useTranslation()
   const intl = useIntl()
   const { payload } = event
@@ -78,6 +80,7 @@ export function EventRow({ event, items, isCurator, onShowFindings, isReasons = 
           trigger: t(`activity_modal.trigger.${isValidationTrigger(payload.trigger) ? payload.trigger : 'publish'}`)
         })
       case 'review.automated_passed':
+        if (leftToCurator) return t('activity_modal.event.review.automated_passed_curator')
         return t(`activity_modal.event.review.automated_passed${payload.informational ? '_informational' : ''}`)
       case 'review.automated_rejected':
         return t(`activity_modal.event.review.automated_rejected${payload.informational ? '_informational' : ''}`, {

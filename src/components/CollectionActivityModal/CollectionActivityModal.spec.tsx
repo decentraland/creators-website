@@ -424,6 +424,27 @@ describe('CollectionActivityModal', () => {
     expect(screen.queryByTestId('activity-toggle-findings')).toBeNull()
   })
 
+  it('says a curator reviews a pass, unless the server went on to approve it by itself', () => {
+    const passed = event('review.automated_passed', 'validator', { verdict: 'passed', items: [] })
+    const lines = () => screen.getAllByTestId('activity-line').map(line => line.textContent)
+    const leftToCurator = 'Automated review passed, a curator will review the collection'
+
+    state.events = [event('review.comment', 'creator', { message: 'Any news?' }), passed]
+    renderModal('creator')
+    expect(lines()).toEqual(['commented', leftToCurator])
+    cleanup()
+
+    // The history keeps telling it once the curator decided.
+    state.events = [event('review.approved', 'curator'), passed]
+    renderModal('creator')
+    expect(lines()).toEqual(['approved the collection', leftToCurator])
+    cleanup()
+
+    state.events = [event('review.approval_requested', 'system'), passed]
+    renderModal('creator')
+    expect(lines()).toEqual(['Automated review passed'])
+  })
+
   it('keeps run metadata out of the timeline, even for curators', () => {
     state.isCurator = true
     state.events = [

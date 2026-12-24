@@ -2330,6 +2330,7 @@
         "human_required_approval_failed": "审核员将审核该系列",
         "human_required_approval_failed_curator": "自动批准失败，需要审核员完成批准",
         "automated_started_informational": "自动审核已开始（{trigger}），由审核员决定",
+        "automated_passed_curator": "自动审核已通过，审核员将审核该系列",
         "automated_passed_informational": "自动审核已通过，由审核员决定",
         "automated_rejected_informational": "自动审核在 {count, plural, other {# 个物品}}中发现了问题，由审核员决定"
       },
